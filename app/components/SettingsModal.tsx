@@ -266,7 +266,7 @@ async function signInPassword() {
       const returnTo = localStorage.getItem("gym-log-auth-return-to") || "";
       localStorage.removeItem("gym-log-auth-return-to");
       localStorage.removeItem("gym-log-auth-intent");
-      if (returnTo && returnTo.startsWith("/")) {
+      if (returnTo && returnTo.startsWith("/")&&!returnTo.startsWith("//")&&!returnTo.includes("\\")) {
         window.location.href = returnTo;
         return;
       }
@@ -317,10 +317,7 @@ async function signUpPassword() {
     }
 
     // GA4 recommended event for account creation
-    gaEvent("sign_up", {
-      method: "email",
-      user_id: data.user?.id || undefined,
-    });
+    gaEvent("signup_submitted", {method: "email"});
 
     setAuthMessage("Check your email to confirm your free account. After confirming, you’ll return to the workout page and downloads will unlock automatically.");
     setPassword("");

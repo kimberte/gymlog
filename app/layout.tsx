@@ -8,6 +8,7 @@ import Script from "next/script";
 import type { Metadata, Viewport } from "next";
 import Analytics from "./components/Analytics";
 import SiteBrandHeader from "./components/SiteBrandHeader";
+import ConsumerAccess from "./components/ConsumerAccess";
 import ThemeControl, { ToolTimerProvider } from "./components/ThemeControl";
 import {PROGRAMS} from "./lib/programs";
 const programCount=new Set(PROGRAMS.map(p=>p.slug)).size;
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s | Gym Log",
   },
   description:
-    `Track workouts in a calendar, log structured sets or notes, and choose from ${programCount} workout programs to import into Gym Log.`,
+    `Free workout tracker with unlimited logging, structured sets or notebook notes, all-time progress analytics and ${programCount} workout programs. Create a free Gym Log account.`,
   applicationName: "Gym Log",
   keywords: [
     "workout log",
@@ -83,10 +84,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         ) : null}
       </head>
       <body className={poppins.className}>
-        <SiteBrandHeader />
-        <ToolTimerProvider>
-          {children}
-        </ToolTimerProvider>
+        <ConsumerAccess>
+          <SiteBrandHeader />
+          <ToolTimerProvider>
+            {children}
+          </ToolTimerProvider>
+        </ConsumerAccess>
         <ThemeControl />
         <Suspense fallback={null}><Analytics /></Suspense>
       </body>

@@ -1150,6 +1150,7 @@ function exerciseGroupVolume(indices: number[]) {
       return;
     }
     if (!file) return;
+    if (!proStatus.isPro) { toast("Upgrade to Pro to add workout media."); return; }
 
     const activeEntryId = String(active?.id || `w${activeIdx + 1}`);
     const existing = (active as any)?.media as WorkoutMediaMeta;
@@ -1306,11 +1307,6 @@ function exerciseGroupVolume(indices: number[]) {
     if(demoMode)return;
     if (!sessionUserId) {
       toast("Sign in to manage media");
-      return;
-    }
-    if (!proStatus.isPro) {
-      toast("Pro feature locked. Get Pro in Settings.");
-      try { window.location.href = "/subscribe"; } catch {}
       return;
     }
     const media = (active as any)?.media as WorkoutMediaMeta;
@@ -2227,6 +2223,7 @@ return (
                     />
                   </div>
 
+                  {!demoMode&&<button type="button" className="personal-secondary" style={{marginTop:10,width:"100%"}} onClick={()=>window.open("/progress/media?category=training&date="+encodeURIComponent(date),"_blank","noopener,noreferrer")}>More photos &amp; longer videos · Private journal ↗</button>}
                   {mediaUrl ? (
                     <div style={{ marginTop: 10 }}>
                       {mediaKind === "video" ? (

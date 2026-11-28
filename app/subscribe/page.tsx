@@ -105,8 +105,8 @@ export default function SubscribePage() {
                 i: "📄",
               },
               {
-                t: "Workout media",
-                d: "Attach photos & video to workouts and show them in your Friends feed — the biggest Pro upgrade.",
+                t: "Private fitness journal",
+                d: "Save up to 500 high-quality photos and 20 one-minute video clips (up to 2 GB at maximum file sizes). Compare progress photos, store gym selfies and form videos, and keep workout highlights. Journal media is never automatically shared.",
                 i: "📷",
               },
             ].map((c) => (
@@ -161,7 +161,7 @@ export default function SubscribePage() {
           </div>
         </section>
 
-        <SubscribeClient />
+        <div><SubscribeClient /><div style={{marginTop:12}}><a className="subscribe-primary" href="/progress/media">Open private photos &amp; videos →</a><p style={{fontSize:12,opacity:.8}}>Register for free to access the app. Journal uploads require Pro or the 7-day account-confirmation trial; existing journal files stay viewable and downloadable after cancellation.</p></div></div>
       </div>
 
       
@@ -204,7 +204,17 @@ export default function SubscribePage() {
                 <td className="subscribe-check">✓</td>
               </tr>
               <tr>
-                <td>Workout media (photos) + show media in friends feed</td>
+                <td>Workout photo/video highlights</td>
+                <td className="subscribe-x">—</td>
+                <td className="subscribe-check">✓</td>
+              </tr>
+              <tr>
+                <td>Private progress journal · 500 photos + 20 videos</td>
+                <td className="subscribe-x">—</td>
+                <td className="subscribe-check">✓</td>
+              </tr>
+              <tr>
+                <td>Before/after photo comparison</td>
                 <td className="subscribe-x">—</td>
                 <td className="subscribe-check">✓</td>
               </tr>

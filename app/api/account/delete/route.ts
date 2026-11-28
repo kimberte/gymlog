@@ -38,6 +38,14 @@ export async function POST(req: Request) {
     auth: { persistSession: false },
   });
 
+  // Remove owner-only journal files via the Storage API before deleting Auth.
+  for (const bucket of ["fitness-journal-photos","fitness-journal-videos"]) {
+    const {data:files,error:listError}=await admin.storage.from(bucket).list(user.id,{limit:1000});
+    if(listError)return NextResponse.json({error:"Could not list private journal media. Account not deleted."},{status:500});
+    const paths=(files||[]).filter(f=>f.id).map(f=>user.id+"/"+f.name);
+    for(let i=0;i<paths.length;i+=100){const {error:removeError}=await admin.storage.from(bucket).remove(paths.slice(i,i+100));if(removeError)return NextResponse.json({error:"Could not remove private journal media. Account not deleted."},{status:500});}
+  }
+
   // 1) Delete app data (your single server backup)
   // Adjust table/column names if yours differ:
   // - table: workout_backups

@@ -118,7 +118,7 @@ export default function HomePage() {
     const current = getDayEntries(workouts, date);
     if (current.length + clipboard.length > 3) { showToast("Not enough space — maximum 3 workouts per day"); return; }
     const now = new Date().toISOString();
-    const copies = clipboard.map((e, i) => ({ ...e, ...copiedSchedule(e,date),completedAt:null,trainerPrescription:undefined, id: `copy_${Date.now()}_${i}_${Math.random().toString(16).slice(2)}`, createdAt: now, updatedAt: now, structured: e.structured ? structuredClone(e.structured) : undefined }));
+    const copies = clipboard.map((e, i) => ({ ...e, ...copiedSchedule(e,date),trainerPrescription:undefined, id: `copy_${Date.now()}_${i}_${Math.random().toString(16).slice(2)}`, createdAt: now, updatedAt: now, structured: e.structured ? structuredClone(e.structured) : undefined }));
     const next = { ...workouts, [date]: { ...(workouts[date] || {}), entries: [...current, ...copies] } };
     setWorkouts(next);
     void requestBackup(next);
@@ -161,7 +161,7 @@ export default function HomePage() {
     const now = new Date().toISOString();
     targets.forEach(({key,entries})=>{
       const existing = replace ? [] : getDayEntries(next,key);
-      const copies = entries.map((e,i)=>({...structuredClone(e),...copiedSchedule(e,key),completedAt:null,trainerPrescription:undefined,id:`copy_${Date.now()}_${i}_${Math.random().toString(16).slice(2)}`,createdAt:now,updatedAt:now}));
+      const copies = entries.map((e,i)=>({...structuredClone(e),...copiedSchedule(e,key),trainerPrescription:undefined,id:`copy_${Date.now()}_${i}_${Math.random().toString(16).slice(2)}`,createdAt:now,updatedAt:now}));
       next[key] = {...(next[key]||{}),entries:[...existing,...copies]};
     });
     setUndoSnapshot(removedIds.length?null:workouts); setWorkouts(next); void requestBackup(next);

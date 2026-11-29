@@ -435,10 +435,7 @@ export default function WorkoutCalendar({
               const entries = getDayEntries(workouts, key).slice(0, 3);
               const markers = entries.map((entry) => ({ entry, type: markerType(entry) })).filter((marker) => marker.type !== null);
 
-              const titles = entries
-                .filter(hasWorkoutContent)
-                .map((e) => String(e.title ?? "").trim())
-                .filter(Boolean);
+              const titles = summarizeTitles(entries).titles;
 
               const displayTitles = titles.length
                 ? titles
@@ -539,7 +536,7 @@ export default function WorkoutCalendar({
                   </div>
 
                   <div className="stacked-title">
-                    {titleLines.slice(0, 2).map((t, idx) => (
+                    {titleLines.slice(0, 3).map((t, idx) => (
                       <div key={idx} className={idx === 0 ? "stacked-title-main" : "stacked-title-sub"}>
                         {t}
                       </div>

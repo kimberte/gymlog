@@ -1,6 +1,6 @@
-import {createClient} from "@supabase/supabase-js";
+import type {SupabaseClient} from "@supabase/supabase-js";
 import {sendPush} from "./coachingPush";
-export async function deliverWorkoutReminders(db:ReturnType<typeof createClient>){
+export async function deliverWorkoutReminders(db:SupabaseClient){
  const {data:claimed,error}=await db.rpc("claim_due_workout_reminders",{p_limit:5});
  if(error)return {sent:0,skipped:0,failed:1};
  let sent=0,skipped=0,failed=0;

@@ -17,7 +17,7 @@ export function defaultSchedule(date:string):Pick<WorkoutEntry,"scheduledTime"|"
  const time=prefs.weekdays[weekday];return {scheduledTime:time||null};
 }
 export function formatWorkoutTime(time?:string|null){if(!validWorkoutTime(time))return "";const [h,m]=time.split(":").map(Number);return (h%12||12)+":"+String(m).padStart(2,"0")+(h<12?" AM":" PM");}
-export function copiedSchedule(entry:WorkoutEntry,date:string){const preferred=defaultSchedule(date);return {scheduledTime:preferred.scheduledTime||entry.scheduledTime||null,reminderMinutes:entry.reminderMinutes===undefined?preferred.reminderMinutes:entry.reminderMinutes};}
+export function copiedSchedule(entry:WorkoutEntry,date:string){const preferred=defaultSchedule(date);return {scheduledTime:preferred.scheduledTime||entry.scheduledTime||null,reminderMinutes:entry.reminderMinutes};}
 export function moveWorkoutDates(workouts:WorkoutMap,dates:string[],start:string,entryId?:string):{workouts:WorkoutMap}|{error:string}{
  const sources=[...new Set(dates)].sort();if(!sources.length||!/^\d{4}-\d{2}-\d{2}$/.test(start))return {error:"Choose a destination date."};
  const anchor=new Date(sources[0]+"T00:00:00Z").getTime(),dest=new Date(start+"T00:00:00Z").getTime();if(!Number.isFinite(anchor)||!Number.isFinite(dest))return {error:"Choose a valid date."};
@@ -29,4 +29,22 @@ export function moveWorkoutDates(workouts:WorkoutMap,dates:string[],start:string
  for(const x of selected){if(!x.entries.length)continue;const day=next[x.target]||{entries:[]};if(day.entries.length+x.entries.length>3)return {error:"Destination exceeds 3 workouts per day. Choose another date."};
  const ids=new Set(day.entries.map(e=>e.id));const moved=x.entries.map(e=>{let id=e.id;if(ids.has(id))id="w_"+crypto.randomUUID();ids.add(id);return {...e,id,updatedAt:new Date().toISOString()};});next[x.target]={...day,entries:[...day.entries,...moved]};}
  return {workouts:next};
+}
+
+export function buildReminderItems(workouts:WorkoutMap,now=Date.now()){
+ const prefs=loadWorkoutSchedule();
+ const items: {key:string;date:string;title:string;time:string;startsAt:string;dueAt:string;trainerId?:string}[]=[];
+ for(const [date,day] of Object.entries(workouts||{})){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+  for(const e of day?.entries||[]){
+   if(e.completedAt||!validWorkoutTime(e.scheduledTime)||!String(e.title||e.notes||"").trim())continue;
+   const lead=e.reminderMinutes===undefined?prefs.reminderMinutes:e.reminderMinutes;if(!validReminder(lead))continue;
+   const starts=new Date(date+"T"+e.scheduledTime+":00"),ms=starts.getTime();
+   if(!Number.isFinite(ms)||ms<now-5*60000||ms>now+366*86400000)continue;
+   const due=ms-lead*60000;if(due<now-5*60000)continue;
+   const local=String(starts.getHours()).padStart(2,"0")+":"+String(starts.getMinutes()).padStart(2,"0");if(local!==e.scheduledTime)continue;
+   items.push({key:date+":"+String(e.id).slice(0,100),date,title:String(e.title||"Workout").trim().slice(0,100)||"Workout",time:formatWorkoutTime(e.scheduledTime),startsAt:starts.toISOString(),dueAt:new Date(due).toISOString(),...(e.id.startsWith("trainer_")?{trainerId:e.id.slice(8)}:{})});
+  }
+ }
+ return items.sort((a,b)=>a.dueAt.localeCompare(b.dueAt)).slice(0,1000);
 }

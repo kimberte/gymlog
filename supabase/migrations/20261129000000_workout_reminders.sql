@@ -2,6 +2,7 @@
 create table if not exists public.workout_reminder_calendars (
  user_id uuid primary key references auth.users(id) on delete cascade,
  device_id uuid not null,
+ client_version bigint not null,
  items jsonb not null default '[]'::jsonb check (jsonb_typeof(items)='array' and jsonb_array_length(items)<=1000),
  updated_at timestamptz not null default now()
 );

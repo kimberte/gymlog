@@ -243,9 +243,9 @@ export const TRAINER_TOPICS:TrainerSeoTopic[]=[
   {
     "slug": "workout-calendar",
     "title": "Workout Scheduling Software for Trainers",
-    "desc": "Schedule client training sessions and multiweek plans with a shared workout calendar and client approvals.",
+    "desc": "Schedule client training sessions and multiweek plans with calendar approvals. Clients can set workout times and optional push reminders.",
     "headline": "Workout scheduling for personal trainers",
-    "lead": "Deliver the right session on the right day and keep the training calendar clear.",
+    "lead": "Deliver the right session on the right day. Clients personalize their training times and receive optional workout reminders through their Gym Log calendar.",
     "sections": [
       [
         "Schedule an entire block",
@@ -258,6 +258,10 @@ export const TRAINER_TOPICS:TrainerSeoTopic[]=[
       [
         "Review what is due",
         "Use calendar and progress views to distinguish upcoming, approved and completed workouts. Clients log their sets in the main Gym Log calendar."
+      ],
+      [
+        "Let clients choose their training times",
+        "Clients set their usual weekday workout times, add optional durations and enable push reminders before approved workouts. Coaches manage assignment dates and revisions; clients manage their own time of day."
       ]
     ],
     "example": [
@@ -271,7 +275,7 @@ export const TRAINER_TOPICS:TrainerSeoTopic[]=[
       ],
       [
         "Can clients have their own workouts?",
-        "Yes. The personal calendar supports independent workouts alongside approved trainer assignments."
+        "Yes. The personal calendar supports independent workouts alongside approved trainer assignments. Clients can move their incomplete personal workouts or multiple training dates without changing trainer assignments."
       ]
     ],
     "related": [

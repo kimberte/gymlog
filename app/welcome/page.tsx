@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { getDayEntries, loadWorkouts } from "../lib/storage";
+import {formatWorkoutTime} from "../lib/workoutSchedule";
 import {extractPersonalData,periodSummary,localDateKey,shiftDay} from "../lib/personalProgress";
 import { PROGRAMS } from "../lib/programs";
 import { ALL_BLOG_POSTS } from "../blog/blogPosts";
@@ -30,7 +31,7 @@ export default function WelcomePage() {
   const today = useMemo(() => dateKey(), []);
   const progress=useMemo(()=>periodSummary(extractPersonalData(workouts as any,today),shiftDay(today,-29),today),[workouts,today]);
   const todayWorkouts = getDayEntries(workouts as any, today);
-  const workoutNames = todayWorkouts.map((w: any) => String(w?.title || "").trim()).filter(Boolean);
+  const workoutNames = todayWorkouts.map(w=>[formatWorkoutTime(w.scheduledTime),String(w.title||"").trim()||"Workout"].filter(Boolean).join(" · "));
   const primaryWorkout = workoutNames[0] || "No workout logged yet";
   const workoutCount = todayWorkouts.length;
 
@@ -43,6 +44,8 @@ export default function WelcomePage() {
         {workoutCount > 1 && <div className="welcome-today-extra">+ {workoutCount - 1} more workout{workoutCount - 1 === 1 ? "" : "s"}</div>}
         {!workoutCount && <div className="welcome-today-extra">Tap to log today's training</div>}
       </Link>
+
+      <Link href="/?settings=1" className="welcome-today-card" style={{marginTop:14}}><div className="welcome-today-top"><span className="welcome-section-kicker">YOUR FITNESS CALENDAR · FREE</span><span className="welcome-open-link">Set workout times →</span></div><div className="welcome-today-workout">Make time for your next workout.</div><div className="welcome-today-extra">Set typical training times, get push reminders and move planned personal workouts when life changes.</div></Link>
 
       <Link href="/trainers/client" className="welcome-today-card" style={{marginTop:14}}><div className="welcome-today-top"><span className="welcome-section-kicker">MY COACHING</span><span className="welcome-open-link">Open coaching →</span></div><div className="welcome-today-workout">Training with a coach?</div><div className="welcome-today-extra">Review assigned workouts, messages and progress.</div></Link>
 

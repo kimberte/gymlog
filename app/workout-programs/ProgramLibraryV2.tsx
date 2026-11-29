@@ -70,7 +70,7 @@ export default function ProgramLibraryV2({ programs }: { programs: Program[] }) 
     <div className="program-tabs" role="tablist" aria-label="Workout program views"><button type="button" role="tab" aria-selected={tab === "all"} className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>All Programs</button><button type="button" role="tab" aria-selected={tab === "discover"} className={tab === "discover" ? "active" : ""} onClick={() => setTab("discover")}>Discover</button><button type="button" role="tab" aria-selected={tab === "finder"} className={tab === "finder" ? "active" : ""} onClick={() => setTab("finder")}>Find My Program</button></div>
     {tab === "finder" && <WorkoutFinder programs={finderPrograms} />}
     {tab !== "finder" && <div className="program-library-heading">
-      <div><div className="program-detail-kicker">EXPLORE THE LIBRARY</div><h2 id="all-programs-heading">Find your next workout program</h2><p>Search every program in one place, then narrow results by your schedule, experience and goals.</p></div>
+      <div><div className="program-detail-kicker">EXPLORE THE LIBRARY</div><h2 id="all-programs-heading">Find your next workout program</h2><p>Search every program in one place, then narrow results by your schedule, experience and goals. Import your plan into the free Gym Log calendar with optional workout times, push reminders and easy rescheduling of personal workouts.</p></div>
     </div>}
 
     {tab === "discover" && <div className="program-discovery" aria-label="Program collections">

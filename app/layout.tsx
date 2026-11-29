@@ -18,16 +18,20 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.gymlogapp.com";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Gym Log – Workout Calendar & Gym Tracker",
+    default: "Gym Log – Free Fitness Calendar & Workout Tracker",
     template: "%s | Gym Log",
   },
   description:
-    `Free workout tracker with unlimited logging, structured sets or notebook notes, all-time progress analytics and ${programCount} workout programs. Create a free Gym Log account.`,
+    `Free fitness calendar and workout tracker. Schedule workouts, set weekly training times, get push reminders, move workouts and track progress with ${programCount} workout programs.`,
   applicationName: "Gym Log",
   keywords: [
     "workout log",
     "gym log",
     "workout calendar",
+    "fitness calendar",
+    "workout planner",
+    "workout reminders",
+    "workout scheduling",
     "gym tracker",
     "strength training",
     "fitness journal",
@@ -49,13 +53,13 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: "Gym Log",
-    title: "Gym Log – Workout Calendar & Gym Tracker",
-    description: `Log structured workouts or notes, track progress and import from ${programCount} workout program presets.`,
+    title: "Gym Log – Free Fitness Calendar & Workout Tracker",
+    description: `Schedule workouts, get push reminders, reschedule training and log your progress. Free fitness calendar with ${programCount} workout program presets.`,
   },
   twitter: {
     card: "summary",
-    title: "Gym Log – Workout Calendar & Gym Tracker",
-    description: `Log structured workouts or notes, track progress and import from ${programCount} workout program presets.`,
+    title: "Gym Log – Free Fitness Calendar & Workout Tracker",
+    description: `Schedule workouts, get push reminders, reschedule training and log your progress. Free fitness calendar with ${programCount} workout program presets.`,
   },
   robots: { index: true, follow: true },
 };

@@ -31,7 +31,7 @@ export default function WelcomePage() {
   const today = useMemo(() => dateKey(), []);
   const progress=useMemo(()=>periodSummary(extractPersonalData(workouts as any,today),shiftDay(today,-29),today),[workouts,today]);
   const todayWorkouts = getDayEntries(workouts as any, today);
-  const workoutNames = todayWorkouts.map(w=>[formatWorkoutTime(w.scheduledTime),String(w.title||"").trim()||"Workout"].filter(Boolean).join(" · "));
+  const workoutNames = todayWorkouts.map(w=>[String(w.title||"").trim()||"Workout",formatWorkoutTime(w.scheduledTime)].filter(Boolean).join(" · "));
   const primaryWorkout = workoutNames[0] || "No workout logged yet";
   const workoutCount = todayWorkouts.length;
 

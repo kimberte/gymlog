@@ -14,7 +14,7 @@ export function saveWorkoutSchedule(value:WorkoutSchedule){localStorage.setItem(
 export function defaultSchedule(date:string):Pick<WorkoutEntry,"scheduledTime"|"reminderMinutes"> {
  if(typeof window==="undefined")return {};
  const weekday=new Date(date+"T12:00:00").getDay(),prefs=loadWorkoutSchedule();
- const time=prefs.weekdays[weekday];return {scheduledTime:time||null,reminderMinutes:prefs.reminderMinutes};
+ const time=prefs.weekdays[weekday];return {scheduledTime:time||null};
 }
 export function formatWorkoutTime(time?:string|null){if(!validWorkoutTime(time))return "";const [h,m]=time.split(":").map(Number);return (h%12||12)+":"+String(m).padStart(2,"0")+(h<12?" AM":" PM");}
 export function copiedSchedule(entry:WorkoutEntry,date:string){const preferred=defaultSchedule(date);return {scheduledTime:preferred.scheduledTime||entry.scheduledTime||null,reminderMinutes:entry.reminderMinutes===undefined?preferred.reminderMinutes:entry.reminderMinutes};}

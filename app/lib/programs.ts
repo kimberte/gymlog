@@ -31,6 +31,10 @@ const rows:[string,string,string,number,Program["level"],string,string][] = [
 ["gym-log-4-day-shoulder-arm-emphasis","Gym Log 4-Day Shoulder and Arm Emphasis","Gym Log Originals",4,"Intermediate","Shoulder and arm hypertrophy with balanced maintenance training","Full gym"],
 ["gym-log-2-day-hip-hinge","Gym Log 2-Day Hinge Strength","Gym Log Originals",2,"Intermediate","Hip hinge strength and balanced full-body training","Full gym"],
 ["gym-log-3-day-machine-hypertrophy","Gym Log 3-Day Machine Hypertrophy","Gym Log Originals",3,"Intermediate","Machine-based muscle growth","Machines"],
+["gym-log-2-day-upper-focus","Gym Log 2-Day Upper-Body Emphasis","Gym Log Originals",2,"Intermediate","Upper-body hypertrophy with lower-body maintenance","Full gym"],
+["gym-log-3-day-cable-and-dumbbell","Gym Log 3-Day Cable & Dumbbell Strength","Gym Log Originals",3,"Intermediate","Balanced strength and hypertrophy in a compact gym","Cable station and dumbbells"],
+["gym-log-3-day-posterior-chain","Gym Log 3-Day Posterior Chain","Gym Log Originals",3,"Intermediate","Glutes, hamstrings and back with balanced strength","Full gym"],
+["gym-log-4-day-short-session","Gym Log 4-Day Express Upper/Lower","Gym Log Originals",4,"Beginner","Time-efficient strength and muscle building","Full gym"],
 ['gym-log-founder-special-v2','Gym Log Founder Special V2','Powerbuilding',4,'Advanced','Muscle building and strength','Home gym with barbell, dumbbells and machines'],
 ['gym-log-founder-special','Gym Log Founder Special','Powerbuilding',4,'Advanced','Strength and muscle maintenance','Home gym'],
 ];

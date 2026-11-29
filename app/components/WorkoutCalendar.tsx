@@ -47,11 +47,11 @@ function markerType(e: WorkoutEntry): "full" | "half" | null {
   return null;
 }
 
+import {formatWorkoutTime} from "../lib/workoutSchedule";
+
 function summarizeTitles(entries: WorkoutEntry[]) {
   const active = entries.filter(hasWorkoutContent);
-  const titles = active
-    .map((e) => String(e.title ?? "").trim())
-    .filter(Boolean);
+  const titles = active.map(e=>[formatWorkoutTime(e.scheduledTime),String(e.title??"").trim()||"Notes"].filter(Boolean).join(" · "));
   const displayTitles = titles.length ? titles : active.length ? ["Notes"] : [];
 
   const first = displayTitles[0] ?? "";

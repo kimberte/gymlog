@@ -7,6 +7,7 @@ import {
 } from "react";
 import { WorkoutEntry, WorkoutMap, getDayEntries,loadDefaultWorkoutMode } from "../lib/storage";
 import PrescriptionEditor from "./PrescriptionEditor";
+import {defaultSchedule,formatWorkoutTime,reminderOptions,loadWorkoutSchedule} from "../lib/workoutSchedule";
 import DragHandle from "./DragHandle";
 import PersonalExercisePicker from "./PersonalExercisePicker";
 import {canEditPrescription,rowsToPersonalPlan,reusePersonalRows} from "../lib/personalWorkoutPlan";
@@ -242,9 +243,10 @@ export default function WorkoutEditor({
         trainerPrescription: e.trainerPrescription,
         mode:e.mode, structured:e.structured,
         media: (e as any)?.media ?? null,
+      scheduledTime:e.scheduledTime,estimatedDuration:e.estimatedDuration,reminderMinutes:e.reminderMinutes,
       completedAt: e.completedAt ?? null,
       }));
-    return entries.length ? entries : [{ id: "w1", title: "", notes: "", media: null,mode:demoMode?"plain":loadDefaultWorkoutMode() }];
+    return entries.length ? entries : [{ id: "w1", title: "", notes: "", media: null,mode:demoMode?"plain":loadDefaultWorkoutMode(),...(demoMode?{}:defaultSchedule(date)) }];
   }, [workouts, date]);
 
   const [entries, setEntries] = useState<EntryWithMedia[]>(initialEntries);
@@ -918,7 +920,7 @@ function exerciseGroupVolume(indices: number[]) {
       toast("Max 3 workouts per day");
       return;
     }
-    const next: EntryWithMedia = { id: `w_${crypto.randomUUID()}`, title: "", notes: "", media: null,mode:demoMode?"plain":loadDefaultWorkoutMode() };
+    const next: EntryWithMedia = { id: `w_${crypto.randomUUID()}`, title: "", notes: "", media: null,mode:demoMode?"plain":loadDefaultWorkoutMode(),...(demoMode?{}:defaultSchedule(date)) };
     setEntries((prev) => [...prev, next]);
     setActiveIdx(entries.length);
     setTimeout(() => notesRef.current?.focus(), 50);
@@ -999,6 +1001,7 @@ function exerciseGroupVolume(indices: number[]) {
       mode: (e.id.startsWith("trainer_")||modeByEntryId[e.id]==="structured"?"structured":"plain") as WorkoutEntry["mode"],
       structured: e.id.startsWith("trainer_")||modeByEntryId[e.id]==="structured"?((e.id===activeId?confirmedDraft:undefined)??structuredByEntryId[e.id]??e.structured??prescriptionDraft(e.title,String(e.trainerPrescription||"").split("\n"))):undefined,
       media: (e as any)?.media ?? null,
+      scheduledTime:e.scheduledTime,estimatedDuration:e.estimatedDuration,reminderMinutes:e.reminderMinutes,
       completedAt: e.completedAt ?? null,
     }));
 
@@ -1073,6 +1076,7 @@ function exerciseGroupVolume(indices: number[]) {
       mode: (e.id.startsWith("trainer_")||modeByEntryId[e.id]==="structured"?"structured":"plain") as WorkoutEntry["mode"],
       structured: e.id.startsWith("trainer_")||modeByEntryId[e.id]==="structured"?(structuredByEntryId[e.id]??e.structured??prescriptionDraft(e.title,String(e.trainerPrescription||"").split("\n"))):undefined,
         media: (e as any)?.media ?? null,
+      scheduledTime:e.scheduledTime,estimatedDuration:e.estimatedDuration,reminderMinutes:e.reminderMinutes,
       completedAt: e.completedAt ?? null,
       }));
 
@@ -1386,6 +1390,7 @@ function exerciseGroupVolume(indices: number[]) {
             title: String(e?.title ?? ""),
             notes: String(e?.notes ?? ""),
             media: null,
+            ...defaultSchedule(date),
             mode:parseStructuredFromNotes(String(e?.notes??""))?"structured" as const:"plain" as const,
           }))
           .filter(hasContent);
@@ -1522,6 +1527,7 @@ return (
             placeholder="Workout title"
           />
 
+          {!demoMode&&!writingNotes&&active&&<details key={active.id} style={{margin:"6px 0 10px",border:"1px solid var(--border)",borderRadius:10,padding:"8px 10px"}}><summary style={{cursor:"pointer",fontSize:13}}>Workout schedule{active.scheduledTime?" · "+formatWorkoutTime(active.scheduledTime):" (optional)"}</summary><div style={{display:"grid",gap:8,marginTop:10}}><label>Start time <input type="time" value={active.scheduledTime||""} onChange={e=>updateActive({scheduledTime:e.target.value||null})}/></label>{active.scheduledTime&&<><button type="button" className="btn btnSoft" onClick={()=>updateActive({scheduledTime:null})}>Clear time</button><label>Estimated duration <select value={active.estimatedDuration??""} onChange={e=>updateActive({estimatedDuration:e.target.value?Number(e.target.value):null})}><option value="">Not set</option>{[15,30,45,60,75,90,105,120,150,180].map(n=><option key={n} value={n}>{n} min</option>)}</select></label><label>Reminder <select value={active.reminderMinutes===null?"none":active.reminderMinutes??"default"} onChange={e=>updateActive({reminderMinutes:e.target.value==="none"?null:e.target.value==="default"?undefined:Number(e.target.value)})}><option value="default">Use default ({loadWorkoutSchedule().reminderMinutes===null?"off":loadWorkoutSchedule().reminderMinutes+" min"})</option><option value="none">None</option>{reminderOptions.map(n=><option key={n} value={n}>{n===0?"At workout time":n+" min before"}</option>)}</select></label></>}<small style={{color:"var(--muted)"}}>Save the workout to keep your schedule. Push reminders require enabling them in Settings.</small></div></details>}
           <div className="workout-editor-tabs"
             style={{
               display: "flex",

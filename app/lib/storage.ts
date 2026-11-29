@@ -22,6 +22,9 @@ export type WorkoutEntry = {
   title: string;
   notes: string;
   completedAt?: string | null;
+  scheduledTime?: string | null;
+  estimatedDuration?: number | null;
+  reminderMinutes?: number | null;
   trainerPrescription?: string;
 
   createdAt?: string;
@@ -135,6 +138,9 @@ function normalizeEntry(raw: any, fallbackId?: string): WorkoutEntry {
     title,
     notes,
     trainerPrescription: typeof raw?.trainerPrescription === "string" ? raw.trainerPrescription : undefined,
+    scheduledTime: typeof raw?.scheduledTime==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.scheduledTime)?raw.scheduledTime:raw?.scheduledTime===null?null:undefined,
+    estimatedDuration: Number.isInteger(raw?.estimatedDuration)&&raw.estimatedDuration>=5&&raw.estimatedDuration<=480?raw.estimatedDuration:raw?.estimatedDuration===null?null:undefined,
+    reminderMinutes: [0,15,30,60,120].includes(raw?.reminderMinutes)?raw.reminderMinutes:raw?.reminderMinutes===null?null:undefined,
     completedAt: typeof raw?.completedAt === "string" ? raw.completedAt : null,
     createdAt: raw?.createdAt,
     updatedAt: raw?.updatedAt,

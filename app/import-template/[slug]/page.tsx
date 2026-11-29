@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { getSeoTemplateBySlug } from "../../lib/seoWorkoutTemplates";
 import { getProgram } from "../../lib/programs";
 import { loadWorkouts, loadDefaultWorkoutMode, type DefaultWorkoutMode } from "../../lib/storage";
+import {defaultSchedule} from "../../lib/workoutSchedule";
 import { getProgramWorkouts } from "../../workout-programs/programWorkouts";
 import { structuredProgramImport } from "../../lib/structuredProgramImport";
 import {formatProgramPrescription} from "../../lib/structuredCoaching";
@@ -57,7 +58,7 @@ export default function ImportTemplatePage() {
         const current = next[date] && Array.isArray(next[date].entries) ? next[date] : { entries: [] };
         const available = Math.max(0, 3 - current.entries.length);
         if (available === 0) return;
-        const entry = { id: `program_${Date.now()}_${dayIndex}_${Math.random().toString(16).slice(2)}`, title: day.day, notes: converted?.notes??original, mode:format, ...(converted?{structured:converted.structured}:{}), completedAt:null, createdAt: now, updatedAt: now };
+        const entry = { id: `program_${Date.now()}_${dayIndex}_${Math.random().toString(16).slice(2)}`, title: day.day, notes: converted?.notes??original, mode:format, ...(converted?{structured:converted.structured}:{}), ...defaultSchedule(date),completedAt:null, createdAt: now, updatedAt: now };
         next[date] = { ...current, entries: [...current.entries, entry].slice(0, 3) };
         importedDates.push(date);
       });

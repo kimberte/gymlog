@@ -1,6 +1,7 @@
 import {createClient} from "@supabase/supabase-js";
 import {timingSafeEqual} from "node:crypto";
 import {sendPush} from "../../../lib/coachingPush";
+import {deliverWorkoutReminders} from "../../../lib/deliverWorkoutReminders";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=60;
@@ -49,5 +50,6 @@ export async function POST(request:Request){
   }catch{failed++;}
   await db.from("coaching_delivery_queue").update({push_state:state,push_lease:null}).eq("id",row.id).eq("push_lease",now);
  }
- return Response.json({sent,skipped,failed});
+ const workoutReminders=await deliverWorkoutReminders(db).catch(()=>({sent:0,skipped:0,failed:1}));
+ return Response.json({sent,skipped,failed,workoutReminders});
 }

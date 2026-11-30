@@ -65,3 +65,5 @@ html[data-theme="light"] .editor .workout-completion-button[aria-pressed="true"]
 
 /* Exercise-level grips are distinct from smaller grips in individual set rows. */
 .editor .gl-sort-exercise-handle{flex:0 0 32px;min-width:32px;min-height:40px;padding:2px;color:var(--muted);border-color:var(--border)}.editor .gl-sort-exercise-handle:active{color:var(--accent)}.editor .personal-block-title{display:flex;align-items:center;gap:8px;min-width:0}.editor .personal-exercise-list>.structured-exercise-card.gl-sort-before:before{top:0}.editor .personal-exercise-list>.structured-exercise-card.gl-sort-after:after{bottom:0}.editor .personal-exercise-list .personal-exercise-menu button:disabled{opacity:.4;cursor:default}@media(max-width:420px){.editor .gl-sort-exercise-handle{min-width:28px;flex-basis:28px}.editor .personal-structured-panel .structured-exercise-header>div>div:first-child{gap:6px!important}}
+
+body:has(.structured-rest-timer[data-live-workout-rest=true]) .persistent-tool-timer[data-workout-rest=true]{display:none}

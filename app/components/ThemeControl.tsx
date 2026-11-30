@@ -6,6 +6,7 @@ import { createContext, useContext, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import toolStyles from "../tools/tools.module.css";
+import {RestTimerSettings,useRestTimerDevice} from "./RestTimerDevice";
 
 const STORAGE_KEY = "gym-log-theme";
 type Theme = "light" | "dark";
@@ -103,11 +104,14 @@ type ToolTimerState = {
   rest: number;
   rounds: number;
   laps: number[];
+  restSource?: {date:string;entryId:string};
+  finishedAt?: number;
 };
 
 type ToolTimerContextValue = {
   timer: ToolTimerState | null;
-  startRest: (seconds: number) => void;
+  startRest: (seconds: number, source?: {date:string;entryId:string}) => void;
+  adjustRest: (seconds:number) => void;
   startStopwatch: () => void;
   lapStopwatch: () => void;
   startInterval: (work: number, rest: number, rounds: number) => void;
@@ -143,7 +147,7 @@ function PersistentToolTimer({ timer, pause, resume, reset }: { timer: ToolTimer
   const [open, setOpen] = useState(false);
   if (!timer) return null;
 
-  const route = timer.kind === "rest" ? "/tools/rest-timer" : timer.kind === "stopwatch" ? "/tools/workout-stopwatch" : timer.kind === "interval" ? "/tools/interval-timer" : timer.kind === "emom" ? "/tools/emom-timer" : "/tools/amrap-timer";
+  const route = timer.kind === "rest" ? (timer.restSource?"/?workoutDate="+encodeURIComponent(timer.restSource.date):"/tools/rest-timer") : timer.kind === "stopwatch" ? "/tools/workout-stopwatch" : timer.kind === "interval" ? "/tools/interval-timer" : timer.kind === "emom" ? "/tools/emom-timer" : "/tools/amrap-timer";
   if (pathname === route) return null;
 
   const label = timer.kind === "rest" ? "Rest" : timer.kind === "stopwatch" ? "Workout" : timer.kind === "interval" ? "Interval" : timer.kind === "emom" ? "EMOM" : "AMRAP";
@@ -151,16 +155,16 @@ function PersistentToolTimer({ timer, pause, resume, reset }: { timer: ToolTimer
     ? `${Math.floor(timer.elapsed / 60).toString().padStart(2, "0")}:${Math.floor(timer.elapsed % 60).toString().padStart(2, "0")}`
     : `${Math.floor(timer.remaining / 60).toString().padStart(2, "0")}:${Math.floor(timer.remaining % 60).toString().padStart(2, "0")}`;
 
-  const status = timer.running ? "Running" : "Paused";
+  const status = timer.running ? "Running" : timer.kind==="rest"&&timer.finishedAt?"Complete":"Paused";
 
-  return <div className="persistent-tool-timer" data-open={open}>
+  return <div className="persistent-tool-timer" data-open={open} data-workout-rest={!!timer.restSource}>
     {open && <div className="persistent-tool-timer-panel">
       <div className="persistent-tool-timer-label">{label} Timer · {status}</div>
       <div className="persistent-tool-timer-display">{display}</div>
       {(timer.kind === "interval" || timer.kind === "emom") && <div className="persistent-tool-timer-meta">{timer.kind === "emom" ? `Round ${Math.min(timer.round, timer.rounds)} / ${timer.rounds}` : `${timer.phase === "work" ? "WORK" : "REST"} · Round ${Math.min(timer.round, timer.rounds)} / ${timer.rounds}`}</div>}
       <div className="persistent-tool-timer-actions">
-        <button onClick={timer.running ? pause : resume}>{timer.running ? "Pause" : "Resume"}</button>
-        <Link href={route} onClick={() => setOpen(false)}>Open full tool</Link>
+        {!(timer.kind==="rest"&&timer.finishedAt)&&<button onClick={timer.running ? pause : resume}>{timer.running ? "Pause" : "Resume"}</button>}
+        <Link href={route} onClick={e=>{setOpen(false);if(timer.restSource&&pathname==="/"){e.preventDefault();window.dispatchEvent(new CustomEvent("gymlog-open-rest",{detail:timer.restSource}));}}}>{timer.restSource?"Open workout":"Open full tool"}</Link>
         <button onClick={reset}>Reset</button>
       </div>
     </div>}
@@ -172,20 +176,22 @@ function PersistentToolTimer({ timer, pause, resume, reset }: { timer: ToolTimer
 
 export function ToolTimerProvider({ children }: { children: React.ReactNode }) {
   const [timer, setTimer] = useState<ToolTimerState | null>(null);
+  const [ready,setReady]=useState(false);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(TIMER_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as ToolTimerState;
-        if (parsed?.kind) setTimer(parsed);
+        if (parsed?.kind) {if(parsed.kind==="rest"&&((parsed.running&&parsed.endAt&&Date.now()-parsed.endAt>300000)||(parsed.finishedAt&&Date.now()-parsed.finishedAt>300000)))saveToolTimer(null);else setTimer(parsed);}
       }
     } catch {}
+    setReady(true);
   }, []);
 
   useEffect(() => {
     if (!timer?.running) return;
-    const id = window.setInterval(() => {
+    const tick=() => {
       setTimer(prev => {
         if (!prev?.running) return prev;
 
@@ -197,7 +203,7 @@ export function ToolTimerProvider({ children }: { children: React.ReactNode }) {
         const left = liveRemaining(prev);
         if (left > 0) return { ...prev, remaining: left };
 
-        if (prev.kind === "rest") return { ...prev, remaining: 0, running: false, endAt: null };
+        if (prev.kind === "rest") return { ...prev, remaining: 0, running: false, finishedAt:prev.endAt||Date.now(),endAt: null };
 
         if (prev.kind === "amrap") return { ...prev, remaining: 0, running: false, endAt: null };
         if (prev.kind === "emom") {
@@ -212,18 +218,21 @@ export function ToolTimerProvider({ children }: { children: React.ReactNode }) {
 
         return { ...prev, phase: "work", round: prev.round + 1, remaining: prev.work, endAt: Date.now() + prev.work * 1000 };
       });
-    }, 100);
-    return () => window.clearInterval(id);
+    };
+    tick();const id=window.setInterval(tick,100);document.addEventListener("visibilitychange",tick);window.addEventListener("focus",tick);
+    return ()=>{window.clearInterval(id);document.removeEventListener("visibilitychange",tick);window.removeEventListener("focus",tick);};
   }, [timer?.running, timer?.kind]);
 
   useEffect(() => { if (timer) saveToolTimer(timer); }, [timer]);
+  useRestTimerDevice(timer?.kind==="rest"?{endAt:timer.endAt,running:timer.running,finishedAt:timer.finishedAt,url:timer.restSource?"/?workoutDate="+encodeURIComponent(timer.restSource.date):"/tools/rest-timer"}:null,ready);
 
   const value = useMemo<ToolTimerContextValue>(() => ({
     timer,
-    startRest(seconds) {
+    startRest(seconds,source) {
       const s = Math.max(1, Number(seconds) || 1);
-      setTimer({ ...emptyToolTimer("rest"), running: true, remaining: s, endAt: Date.now() + s * 1000 });
+      setTimer({ ...emptyToolTimer("rest"), restSource:source,running:true,remaining:s,endAt:Date.now()+s*1000 });
     },
+    adjustRest(seconds){setTimer(prev=>{if(prev?.kind!=="rest")return prev;const now=Date.now(),left=Math.max(0,(prev.running?liveRemaining(prev):prev.remaining)+seconds);return {...prev,remaining:left,running:left>0,endAt:left>0?now+left*1000:null,finishedAt:left>0?undefined:now};});},
     startStopwatch() {
       setTimer(prev => {
         const elapsed = prev?.kind === "stopwatch" ? prev.elapsed : 0;
@@ -261,13 +270,13 @@ export function ToolTimerProvider({ children }: { children: React.ReactNode }) {
       setTimer(prev => {
         if (!prev || prev.running) return prev;
         if (prev.kind === "stopwatch") return { ...prev, running: true, startedAt: Date.now() - prev.elapsed * 1000 };
-        return { ...prev, running: true, endAt: Date.now() + Math.max(0, prev.remaining) * 1000 };
+        return { ...prev, running: true, finishedAt:undefined,endAt: Date.now() + Math.max(0, prev.remaining) * 1000 };
       });
     },
     reset() { setTimer(null); try { localStorage.removeItem(TIMER_STORAGE_KEY); } catch {} },
     setRest(seconds) {
       const s = Math.max(1, Number(seconds) || 1);
-      setTimer(prev => ({ ...(prev?.kind === "rest" ? prev : emptyToolTimer("rest")), running: false, remaining: s, endAt: null }));
+      setTimer({ ...emptyToolTimer("rest"), running:false,remaining:s,endAt:null });
     },
   }), [timer]);
 
@@ -282,8 +291,8 @@ export function useToolTimer() {
 
 
 export function PersistentRestTimer() {
-  const { timer, startRest, pause, reset, setRest } = useToolTimer();
-  const active = timer?.kind === "rest" ? timer : null;
+  const { timer, startRest, pause, reset, setRest,resume } = useToolTimer();
+  const active = timer?.kind === "rest"&&!timer.restSource ? timer : null;
   const [preset, setPreset] = useState(90);
   const remaining = active ? active.remaining : preset;
   const choose = (v: number) => { setPreset(v); setRest(v); };
@@ -293,7 +302,8 @@ export function PersistentRestTimer() {
     <h2>Rest Timer</h2><p className={toolStyles.subtitle}>Keep your rest periods consistent between sets.</p>
     <div className={toolStyles.timer}>{String(Math.floor(remaining / 60)).padStart(2, "0")}:{String(Math.floor(remaining % 60)).padStart(2, "0")}</div>
     <div className={toolStyles.presetRow}>{[30,60,90,120,180,300].map(v=><button key={v} onClick={()=>choose(v)}>{v<60?v+"s":v/60+"m"}</button>)}</div>
-    <div className={toolStyles.actions}><button className={toolStyles.primary} onClick={()=>active?.running ? pause() : startRest(preset)}>{active?.running ? "Pause" : remaining===0 ? "Restart" : "Start"}</button><button onClick={()=>{reset();setPreset(90)}}>Reset</button></div>
+    <div className={toolStyles.actions}><button className={toolStyles.primary} onClick={()=>active?.running ? pause() : active&&active.remaining>0 ? resume() : startRest(preset)}>{active?.running ? "Pause" : remaining===0 ? "Restart" : "Start"}</button><button onClick={()=>{if(active)reset();setPreset(90)}}>Reset</button></div>
+    <RestTimerSettings/>
   </section></main>;
 }
 

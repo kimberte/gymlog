@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {loadDefaultWorkoutMode,saveDefaultWorkoutMode,type DefaultWorkoutMode} from "../lib/storage";
 import CoachingNotificationPreferences from "./CoachingNotificationPreferences";
 import WorkoutScheduleSettings from "./WorkoutScheduleSettings";
+import {RestTimerSettings} from "./RestTimerDevice";
 import { exportCSV, importCSV } from "../lib/csv";
 import { supabase } from "../lib/supabaseClient";
 import { fetchLatestBackup, formatBackupDate } from "../lib/backup";
@@ -1076,6 +1077,7 @@ async function updatePassword() {
         </div>
 
         <WorkoutScheduleSettings />
+        <RestTimerSettings />
         {/* AUTO BACKUP */}
         <div style={{ marginTop: 14 }}>
           <div

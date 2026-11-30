@@ -7,6 +7,7 @@ import {
 } from "react";
 import { WorkoutEntry, WorkoutMap, getDayEntries,loadDefaultWorkoutMode } from "../lib/storage";
 import PrescriptionEditor from "./PrescriptionEditor";
+import {useToolTimer} from "./ThemeControl";
 import {defaultSchedule,formatWorkoutTime,reminderOptions,loadWorkoutSchedule} from "../lib/workoutSchedule";
 import DragHandle from "./DragHandle";
 import PersonalExercisePicker from "./PersonalExercisePicker";
@@ -249,6 +250,7 @@ export default function WorkoutEditor({
     return entries.length ? entries : [{ id: "w1", title: "", notes: "", media: null,mode:demoMode?"plain":loadDefaultWorkoutMode(),...(demoMode?{}:defaultSchedule(date)) }];
   }, [workouts, date]);
 
+  const toolTimer=useToolTimer();
   const [entries, setEntries] = useState<EntryWithMedia[]>(initialEntries);
   const [activeIdx, setActiveIdx] = useState(0);
   const [completionBusy,setCompletionBusy]=useState(false);
@@ -444,7 +446,7 @@ export default function WorkoutEditor({
   // (e.g., after pressing Save). That would wipe UI state like the media preview.
   useEffect(() => {
     setEntries(initialEntries);
-    setActiveIdx(0);
+    let index=0; if(!demoMode)try{const stored=JSON.parse(localStorage.getItem("gym-log-persistent-timer")||"null");if(stored?.kind==="rest"&&stored.restSource?.date===date&&(stored.running||stored.finishedAt)){const found=initialEntries.findIndex(e=>e.id===stored.restSource.entryId);if(found>=0)index=found;}}catch{} setActiveIdx(index);
     setMediaUrl(null);
     setMediaOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -455,11 +457,16 @@ export default function WorkoutEditor({
   const futureCompletionBlocked=date>localToday()&&!active?.completedAt;
 
   const activeId = String(active?.id ?? "w1");
-  const [restUntil,setRestUntil]=useState<number|null>(null),[restNow,setRestNow]=useState(0);
-  useEffect(()=>{if(restUntil===null)return;const tick=()=>setRestNow(Date.now());tick();const id=window.setInterval(tick,250);return()=>window.clearInterval(id);},[restUntil]);
-  useEffect(()=>{setRestUntil(null)},[date,activeId]);
-  const restLeft=restUntil===null?0:Math.max(0,Math.ceil((restUntil-restNow)/1000));
-  function beginRest(value:string|undefined){const m=String(value||"").trim().match(/^(\d+(?:\.\d+)?)\s*(s|sec|seconds?|m|min|minutes?)?$/i);if(!m)return;const sec=Math.min(3600,Math.round(Number(m[1])*(m[2]?.toLowerCase().startsWith("m")?60:1)));if(sec>0){const now=Date.now();setRestNow(now);setRestUntil(now+sec*1000);}}
+  const [demoRestUntil,setDemoRestUntil]=useState<number|null>(null),[restNow,setRestNow]=useState(0);
+  useEffect(()=>{if(demoRestUntil===null)return;const tick=()=>setRestNow(Date.now());tick();const id=window.setInterval(tick,250);return()=>window.clearInterval(id);},[demoRestUntil]);
+  useEffect(()=>{setDemoRestUntil(null)},[date,activeId]);
+  useEffect(()=>{if(demoMode)return;const open=(event:Event)=>{const detail=(event as CustomEvent<{date:string;entryId?:string}>).detail;if(detail?.date!==date||!detail.entryId)return;const index=entries.findIndex(e=>e.id===detail.entryId);if(index>=0&&!personalPlanning)setActiveIdx(index);};window.addEventListener("gymlog-open-rest",open);return()=>window.removeEventListener("gymlog-open-rest",open);},[date,demoMode,entries,personalPlanning]);
+  const workoutRest=toolTimer.timer?.kind==="rest"&&toolTimer.timer.restSource?.date===date&&toolTimer.timer.restSource.entryId===activeId?toolTimer.timer:null;
+  const restVisible=demoMode?demoRestUntil!==null:!!workoutRest;
+  const restLeft=demoMode?(demoRestUntil===null?0:Math.max(0,Math.ceil((demoRestUntil-restNow)/1000))):Math.max(0,Math.ceil(workoutRest?.remaining||0));
+  function changeRest(seconds:number){if(!demoMode){toolTimer.adjustRest(seconds);return;}const now=Date.now();setRestNow(now);setDemoRestUntil(v=>Math.max(now,Math.max(now,v||now)+seconds*1000));}
+  function dismissRest(){if(demoMode)setDemoRestUntil(null);else if(workoutRest)toolTimer.reset();}
+  function beginRest(value:string|undefined){const m=String(value||"").trim().match(/^(\d+(?:\.\d+)?)\s*(s|sec|seconds?|m|min|minutes?)?$/i);if(!m)return;const sec=Math.min(3600,Math.round(Number(m[1])*(m[2]?.toLowerCase().startsWith("m")?60:1)));if(sec>0){if(!demoMode){toolTimer.startRest(sec,{date,entryId:activeId});return;}const now=Date.now();setRestNow(now);setDemoRestUntil(now+sec*1000);}}
   const coached=activeId.startsWith("trainer_");
   const activeMode: "notebook" | "structured" = coached?"structured":modeByEntryId[activeId] ?? (active?.mode==="structured"?"structured":"notebook");
   const writingNotes=activeMode==="notebook"&&notesFocused&&!!keyboardViewport&&!pickerOpen;
@@ -956,11 +963,13 @@ function exerciseGroupVolume(indices: number[]) {
       onSaved?.(next as any);
       // Best-effort: remove from community snapshot if enabled
       if(!demoMode)void deleteWorkoutDay({ dateKey: date });
+      if(workoutRest&&!demoMode)toolTimer.reset();
       toast("Workout deleted");
       onClose();
       return;
     }
 
+    if(workoutRest&&!demoMode)toolTimer.reset();
     const remaining=entries.filter((_,i)=>i!==activeIdx);
     setEntries(remaining);
     persistEntriesToWorkouts(remaining);
@@ -1048,6 +1057,7 @@ function exerciseGroupVolume(indices: number[]) {
     const nextEntries=entries.map((e,i)=>i===activeIdx?{...e,completedAt:nextCompletedAt}:e);
     setEntries(nextEntries);
     persistEntriesToWorkouts(nextEntries,confirmedDraft);
+    if(nextCompletedAt&&workoutRest&&!demoMode)toolTimer.reset();
     toast(nextCompletedAt?"Workout completed":"Workout reopened — logged sets kept");
     }catch(err){toast("Could not update workout. Please try again.");}finally{completionLock.current=false;setCompletionBusy(false);}
   }
@@ -1607,7 +1617,7 @@ return (
             {completionBusy?"Saving…":futureCompletionBlocked?"Scheduled · Not available yet":active?.completedAt ? "✓ Completed · Undo" : "✓ Mark Complete"}
           </button>}
           {futureCompletionBlocked&&coached&&<p className="future-completion-hint">You can log and edit this workout now. Mark it complete on or after {formatDisplayDate(date)}.</p>}
-          {restUntil!==null&&<div className="structured-rest-timer"><div><strong role="status">{restLeft>0?"Rest timer":"Rest complete"}</strong><span role="timer" aria-live="off">{Math.floor(restLeft/60)}:{String(restLeft%60).padStart(2,"0")}</span></div><button type="button" onClick={()=>setRestUntil(v=>v===null?null:Math.max(Date.now(),v-15000))}>−15s</button><button type="button" onClick={()=>setRestUntil(v=>Math.max(Date.now(),v||0)+15000)}>+15s</button><button type="button" onClick={()=>setRestUntil(null)}>{restLeft?"Skip":"Dismiss"}</button></div>}
+          {restVisible&&<div className="structured-rest-timer" data-live-workout-rest={!demoMode}><div><strong role="status">{restLeft>0?workoutRest&&!workoutRest.running?"Rest paused":"Rest timer":"Rest complete"}</strong><span role="timer" aria-live="off">{Math.floor(restLeft/60)}:{String(restLeft%60).padStart(2,"0")}</span></div><button type="button" onClick={()=>changeRest(-15)}>−15s</button><button type="button" onClick={()=>changeRest(15)}>+15s</button><button type="button" onClick={dismissRest}>{restLeft?"Skip":"Dismiss"}</button></div>}
           {/* Editor mode toggle */}
           {coached?<p className="workout-mode-label">Trainer-assigned · Structured workout</p>:<div
             style={{

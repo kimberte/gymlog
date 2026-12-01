@@ -3,7 +3,7 @@ import {useEffect,useState,useRef,type FormEvent,type ReactNode} from "react";
 import {usePathname} from "next/navigation";
 import Link from "next/link";
 import {supabase} from "../lib/supabaseClient";
-import {event} from "../lib/gtag";
+import {event,trackConfirmedSignup} from "../lib/gtag";
 import {PROGRAMS} from "../lib/programs";
 import "./consumer-access.css";
 import {HeroPreview,JournalPreview,PhonePreview,ProductIcon} from "./ProductPreview";
@@ -24,7 +24,7 @@ function attachLocalHistory(uid:string){
 }
 export default function ConsumerAccess({children}:{children:ReactNode}){
  const path=usePathname()||"/";
- const [session,setSession]=useState<{ready:boolean;id:string|null}>({ready:false,id:null});
+ const [session,setSession]=useState<{ready:boolean;id:string|null;confirmedAt?:string|null}>({ready:false,id:null});
  const [storageError,setStorageError]=useState(false);
  const [refreshing,setRefreshing]=useState(false);
  const confirmedReturn=useRef(false);
@@ -34,7 +34,7 @@ export default function ConsumerAccess({children}:{children:ReactNode}){
   function apply(user:{id:string;email_confirmed_at?:string|null}|null|undefined){
    if(!alive)return;const id=user?.email_confirmed_at?user.id:null;
    if(id){try{attachLocalHistory(id);setStorageError(false);}catch{setStorageError(true);setSession({ready:true,id:null});return;}}
-   setSession({ready:true,id});setRefreshing(false);
+   setSession({ready:true,id,confirmedAt:user?.email_confirmed_at});setRefreshing(false);
   }
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>{apply(s?.user);});
   supabase.auth.getSession().then(({data})=>apply(data.session?.user)).catch(()=>apply(null));
@@ -44,9 +44,8 @@ export default function ConsumerAccess({children}:{children:ReactNode}){
   if(!session.ready||!session.id)return;
   // The confirmed registration conversion is distinct from a signup form submission.
   if(!confirmedReturn.current)return;
-  const key="gym-log-signup-conversion:"+session.id;
-  try{if(!localStorage.getItem(key)){event("sign_up",{method:"email"});localStorage.setItem(key,"1");}}catch{}
- },[session.ready,session.id,path]);
+  trackConfirmedSignup({id:session.id,email_confirmed_at:session.confirmedAt},path.startsWith("/trainers")?"trainer":"individual");
+ },[session.ready,session.id,session.confirmedAt,path]);
  const locked=protectedPath(path);
  if(!locked)return <>{children}</>;
  if(storageError)return <main className="consumer-access-error"><h1>Unable to open your workout history</h1><p>Your browser did not allow us to safely switch local workout data. No workouts were intentionally deleted. Free up storage or allow local storage, then try again.</p><button onClick={()=>window.location.reload()}>Try again</button></main>;
@@ -65,7 +64,7 @@ function ConsumerLanding({checking,path,onRefresh}:{checking:boolean;path:string
   if(mode==="signup"){
    const {data,error}=await supabase.auth.signUp({email:email.trim().toLowerCase(),password,options:{emailRedirectTo:window.location.origin+"/?confirmed=1&returnTo="+encodeURIComponent(destination)}});if(error)throw error;
    event("signup_submitted",{method:"email"});
-   if(data.session?.user?.email_confirmed_at){event("sign_up",{method:"email"});try{localStorage.setItem("gym-log-signup-conversion:"+data.session.user.id,"1")}catch{}window.location.assign(destination);return;}
+   if(data.session?.user?.email_confirmed_at){trackConfirmedSignup(data.session.user,"individual");window.location.assign(destination);return;}
    setPassword("");setMessage("Check your email to confirm your free account, then sign in. You can return to the same program or page.");
   }else{
    const {data,error}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password});if(error)throw error;if(!data.user?.email_confirmed_at){setMessage("Please confirm your email before using Gym Log.");return;}event("login",{method:"email"});window.location.assign(destination);

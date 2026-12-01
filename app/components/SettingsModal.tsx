@@ -9,7 +9,7 @@ import { exportCSV, importCSV } from "../lib/csv";
 import { supabase } from "../lib/supabaseClient";
 import { fetchLatestBackup, formatBackupDate } from "../lib/backup";
 import { ensureTrialStarted, getProStatus, type ProStatus } from "../lib/entitlements";
-import { event as gaEvent } from "../lib/gtag";
+import { event as gaEvent, trackConfirmedSignup } from "../lib/gtag";
 
 type WeekStart = "sunday" | "monday";
 
@@ -319,7 +319,8 @@ async function signUpPassword() {
     }
 
     // GA4 recommended event for account creation
-    gaEvent("signup_submitted", {method: "email"});
+    gaEvent("signup_submitted", {method: "email", audience: "individual"});
+    if (data.session?.user?.email_confirmed_at) trackConfirmedSignup(data.session.user, "individual");
 
     setAuthMessage("Check your email to confirm your free account. After confirming, you’ll return to the workout page and downloads will unlock automatically.");
     setPassword("");

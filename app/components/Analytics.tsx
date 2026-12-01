@@ -10,7 +10,14 @@ export default function Analytics() {
 
   useEffect(() => {
     if (!pathname) return;
-    pageview(window.location.origin + pathname);
+    // Preserve ad attribution parameters without sending authentication or return URLs.
+    const location = new URL(pathname, window.location.origin);
+    const current = new URLSearchParams(window.location.search);
+    for (const key of ["gclid","gbraid","wbraid","dclid","utm_source","utm_medium","utm_campaign","utm_id","utm_term","utm_content"]) {
+      const value = current.get(key);
+      if (value) location.searchParams.set(key, value);
+    }
+    pageview(location.toString());
     if(pathname==="/trainers/demo")event("trainer_demo_view");
   }, [pathname]);
 

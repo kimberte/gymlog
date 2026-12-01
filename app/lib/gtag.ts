@@ -35,3 +35,26 @@ export function trackConfirmedSignup(user: {id: string; email_confirmed_at?: str
     return false;
   }
 }
+
+
+/** Read the existing Google tag's pseudonymous identifiers; never fabricate one. */
+export async function getAnalyticsCheckoutContext(): Promise<{clientId:string;sessionId?:string}|undefined> {
+  if (typeof window === "undefined" || !GA_ID) return;
+  const gtag = (window as any).gtag as undefined | ((...args: any[]) => void);
+  if (!gtag) return;
+  const get = (field:string) => new Promise<string|undefined>(resolve => {
+    const timer = window.setTimeout(() => resolve(undefined), 450);
+    try {
+      gtag("get", GA_ID, field, (value:unknown) => {
+        window.clearTimeout(timer);
+        resolve(typeof value === "string" || typeof value === "number" ? String(value) : undefined);
+      });
+    } catch {
+      window.clearTimeout(timer);
+      resolve(undefined);
+    }
+  });
+  const [clientId,sessionId] = await Promise.all([get("client_id"),get("session_id")]);
+  if (!clientId || !/^\d{1,20}\.\d{1,20}$/.test(clientId)) return;
+  return {clientId,sessionId:sessionId && /^\d{9,12}$/.test(sessionId) ? sessionId : undefined};
+}

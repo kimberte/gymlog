@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import {sendTrainerPurchase} from "./purchase-analytics";
 import {adminClient,stripeClient,billingMode,idOf,iso,planFromPrice} from "../shared";
 export const runtime="nodejs";
 const lifecycle=new Set(["customer.subscription.created","customer.subscription.updated","customer.subscription.deleted","customer.subscription.paused","customer.subscription.resumed"]);
@@ -14,6 +15,7 @@ async function syncSubscription(stripe:Stripe,id:string,customerHint:string|null
  const item=sub.items.data[0],plan=planFromPrice(item.price.id);
  if(!plan||item.quantity!==1||sub.livemode!==(billingMode()==="live"))return;
  const {error}=await adminClient().rpc("sync_trainer_subscription",{p_customer:customer,p_subscription:sub.id,p_created:sub.created,p_observed:observed,p_plan:plan,p_status:sub.status,p_period:iso(item.current_period_end),p_trial:iso(sub.trial_end),p_cancel:sub.cancel_at_period_end});if(error)throw error;
+ return sub;
 }
 async function recordRisk(stripe:Stripe,event:Stripe.Event){
  let charge:Stripe.Charge,pi:string|null;
@@ -44,7 +46,9 @@ export async function POST(request:Request){
  }else if(lifecycle.has(event.type)){
  const sub=event.data.object as Stripe.Subscription;await syncSubscription(stripe,sub.id,idOf(sub.customer));
  }else if(invoices.has(event.type)){
- const invoice=event.data.object as Stripe.Invoice;const sub=invoiceSub(invoice);const customer=idOf(invoice.customer);if(sub){await syncSubscription(stripe,sub,customer);if(event.type==="invoice.paid"&&invoice.amount_paid>0&&customer){const {error}=await adminClient().rpc("queue_gym_log_stripe_payment",{p_customer:customer,p_subscription:sub,p_invoice:invoice.id,p_amount:invoice.amount_paid,p_currency:invoice.currency});if(error)throw error;}}
+ const invoice=event.data.object as Stripe.Invoice;const sub=invoiceSub(invoice);const customer=idOf(invoice.customer);if(sub){const verified=await syncSubscription(stripe,sub,customer);if(event.type==="invoice.paid"&&invoice.amount_paid>0&&customer){const {error}=await adminClient().rpc("queue_gym_log_stripe_payment",{p_customer:customer,p_subscription:sub,p_invoice:invoice.id,p_amount:invoice.amount_paid,p_currency:invoice.currency});if(error)throw error;
+ if(event.livemode&&verified)await sendTrainerPurchase(invoice,verified);
+ }}
  }else if(riskEvents.has(event.type)){await recordRisk(stripe,event);}
  return new Response("ok",{status:200});
  }catch{console.error("Trainer Stripe webhook processing failed",event.id,event.type);return new Response("Processing failed",{status:500});}

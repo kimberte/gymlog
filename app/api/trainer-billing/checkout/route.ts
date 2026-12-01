@@ -10,6 +10,13 @@ export async function POST(request:Request){
  const profile=user.trainerProfile;if(profile.subscription_status==="complimentary")return reply("Your complimentary membership does not require payment.",409);
  if(!profile.trial_terms_accepted_at)return reply("Accept the trial terms first.",403);
  const body=await request.json().catch(()=>({}));const plan=body.plan as TrainerPlan;
+ // Only pseudonymous Google Analytics IDs, never an email or trainer name.
+ const analytics:Record<string,string>={};
+ const clientId=body.analytics?.clientId,sessionId=body.analytics?.sessionId;
+ if(typeof clientId==="string"&&/^\d{1,20}\.\d{1,20}$/.test(clientId)){
+  analytics.ga_client_id=clientId;
+  if(typeof sessionId==="string"&&/^\d{9,12}$/.test(sessionId))analytics.ga_session_id=sessionId;
+ }
  if(!Object.prototype.hasOwnProperty.call(plans,plan))return reply("Invalid plan",400);
  const price=process.env[plans[plan].priceEnv]!;
  const admin=adminClient();const stripe=stripeClient();
@@ -44,7 +51,7 @@ export async function POST(request:Request){
  return reply("Another checkout is still open. Complete it or wait for it to expire before choosing another plan.",409);
  }
  const trialSettings=remaining>=49*3600&&!billing.stripe_subscription_id?{trial_end:trialEnd}:{};
- const session=await stripe.checkout.sessions.create({mode:"subscription",customer,automatic_tax:{enabled:true},customer_update:{address:"auto",name:"auto"},billing_address_collection:"required",line_items:[{price,quantity:1}],success_url:origin+"/trainers/live?billing=success",cancel_url:origin+"/trainers/live?billing=cancel",expires_at:Math.floor(Date.now()/1000)+31*60,client_reference_id:user.id,metadata:{app:"gym_log_trainers",trainer_id:user.id,plan},subscription_data:{metadata:{app:"gym_log_trainers",trainer_id:user.id,plan},...trialSettings}},{idempotencyKey:"gym-log-trainer-checkout-"+lease});
+ const session=await stripe.checkout.sessions.create({mode:"subscription",customer,automatic_tax:{enabled:true},customer_update:{address:"auto",name:"auto"},billing_address_collection:"required",line_items:[{price,quantity:1}],success_url:origin+"/trainers/live?billing=success",cancel_url:origin+"/trainers/live?billing=cancel",expires_at:Math.floor(Date.now()/1000)+31*60,client_reference_id:user.id,metadata:{app:"gym_log_trainers",trainer_id:user.id,plan},subscription_data:{metadata:{app:"gym_log_trainers",trainer_id:user.id,plan,...analytics},...trialSettings}},{idempotencyKey:"gym-log-trainer-checkout-"+lease});
  if(!session.url)throw new Error("Missing Checkout URL");return NextResponse.json({url:session.url});
  }catch{console.error("Trainer checkout failed");return reply("Unable to start checkout",500);}
  finally{if(lease&&trainer){try{await adminClient().from("trainer_billing").update({checkout_lease_until:null,checkout_lease_id:null}).eq("trainer_id",trainer).eq("checkout_lease_id",lease);}catch{}}}

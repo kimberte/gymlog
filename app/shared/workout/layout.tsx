@@ -1,0 +1,3 @@
+import type {Metadata} from "next";
+export const metadata:Metadata={title:"Shared workout",description:"View a workout shared using Gym Log, the free fitness calendar.",robots:{index:false,follow:false},referrer:"no-referrer",openGraph:{title:"A workout on Gym Log",description:"View the full workout and copy it to your own free Gym Log calendar.",images:[{url:"/brand-icon.png?v=4",width:512,height:512}],url:"/shared/workout"},twitter:{card:"summary",title:"A workout on Gym Log",description:"View a shared workout and copy it into your own calendar.",images:["/brand-icon.png?v=4"]}};
+export default function SharedLayout({children}:{children:React.ReactNode}){return children;}

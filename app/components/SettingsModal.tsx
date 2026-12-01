@@ -5,6 +5,7 @@ import {loadDefaultWorkoutMode,saveDefaultWorkoutMode,type DefaultWorkoutMode} f
 import CoachingNotificationPreferences from "./CoachingNotificationPreferences";
 import WorkoutScheduleSettings from "./WorkoutScheduleSettings";
 import {RestTimerSettings} from "./RestTimerDevice";
+import {SharedLinksManager} from "./SharedWorkoutDialog";
 import { exportCSV, importCSV } from "../lib/csv";
 import { supabase } from "../lib/supabaseClient";
 import { fetchLatestBackup, formatBackupDate } from "../lib/backup";
@@ -1079,6 +1080,7 @@ async function updatePassword() {
 
         <WorkoutScheduleSettings />
         <RestTimerSettings />
+        {sessionUserId&&<SharedLinksManager key={sessionUserId}/> }
         {/* AUTO BACKUP */}
         <div style={{ marginTop: 14 }}>
           <div

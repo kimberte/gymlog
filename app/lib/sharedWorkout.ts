@@ -22,7 +22,7 @@ export function makeSharedWorkout(v:unknown,includeNotes=true,includeWeights=tru
  if(!v||typeof v!=="object")return null;const x=v as Record<string,unknown>;
  if(!validDate(x.date)||(x.mode!=="plain"&&x.mode!=="structured")||(x.status!=="completed"&&x.status!=="scheduled"&&x.status!=="logged"))return null;
  const title=str(x.title,200).trim()||"Workout";
- const notes=x.mode==="plain"||includeNotes?str(x.notes,30000).trim():"";
+ const notes=includeNotes?str(x.notes,30000).trim():"";
  const rows=x.mode==="structured"&&Array.isArray(x.rows)?x.rows.slice(0,250).map(r=>cleanRow(r,includeNotes,includeWeights)).filter((r):r is StructuredExerciseRow=>!!r):[];
  if(!rows.length&&!notes&&title==="Workout")return null;
  return {title,date:x.date,mode:x.mode,status:x.status,notes,rows};

@@ -1474,7 +1474,7 @@ function exerciseGroupVolume(indices: number[]) {
 
   
   const [shareDraft,setShareDraft]=useState<{snapshot:SharedWorkout;entry:string}|null>(null);
-  function openShare(){if(demoMode)return;const snapshot=makeSharedWorkout({title:active?.title,date,mode:activeMode==="structured"?"structured":"plain",status:active?.completedAt?"completed":date>localToday()?"scheduled":"logged",notes:activeMode==="structured"?[activeStructured.sessionNotes,activeExtraNotes].filter(Boolean).join("\n\n"):removeStructuredBlock(String(active?.notes??"")),rows:activeMode==="structured"?activeStructured.rows:[]});if(!snapshot){toast("Add workout details first.");return;}setShareDraft({snapshot,entry:activeId});}
+  function openShare(){if(demoMode)return;const snapshot=makeSharedWorkout({title:active?.title,date,mode:activeMode==="structured"?"structured":"plain",status:active?.completedAt?"completed":date>localToday()?"scheduled":"logged",notes:activeMode==="structured"?[activeStructured.sessionNotes,activeExtraNotes].filter(Boolean).join("\n\n"):removeStructuredBlock(String(active?.notes??"")),rows:activeMode==="structured"?activeStructured.rows:[]});if(!snapshot){void handleShare();return;}setShareDraft({snapshot,entry:activeId});}
   async function handleShare() {
     if(demoMode){toast("Sharing is disabled in this fictional demo.");return;}
     try {

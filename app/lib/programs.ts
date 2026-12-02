@@ -82,6 +82,16 @@ const rows:[string,string,string,number,Program["level"],string,string][] = [
 ["gym-log-single-arm-cable-balance","Gym Log Single-Arm Cable Balance","Gym Log Originals",3,"Intermediate","Unilateral upper-body strength and anti-rotation control","Adjustable cable station and full gym"],
 ["gym-log-bodyweight-core-control","Gym Log Bodyweight Core Control","Gym Log Originals",3,"Beginner","Trunk strength without external loading","Floor space and stable incline surface"],
 ["gym-log-rowing-upper-back","Gym Log Upper Back Postural Endurance","Gym Log Originals",2,"Beginner","Upper back endurance with balanced pressing and lower work","Dumbbells, cable station and adjustable bench"],
+["gym-log-zercher-bracing","Gym Log Zercher Bracing Strength","Gym Log Originals",2,"Intermediate","Front-loaded squat and trunk bracing","Barbell rack, dumbbells"],
+["gym-log-spoto-press-control","Gym Log Spoto Press Control","Gym Log Originals",3,"Intermediate","Bench tension and controlled reversal","Barbell rack, bench, full gym"],
+["gym-log-seal-row-focus","Gym Log Seal Row Upper Strength","Gym Log Originals",3,"Intermediate","Strict horizontal pulling without unsupported hinge","Seal row bench, barbell, full gym"],
+["gym-log-tibialis-ankle-capacity","Gym Log Ankle Capacity Strength","Gym Log Originals",2,"Beginner","Lower-leg muscular endurance and basic whole-body strength","Full gym, stable support"],
+["gym-log-adductor-lateral-strength","Gym Log Adductor and Lateral Strength","Gym Log Originals",2,"Intermediate","Frontal-plane strength and adductor capacity","Full gym"],
+["gym-log-swiss-ball-control","Gym Log Swiss Ball Trunk and Hamstrings","Gym Log Originals",2,"Beginner","Trunk control and hamstring strength","Swiss ball, dumbbells, floor"],
+["gym-log-pin-squat-strength","Gym Log Pin Squat Starting Strength","Gym Log Originals",3,"Advanced","Concentric squat strength from controlled dead stop","Power rack with rated pins, barbell, full gym"],
+["gym-log-pullover-lat-control","Gym Log Pullover Lat Control","Gym Log Originals",3,"Intermediate","Shoulder extension and lat hypertrophy","Full gym"],
+["gym-log-wrist-forearm-capacity","Gym Log Wrist and Forearm Capacity","Gym Log Originals",2,"Intermediate","Forearm flexion, extension and grip endurance","Dumbbells, wrist roller, full gym"],
+["gym-log-step-down-control","Gym Log Step-Down Strength Control","Gym Log Originals",2,"Beginner","Controlled single-leg lowering and general strength","Low stable step, dumbbells, bench"],
 ];
 const desc=(r:typeof rows[number])=>`${r[1]} is a ${r[3]}-day ${r[2].toLowerCase()} training approach focused on ${r[5].toLowerCase()}. Use it as a starting point for organizing and tracking consistent training.`;
 const structure=(r:typeof rows[number])=>r[2]==='Strength'||r[2]==='Powerlifting'?['Primary compound lifts','Supplemental strength work','Accessory exercises','Progressive loading']:r[2]==='Hypertrophy'||r[2]==='Bodybuilding'||r[2]==='Powerbuilding'?['Main movement patterns','Hypertrophy-focused work','Accessory exercises','Manage weekly volume']:['Full-body or split training','Strength or conditioning work','Progress gradually','Adjust around recovery'];

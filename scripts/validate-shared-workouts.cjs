@@ -10,3 +10,22 @@ const e=copied["2026-12-02"].entries[1];assert.equal(e.completedAt,null);assert.
 assert.throws(()=>copySharedWorkout(full,"2026-12-02",{"2026-12-02":{entries:[e,e,e]}},"w_test"),/3 workouts/);assert.equal(validDate("2026-02-30"),false);
 const plain=makeSharedWorkout({title:"Notes",date:"2026-12-01",mode:"plain",status:"logged",notes:"3 sets of squats"});assert.equal(copySharedWorkout(plain,"2026-12-02",{},"w_notes")["2026-12-02"].entries[0].notes,"3 sets of squats");assert.equal(makeSharedWorkout(plain,false).notes,"");
 console.log("Shared workout tests passed: privacy allowlist, notes and structured import, completion reset, date validation, non-destructive capacity checks.");
+
+const {highlightPath,verifiedHighlight,storedHighlight,validMediaRange,normalizeEtag}=load("app/lib/sharedHighlight.ts");
+const owner="e1632798-6721-41cd-9f24-dade203840ed",date="2026-12-01",entry="w1",pathGood=owner+"/"+date+"/"+entry+".webp";
+const requested={kind:"image",path:pathGood};
+assert.ok(highlightPath(requested,owner,date,entry));
+assert.equal(highlightPath({kind:"image",path:owner+"/journal/private.webp"},owner,date,entry),null);
+assert.equal(highlightPath({kind:"image",path:owner+"/"+date+"/w2.webp"},owner,date,entry),null);
+assert.equal(highlightPath({kind:"image",path:"another/"+date+"/w1.webp"},owner,date,entry),null);
+assert.equal(highlightPath({kind:"image",path:owner+"/"+date+"/../w1.webp"},owner,date,entry),null);
+const h=verifiedHighlight(requested,owner,date,entry,{eTag:'"abc123"',mimetype:"image/webp",size:1024});
+assert.equal(h.etag,"abc123");assert.equal(normalizeEtag('"abc123"'),h.etag);assert.notEqual(normalizeEtag('"replacement"'),h.etag);
+assert.equal(verifiedHighlight(requested,owner,date,entry,{eTag:"abc123",mimetype:"text/html",size:1024}),null);
+assert.equal(verifiedHighlight(requested,owner,date,entry,{mimetype:"image/webp",size:1024}),null);
+assert.equal(storedHighlight({...h,path:owner+"/journal/photo.webp"},owner,date,entry),null);
+assert.deepEqual(storedHighlight(h,owner,date,entry),h);
+assert.equal(validMediaRange("bytes=0-100"),true);assert.equal(validMediaRange("bytes=0-"),true);assert.equal(validMediaRange("bytes=0-10,20-30"),false);
+assert.equal(makeSharedWorkout({...src,highlight:h}).highlight,undefined);
+assert.equal(copySharedWorkout({...full,highlightKind:"image"},"2026-12-02",{},"w_copy")["2026-12-02"].entries[0].media,undefined);
+console.log("Shared highlight tests passed: owner/date/entry scoping, private journal exclusion, version pinning, MIME and range validation, no media import.");

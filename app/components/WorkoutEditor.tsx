@@ -1473,8 +1473,8 @@ function exerciseGroupVolume(indices: number[]) {
     activeMedia?.kind === "video" ? "video" : activeMedia?.kind === "image" ? "image" : null;
 
   
-  const [shareDraft,setShareDraft]=useState<{snapshot:SharedWorkout;entry:string}|null>(null);
-  function openShare(){if(demoMode)return;const snapshot=makeSharedWorkout({title:active?.title,date,mode:activeMode==="structured"?"structured":"plain",status:active?.completedAt?"completed":date>localToday()?"scheduled":"logged",notes:activeMode==="structured"?[activeStructured.sessionNotes,activeExtraNotes].filter(Boolean).join("\n\n"):removeStructuredBlock(String(active?.notes??"")),rows:activeMode==="structured"?activeStructured.rows:[]});if(!snapshot){void handleShare();return;}setShareDraft({snapshot,entry:activeId});}
+  const [shareDraft,setShareDraft]=useState<{snapshot:SharedWorkout;entry:string;highlight?:{kind:"image"|"video";path:string}}|null>(null);
+  function openShare(){if(demoMode)return;const snapshot=makeSharedWorkout({title:active?.title,date,mode:activeMode==="structured"?"structured":"plain",status:active?.completedAt?"completed":date>localToday()?"scheduled":"logged",notes:activeMode==="structured"?[activeStructured.sessionNotes,activeExtraNotes].filter(Boolean).join("\n\n"):removeStructuredBlock(String(active?.notes??"")),rows:activeMode==="structured"?activeStructured.rows:[]});if(!snapshot){void handleShare();return;}const m=active?.media;setShareDraft({snapshot,entry:activeId,...(m?.path&&(m.kind==="image"||m.kind==="video")?{highlight:{kind:m.kind,path:m.path}}:{})});}
   async function handleShare() {
     if(demoMode){toast("Sharing is disabled in this fictional demo.");return;}
     try {
@@ -2273,7 +2273,7 @@ return (
         </div>
 
         {pickerOpen&&<PersonalExercisePicker key={activeId+activeMode} existing={activeMode==="notebook"?[]:plannedRows.map(r=>r.name)} notesMode={activeMode==="notebook"} limit={activeMode==="notebook"?60:Math.max(0,Math.min(60-new Set(plannedRows.map(r=>canonicalExercise(r.name).toLowerCase())).size,Math.floor((250-plannedRows.length)/3)))} onClose={()=>setPickerOpen(false)} onAdd={addPickedExercises}/>}
-        {shareDraft&&<SharedWorkoutDialog snapshot={shareDraft.snapshot} sourceEntry={shareDraft.entry} onClose={()=>setShareDraft(null)} onImage={()=>{setShareDraft(null);void handleShare();}}/>}
+        {shareDraft&&<SharedWorkoutDialog snapshot={shareDraft.snapshot} sourceEntry={shareDraft.entry} highlight={shareDraft.highlight} onClose={()=>setShareDraft(null)} onImage={()=>{setShareDraft(null);void handleShare();}}/>}
         <div className="editor-actions editor-actions-compact" role="toolbar" aria-label="Workout actions">
           {writingNotes&&<button type="button" className="secondary workout-keyboard-done" onClick={()=>{notesRef.current?.blur();setNotesFocused(false);}}>Done typing</button>}
           {!writingNotes&&<button type="button" className="secondary personal-more-button" aria-label="More workout actions" aria-expanded={workoutMenu} onClick={()=>setWorkoutMenu(v=>!v)}>···</button>}

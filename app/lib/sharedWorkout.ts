@@ -1,7 +1,7 @@
 import type {StructuredExerciseRow,StructuredWorkout} from "./structuredNotes";
 import type {WorkoutEntry,WorkoutMap} from "./storage";
 import {compileStructuredBlock,upsertStructuredBlock} from "./structuredNotes";
-export type SharedWorkout={title:string;date:string;mode:"structured"|"plain";status:"completed"|"scheduled"|"logged";notes:string;rows:StructuredExerciseRow[]};
+export type SharedWorkout={title:string;date:string;mode:"structured"|"plain";status:"completed"|"scheduled"|"logged";notes:string;rows:StructuredExerciseRow[];highlightKind?:"image"|"video"};
 export const TOKEN_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const VIEW_KEY="gym-log-shared-view-v1",IMPORT_KEY="gym-log-shared-import-v1";
 export function validDate(v:unknown):v is string{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}

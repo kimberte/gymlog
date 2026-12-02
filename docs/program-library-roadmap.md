@@ -36,3 +36,8 @@ Goal: 500+ genuinely distinct importable programs. Baseline source audit: 343 un
 
 ## Batch 6 — manual program-only expansion
 - Added 4 originals and upgraded 8 existing generated programs: advanced-powerbuilding-4-day, hypertrophy-intermediate-5-day, women-strength-4-day, women-hypertrophy-4-day, masters-strength-4-day, adjustable-dumbbell-full-body, travel-workout-3-day, general-fitness-3-day, gym-log-2-day-upper-focus, gym-log-3-day-cable-and-dumbbell, gym-log-3-day-posterior-chain, gym-log-4-day-short-session. 168 scheduled sessions, 1647 programmed set targets. Exact exercise membership, unique slugs, offsets, set/rest and target syntax checked; no existing dedicated definitions overwritten. Four-week schedules, progression, recovery weeks, timed cardio where appropriate, no fixed user loads. Expected 367 catalog entries, 171 dedicated definitions, 196 generated adaptations. Production test and browser QA pending. No app feature or billing changes.
+
+
+## December 2 — targeted original programs
+- Added 12 distinct four-week originals: gym-log-court-tennis-strength, gym-log-soccer-in-season-strength, gym-log-swimmer-dryland-strength, gym-log-climber-antagonist-strength, gym-log-hiker-uphill-downhill, gym-log-basketball-offseason-base, gym-log-desk-break-strength, gym-log-barbell-no-bench, gym-log-one-dumbbell-asymmetrical, gym-log-low-impact-conditioning-strength, gym-log-arms-shoulders-two-day-addon, gym-log-four-day-glute-hamstring-machine.
+- 120 scheduled sessions, 1161 set targets. Validated source-level catalog slug uniqueness, exercise names, weekly offsets, set counts, rest and target syntax. Production importer tests and browser QA pending. Catalog moves from 422 to 434. No unrelated changes.

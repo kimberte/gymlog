@@ -1473,6 +1473,8 @@ function exerciseGroupVolume(indices: number[]) {
     activeMedia?.kind === "video" ? "video" : activeMedia?.kind === "image" ? "image" : null;
 
   
+  const [scheduleEntry,setScheduleEntry]=useState<string|null>(null);
+  const scheduleOpen=scheduleEntry===activeId;
   const [shareDraft,setShareDraft]=useState<{snapshot:SharedWorkout;entry:string;highlight?:{kind:"image"|"video";path:string}}|null>(null);
   function openShare(){if(demoMode)return;const snapshot=makeSharedWorkout({title:active?.title,date,mode:activeMode==="structured"?"structured":"plain",status:active?.completedAt?"completed":date>localToday()?"scheduled":"logged",notes:activeMode==="structured"?[activeStructured.sessionNotes,activeExtraNotes].filter(Boolean).join("\n\n"):removeStructuredBlock(String(active?.notes??"")),rows:activeMode==="structured"?activeStructured.rows:[]});if(!snapshot){void handleShare();return;}const m=active?.media;setShareDraft({snapshot,entry:activeId,...(m?.path&&(m.kind==="image"||m.kind==="video")?{highlight:{kind:m.kind,path:m.path}}:{})});}
   async function handleShare() {
@@ -1531,7 +1533,7 @@ return (
         </button>
 
         <div className="editor-header">
-          <div className="editor-date">{formatDisplayDate(date)}{demoMode&&" · DEMO CLIENT"}{!coached&&futureCompletionBlocked&&<span className="personal-scheduled" title="You can edit now and mark complete on the scheduled date">Scheduled</span>}</div>
+          <div className="workout-header-meta"><div className="editor-date">{formatDisplayDate(date)}{demoMode&&" · DEMO CLIENT"}</div>{!demoMode&&!writingNotes&&active&&<button type="button" className="workout-schedule-toggle" aria-expanded={scheduleOpen} aria-controls="workout-schedule-panel" aria-label={active.scheduledTime?"Workout schedule, "+formatWorkoutTime(active.scheduledTime):"Workout schedule (optional)"} onClick={()=>setScheduleEntry(scheduleOpen?null:activeId)}><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>{active.scheduledTime?formatWorkoutTime(active.scheduledTime):"Schedule"}</span></button>}</div>
           {writingNotes&&<div className="workout-writing-title">{active?.title?.trim()||"Workout notes"}</div>}
 
           <input
@@ -1541,7 +1543,7 @@ return (
             placeholder="Workout title"
           />
 
-          {!demoMode&&!writingNotes&&active&&<details key={active.id} style={{margin:"6px 0 10px",border:"1px solid var(--border)",borderRadius:10,padding:"8px 10px"}}><summary style={{cursor:"pointer",fontSize:13}}>Workout schedule{active.scheduledTime?" · "+formatWorkoutTime(active.scheduledTime):" (optional)"}</summary><div style={{display:"grid",gap:8,marginTop:10}}><label>Start time <input type="time" value={active.scheduledTime||""} onChange={e=>updateActive({scheduledTime:e.target.value||null})}/></label>{active.scheduledTime&&<><button type="button" className="btn btnSoft" onClick={()=>updateActive({scheduledTime:null})}>Clear time</button><label>Estimated duration <select value={active.estimatedDuration??""} onChange={e=>updateActive({estimatedDuration:e.target.value?Number(e.target.value):null})}><option value="">Not set</option>{[15,30,45,60,75,90,105,120,150,180].map(n=><option key={n} value={n}>{n} min</option>)}</select></label><label>Reminder <select value={active.reminderMinutes===null?"none":active.reminderMinutes??"default"} onChange={e=>updateActive({reminderMinutes:e.target.value==="none"?null:e.target.value==="default"?undefined:Number(e.target.value)})}><option value="default">Use default ({loadWorkoutSchedule().reminderMinutes===null?"off":loadWorkoutSchedule().reminderMinutes+" min"})</option><option value="none">None</option>{reminderOptions.map(n=><option key={n} value={n}>{n===0?"At workout time":n+" min before"}</option>)}</select></label></>}<small style={{color:"var(--muted)"}}>Save the workout to keep your schedule. Push reminders require enabling them in Settings.</small></div></details>}
+          {!demoMode&&!writingNotes&&active&&scheduleOpen&&<div id="workout-schedule-panel" className="workout-schedule-panel"><div style={{display:"grid",gap:8,marginTop:0}}><label>Start time <input type="time" value={active.scheduledTime||""} onChange={e=>updateActive({scheduledTime:e.target.value||null})}/></label>{active.scheduledTime&&<><button type="button" className="btn btnSoft" onClick={()=>updateActive({scheduledTime:null})}>Clear time</button><label>Estimated duration <select value={active.estimatedDuration??""} onChange={e=>updateActive({estimatedDuration:e.target.value?Number(e.target.value):null})}><option value="">Not set</option>{[15,30,45,60,75,90,105,120,150,180].map(n=><option key={n} value={n}>{n} min</option>)}</select></label><label>Reminder <select value={active.reminderMinutes===null?"none":active.reminderMinutes??"default"} onChange={e=>updateActive({reminderMinutes:e.target.value==="none"?null:e.target.value==="default"?undefined:Number(e.target.value)})}><option value="default">Use default ({loadWorkoutSchedule().reminderMinutes===null?"off":loadWorkoutSchedule().reminderMinutes+" min"})</option><option value="none">None</option>{reminderOptions.map(n=><option key={n} value={n}>{n===0?"At workout time":n+" min before"}</option>)}</select></label></>}<small style={{color:"var(--muted)"}}>Save the workout to keep your schedule. Push reminders require enabling them in Settings.</small></div></div>}
           <div className="workout-editor-tabs"
             style={{
               display: "flex",
@@ -1602,34 +1604,16 @@ return (
           ref={editorContentRef}
         >
           
-          {!(!coached&&futureCompletionBlocked)&&<button
-            type="button"
-            onClick={toggleWorkoutComplete}
-            disabled={completionBusy||futureCompletionBlocked}
-            title={futureCompletionBlocked?"Available on the scheduled date":undefined}
-            className="workout-completion-button"
-            aria-pressed={Boolean(active?.completedAt)}
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 8,
-              marginTop: 10, padding: "9px 14px", borderRadius: 10,
-              border: active?.completedAt ? "1px solid #22c55e" : "1px solid var(--border)",
-              background: active?.completedAt ? "rgba(34,197,94,0.14)" : "transparent",
-              color: active?.completedAt ? "#22c55e" : "var(--text)",
-              fontWeight: 600, cursor: "pointer"
-            }}
-          >
-            {completionBusy?"Saving…":futureCompletionBlocked?"Scheduled · Not available yet":active?.completedAt ? "✓ Completed · Undo" : "✓ Mark Complete"}
-          </button>}
           {futureCompletionBlocked&&coached&&<p className="future-completion-hint">You can log and edit this workout now. Mark it complete on or after {formatDisplayDate(date)}.</p>}
           {restVisible&&<div className="structured-rest-timer" data-live-workout-rest={!demoMode}><div><strong role="status">{restLeft>0?workoutRest&&!workoutRest.running?"Rest paused":"Rest timer":"Rest complete"}</strong><span role="timer" aria-live="off">{Math.floor(restLeft/60)}:{String(restLeft%60).padStart(2,"0")}</span></div><button type="button" onClick={()=>changeRest(-15)}>−15s</button><button type="button" onClick={()=>changeRest(15)}>+15s</button><button type="button" onClick={dismissRest}>{restLeft?"Skip":"Dismiss"}</button></div>}
           {/* Editor mode toggle */}
-          {coached?<p className="workout-mode-label">Trainer-assigned · Structured workout</p>:<div
+          {coached?<div className="workout-format-row"><p className="workout-mode-label">Trainer-assigned · Structured workout</p>{active?.completedAt&&<span className="workout-completion-status">✓ Completed</span>}{futureCompletionBlocked&&<span className="workout-scheduled-status">Scheduled</span>}</div>:<div className="workout-format-row"
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               gap: 12,
-              marginBottom: 10,
+              marginBottom: 6,
             }}
           >
             <div role="group" aria-label="Workout format" className="workout-format-switch"
@@ -1688,7 +1672,7 @@ return (
                 Structured
               </button>
             </div>
-
+            {active?.completedAt&&<span className="workout-completion-status">✓ Completed</span>}{futureCompletionBlocked&&<span className="workout-scheduled-status">Scheduled</span>}
           </div>}
           {!coached&&formatHint===activeId&&<div className="workout-format-hint" role="status"><span>Prefer {activeMode==="structured"?"Structured":"Notes"} for new workouts? Change your default in <strong>Settings → General → Default workout format.</strong> This switch only affects this workout.</span><button type="button" aria-label="Dismiss format tip" onClick={()=>setFormatHint(null)}>×</button></div>}
 
@@ -2312,6 +2296,7 @@ return (
           </button>
 
           </div>
+          {!writingNotes&&<button type="button" onClick={toggleWorkoutComplete} disabled={completionBusy||futureCompletionBlocked} title={futureCompletionBlocked?"Available on the scheduled date":active?.completedAt?"Undo workout completion":undefined} aria-pressed={Boolean(active?.completedAt)} aria-label={active?.completedAt?"Workout completed. Undo completion":futureCompletionBlocked?"Complete workout on the scheduled date":"Mark workout complete"} className="workout-completion-button workout-footer-complete">{completionBusy?"Saving…":active?.completedAt?"✓ Completed · Undo":"Complete"}</button>}
           <button onClick={()=>{handleSave();notesRef.current?.blur();setNotesFocused(false);}} className="primary workout-save-button">
             Save
           </button>

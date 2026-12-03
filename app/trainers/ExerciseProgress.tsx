@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
 import {formatDuration,MAX_DURATION_SECONDS} from "../lib/structuredCoaching";
-type Plan={date_key:string;completed_at:string|null;client_approved_at?:string|null;performance_log?:Record<string,string>|null};
+type Plan={date_key:string;completed_at:string|null;client_approved_at?:string|null;performance_log?:Record<string,unknown>|null};
 type Lift={name:string;date:string;kg:number;reps:number;raw:string};
 // Only explicit exercise, load, unit and reps are accepted. Never infer units or parse prescriptions.
 export function parseLift(line:string,date:string):Lift|null{

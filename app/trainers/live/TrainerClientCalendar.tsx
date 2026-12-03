@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import {supabase} from "../../lib/supabaseClient";
-type Plan={pending_revision?:{token:string;title:string;exercises:string[]}|null;id:string;date_key:string;title:string;exercises:string[];completed_at:string|null;performance_log?:Record<string,string>};
+type Plan={pending_revision?:{token:string;title:string;exercises:string[]}|null;id:string;date_key:string;title:string;exercises:string[];completed_at:string|null;performance_log?:Record<string,unknown>};
 type Personal={date_key:string;title:string|null;entries:unknown};
 const key=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 export default function TrainerClientCalendar({clientId,plans,onEdit,demoMode=false}:{clientId:string;plans:Plan[];onEdit:(p:Plan)=>void;demoMode?:boolean}){

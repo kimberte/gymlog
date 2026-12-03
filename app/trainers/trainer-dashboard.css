@@ -266,3 +266,12 @@ html[data-theme="light"] .trainer-product .trainer-tabs button.active{color:#a63
 
 /* Shared progression context makes the active training day/week explicit. */
 .coach-progression-context{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--surface)}.coach-progression-context>div{display:grid;gap:4px;min-width:0}.coach-progression-context small,.coach-progression-scroll th>small{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere}.coach-progression-current{background:color-mix(in srgb,var(--accent) 6%,var(--surface))}.coach-week-select{border:1px solid var(--border);border-radius:7px;padding:7px;background:var(--surface);color:var(--text);font-weight:700;cursor:pointer;white-space:nowrap;margin-bottom:5px}.coach-week-select[aria-pressed=true]{border-color:var(--accent);color:var(--text)}.coach-progression-advanced{display:grid;gap:5px;min-width:104px;font-size:11px}.coach-progression-advanced span{overflow-wrap:anywhere}.coach-progression-advanced .trainer-outline-button{font-size:11px;margin:3px 0 0;padding:6px 8px}
+
+/* Duration target: prioritize the editable amount, not the unit selector. Shared by live and demo. */
+.coach-prescription-studio .coach-duration-control{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;min-width:0;box-sizing:border-box}
+.coach-prescription-studio .coach-duration-control>input{flex:1 1 88px;width:0;min-width:min(80px,100%);max-width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.coach-prescription-studio .coach-duration-control>select{flex:0 0 72px;width:72px;min-width:0;max-width:100%;box-sizing:border-box;padding-inline:8px;font-size:14px}
+.coach-prescription-studio .coach-set-target>.coach-duration-field{grid-column:span 2;min-width:0}
+.coach-prescription-studio .coach-inline-targets:has(.coach-duration-control){grid-template-columns:minmax(46px,.65fr) minmax(155px,1.7fr) minmax(70px,1fr) minmax(65px,1fr)}
+@media(max-width:600px){.coach-prescription-studio .coach-inline-targets:has(.coach-duration-control){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.coach-prescription-studio .coach-set-target>.coach-duration-field{grid-column:1/-1}}

@@ -1,3 +1,5 @@
+import {PROGRAMS} from "../lib/programs";
+const programCount=new Set(PROGRAMS.map(p=>p.slug)).size;
 export type TrainerSeoTopic={slug:string;title:string;desc:string;headline:string;lead:string;sections:string[][];example:string[];faq:string[][];related:string[]};
 export const TRAINER_TOPICS:TrainerSeoTopic[]=[
   {
@@ -287,13 +289,13 @@ export const TRAINER_TOPICS:TrainerSeoTopic[]=[
   {
     "slug": "program-templates",
     "title": "Workout Program Templates for Personal Trainers",
-    "desc": "Build reusable training blocks, adapt Gym Log's workout program library and assign customized plans.",
+    "desc": `Build reusable training blocks, adapt ${programCount} workout programs and assign customized plans.`,
     "headline": "Workout program templates for personal trainers",
-    "lead": "Start from a proven structure and adapt the sessions to the person in front of you.",
+    "lead": `Start with ${programCount} workout programs or your own reusable templates, then adapt the sessions to the person in front of you.`,
     "sections": [
       [
         "Start with a reusable block",
-        "Browse Gym Log's library or build your own multiweek template. Duplicate weeks and sessions instead of entering the same movements repeatedly."
+        `Browse all ${programCount} programs in Gym Log’s public library for free, or build your own multiweek template in the coaching workspace. Duplicate weeks and sessions instead of entering the same movements repeatedly.`
       ],
       [
         "Customize before delivery",
@@ -315,7 +317,7 @@ export const TRAINER_TOPICS:TrainerSeoTopic[]=[
       ],
       [
         "Where can I browse sample routines?",
-        "The public Gym Log workout program library is available at /workout-programs."
+        `Browse all ${programCount} workout programs for free at /workout-programs.`
       ]
     ],
     "related": [

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s | Gym Log",
   },
   description:
-    `Free fitness calendar and workout tracker. Schedule workouts, set weekly training times, get push reminders, move workouts and track progress with ${programCount} workout programs.`,
+    `Free fitness calendar and workout tracker. Schedule workouts, set weekly training times, get push reminders, move workouts and track progress with ${programCount} free workout programs.`,
   applicationName: "Gym Log",
   keywords: [
     "workout log",
@@ -54,12 +54,12 @@ export const metadata: Metadata = {
     url: "/",
     siteName: "Gym Log",
     title: "Gym Log – Free Fitness Calendar & Workout Tracker",
-    description: `Schedule workouts, get push reminders, reschedule training and log your progress. Free fitness calendar with ${programCount} workout program presets.`,
+    description: `Schedule workouts, get push reminders, reschedule training and log your progress. Free fitness calendar with ${programCount} free workout programs for strength, muscle building, home training and cardio.`,
   },
   twitter: {
     card: "summary",
     title: "Gym Log – Free Fitness Calendar & Workout Tracker",
-    description: `Schedule workouts, get push reminders, reschedule training and log your progress. Free fitness calendar with ${programCount} workout program presets.`,
+    description: `Schedule workouts, get push reminders, reschedule training and log your progress. Free fitness calendar with ${programCount} free workout programs for strength, muscle building, home training and cardio.`,
   },
   robots: { index: true, follow: true },
 };

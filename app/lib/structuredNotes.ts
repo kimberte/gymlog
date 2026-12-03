@@ -1,4 +1,4 @@
-import type {ExerciseBlock} from "./structuredCoaching";
+import {formatDuration,isTimedTarget,type ExerciseBlock} from "./structuredCoaching";
 export type StructuredExerciseRow = {
   setType?:"normal"|"warm-up"|"drop"|"failure";
   targetRpe?:string;
@@ -116,7 +116,7 @@ export function compileStructuredBlock(data: StructuredWorkout): string {
       const time = r.time ? r.time : "";
       const note = r.note ? r.note : "";
 
-      const setsReps = /\b(sec|min)$/i.test(r.targetReps||"")&&reps?`${sets||"1"}x${reps} sec`:sets || reps ? `${sets || "?"}x${reps || "?"}` : "";
+      const setsReps = isTimedTarget(r.targetReps)&&reps?`${sets||"1"}x${formatDuration(reps)}`:sets || reps ? `${sets || "?"}x${reps || "?"}` : "";
       const wt = weight ? ` @${weight}` : "";
       const t = time ? ` (${time})` : "";
 

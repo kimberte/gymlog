@@ -643,7 +643,7 @@ const activeTotalVolume = useMemo(
   };
   const switchExerciseTracking=(indices:number[],timed:boolean)=>{
  if(active?.completedAt||indices.some(i=>!canEditPrescription(plannedRows[i])||coached&&plannedRows[i].planned)){toast("Logged sets and coach-prescribed targets are protected.");return;}
- const chosen=new Set(indices);const next=plannedRows.map((r,i)=>!chosen.has(i)?r:{...r,targetReps:timed?(defaultTimedTarget(r.name)||"30 sec"):(r.planned?"10":undefined),targetRpe:undefined,targetRir:undefined,targetTempo:undefined,unit:timed&&!r.targetLoad&&!isTimedCarry(r.name)?"":r.unit||"lb"});
+ const chosen=new Set(indices);const next=plannedRows.map<StructuredExerciseRow>((r,i)=>!chosen.has(i)?r:{...r,targetReps:timed?(defaultTimedTarget(r.name)||"30 sec"):(r.planned?"10":undefined),targetRpe:undefined,targetRir:undefined,targetTempo:undefined,unit:timed&&!r.targetLoad&&!isTimedCarry(r.name)?"":r.unit||"lb"});
  updateActiveStructured({rows:next});setExerciseMenu(null);
  };
  const removeExercise=(indices:number[])=>{

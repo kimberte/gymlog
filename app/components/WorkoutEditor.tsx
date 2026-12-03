@@ -140,7 +140,7 @@ function formatCompactNumber(n: number): string {
 function DurationFields({value,onChange,label}:{value?:string;onChange:(seconds:string)=>void;label:string}){
  const total=Math.max(0,Number(value)||0),minutes=Math.floor(total/60),seconds=total%60;
  const change=(m:number,s:number)=>{const n=Math.min(MAX_DURATION_SECONDS,Math.max(0,m*60+s));onChange(n?String(n):"");};
- return <div className="structured-duration-fields" style={{display:"flex",alignItems:"center",gap:4,minWidth:0}}><label style={{flex:1,minWidth:0,fontSize:11}}>Min<input aria-label={label+" minutes"} inputMode="numeric" value={value?String(minutes):""} placeholder="0" onChange={e=>change(Math.min(1440,Number(sanitizeIntInput(e.target.value))||0),seconds)} style={{width:"100%",minWidth:0}}/></label><label style={{flex:1,minWidth:0,fontSize:11}}>Sec<input aria-label={label+" seconds"} inputMode="numeric" value={value?String(seconds).padStart(2,"0"):""} placeholder="00" onChange={e=>change(minutes,Math.min(59,Number(sanitizeIntInput(e.target.value))||0))} style={{width:"100%",minWidth:0}}/></label></div>;
+ return <div className="structured-duration-fields" style={{display:"flex",alignItems:"center",gap:4,minWidth:0}}><label style={{flex:1,minWidth:0,fontSize:11}}>Min<input aria-label={label+" minutes"} inputMode="numeric" value={value?String(minutes):""} placeholder="0" onChange={e=>change(Math.min(1440,Number(sanitizeIntInput(e.target.value))||0),seconds)} style={{width:"100%",minWidth:0}}/></label><label style={{flex:1,minWidth:0,fontSize:11}}>Sec<input aria-label={label+" seconds"} inputMode="numeric" value={value?String(seconds):""} placeholder="00" onChange={e=>change(minutes,Math.min(59,Number(sanitizeIntInput(e.target.value))||0))} style={{width:"100%",minWidth:0}}/></label></div>;
 }
 function sanitizeIntInput(raw: string): string {
   return raw.replace(/[^0-9]/g, "");
@@ -748,7 +748,7 @@ function parseNumeric(val: any): number {
 }
 
 function computeRowVolume(r: StructuredExerciseRow): number {
-  if(!r.completed||r.skipped||/\b(sec|min)$/i.test(r.targetReps||"")||!r.unit)return 0;
+  if(!r.completed||r.skipped||isTimedTarget(r.targetReps)||!r.unit)return 0;
   const reps = parseNumeric((r as any)?.reps);
   const weight = parseNumeric((r as any)?.weight);
   const setsRaw = parseNumeric((r as any)?.sets);
@@ -1493,7 +1493,7 @@ function exerciseGroupVolume(indices: number[]) {
       const t = String(active?.title ?? "").trim() || "Workout";
       const n = activeMode==="structured"
         ? [...(activeStructured.rows||[]).filter(r=>r.completed===true&&!r.skipped&&r.name.trim()&&String(r.reps||"").trim()).map(r=>{
-            const timed=/\b(sec|min)$/i.test(r.targetReps||"");
+            const timed=isTimedTarget(r.targetReps);
             return r.name+" — "+(timed?formatDuration(r.reps):r.reps+" reps")+(!timed&&r.weight&&r.unit?" × "+r.weight+" "+r.unit:"");
           }),activeExtraNotes.trim()].filter(Boolean).join("\n")
         : removeStructuredBlock(String(active?.notes??"")).trim();

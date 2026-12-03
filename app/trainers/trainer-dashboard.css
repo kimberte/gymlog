@@ -275,3 +275,55 @@ html[data-theme="light"] .trainer-product .trainer-tabs button.active{color:#a63
 .coach-prescription-studio .coach-inline-targets:has(.coach-duration-control){grid-template-columns:minmax(46px,.65fr) minmax(155px,1.7fr) minmax(70px,1fr) minmax(65px,1fr)}
 @media(max-width:600px){.coach-prescription-studio .coach-inline-targets:has(.coach-duration-control){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.coach-prescription-studio .coach-set-target>.coach-duration-field{grid-column:1/-1}}
+
+/* Program Studio: compact workspace, shared by live and interactive demo. */
+.trainer-product.coach-programs-active{max-width:1600px;padding-inline:24px}
+.coach-programs-active>.trainer-hero{display:none}
+.coach-programs-active>.trainer-tabs{margin-bottom:16px}
+.coach-demo-tour-disclosure>summary{display:none}
+.coach-programs-active>.coach-demo-tour-disclosure>summary{display:list-item;cursor:pointer;font-size:12px;color:var(--muted);padding:8px 0}
+.coach-programs-active>.coach-demo-tour-disclosure .demo-feature-tour{margin:6px 0 12px}
+.coach-program-studio{border:0;border-radius:0;background:transparent;padding:0;gap:16px}
+.coach-program-studio .coach-builder-head h1{font-size:clamp(24px,2.5vw,32px);letter-spacing:-.035em;margin:0;line-height:1.2}
+.coach-program-studio .coach-builder-tabs{border-bottom:1px solid var(--border);padding:0 0 8px;margin:0}
+.coach-program-studio .coach-builder-tabs button{border-color:transparent}
+.coach-program-studio .coach-builder-tabs button.active{border-color:var(--accent)}
+.coach-program-studio .coach-builder-meta{grid-template-columns:minmax(0,2fr) minmax(120px,180px) minmax(110px,160px);gap:12px}
+.coach-program-studio .coach-builder-total{border:0;padding:6px 8px;text-align:left;align-self:center}
+.coach-program-studio .coach-builder-total strong{font-size:20px}
+.coach-program-studio .coach-builder-weeknav{padding:0;gap:6px}
+.coach-program-studio .coach-builder-weeknav button{min-width:60px;padding:7px 10px}
+.coach-program-studio .coach-builder-weekhead h3{font-size:16px}
+.coach-program-studio .coach-week-hint{margin:0}
+.coach-program-studio .coach-builder-days{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.coach-program-studio .coach-builder-days button{min-height:74px;gap:4px;padding:9px;border-radius:9px;background:var(--surface)}
+.coach-program-studio .coach-builder-days button.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface))}
+.coach-program-studio .coach-builder-days strong{font-size:13px}
+.coach-day-indicator,.coach-mobile-weeknav{display:none}
+.coach-program-studio .coach-builder-session{border:0;border-top:1px solid var(--border);border-radius:0;padding:16px 0 0;gap:12px}
+.coach-session-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+.coach-session-heading h3{font-size:20px;overflow-wrap:anywhere}
+.coach-session-heading small{color:var(--muted);font-size:12px}
+.coach-program-studio .coach-session-options{border:0;margin:0;padding:0}
+.coach-program-studio .coach-prescription-studio{margin:4px 0;gap:10px}
+.coach-program-studio .coach-studio-kicker{display:none}
+.coach-program-studio .coach-studio-toolbar h4{font-size:18px;margin:0}
+.coach-prescription-compact .coach-movement-card{padding:10px 12px;gap:7px;border-radius:10px;box-shadow:none}
+.coach-prescription-compact .coach-movement-card:not(.grouped):not(.expanded){border-color:var(--border)}
+.coach-prescription-compact .coach-movement-name small{font-size:12px}
+.coach-prescription-compact .coach-movement-top{gap:8px}
+.coach-prescription-compact .coach-movement-top>.trainer-outline-button{min-height:40px}
+.coach-movement-menu{position:relative;flex:none}
+.coach-movement-menu>summary{display:grid;place-items:center;list-style:none;cursor:pointer;border:1px solid var(--border);border-radius:8px;min-width:44px;min-height:44px;font-size:22px;line-height:1}
+.coach-movement-menu>summary::-webkit-details-marker{display:none}
+.coach-movement-menu>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.coach-movement-menu[open]>summary{border-color:var(--accent)}
+.coach-movement-menu-panel{position:absolute;right:0;top:calc(100% + 5px);z-index:20;width:190px;display:grid;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px;box-shadow:0 8px 24px #0003}
+.coach-movement-menu-panel .trainer-outline-button{margin:0;width:100%;min-height:44px;text-align:left}
+.coach-movement-menu-panel .coach-inline-field{margin:0!important}
+.coach-prescription-compact .coach-inline-targets{gap:8px}
+.coach-prescription-compact .coach-studio-workout{container-type:inline-size}
+@container (min-width:760px){.coach-prescription-compact .coach-movement-card:not(.grouped):not(.expanded):has(>.coach-inline-targets){grid-template-columns:minmax(245px,1fr) minmax(350px,1.25fr);align-items:center;column-gap:16px}.coach-prescription-compact .coach-movement-card>.coach-movement-note{grid-column:1/-1}}
+@media(min-width:1000px){.coach-program-studio .coach-studio-layout.with-library{grid-template-columns:minmax(0,1fr) minmax(275px,30%);gap:20px}.coach-program-studio .coach-exercise-library{max-height:calc(100dvh - 40px);overflow-y:auto}}
+@media(max-width:800px){.trainer-product.coach-programs-active{padding-inline:14px}.coach-program-studio .coach-builder-weeknav,.coach-program-studio .coach-week-hint{display:none}.coach-program-studio .coach-mobile-weeknav{display:flex;align-items:center;gap:8px}.coach-mobile-weeknav>button{min-width:44px;min-height:44px;font-size:22px!important}.coach-program-studio .coach-mobile-weeknav>select{margin:0;min-height:44px;text-align:center;font-size:16px}.coach-program-studio .coach-builder-weekhead{justify-content:flex-end}.coach-program-studio .coach-builder-weekhead h3{display:none}.coach-program-studio .coach-builder-weekhead>div{gap:6px}.coach-program-studio .coach-builder-days{grid-template-columns:repeat(7,minmax(44px,1fr));overflow-x:auto;gap:4px;padding:2px 0 5px}.coach-program-studio .coach-builder-days button{min-height:48px;padding:5px 2px;text-align:center;align-content:center;justify-items:center;gap:3px}.coach-program-studio .coach-builder-days .coach-day-title,.coach-program-studio .coach-builder-days .coach-day-count{display:none}.coach-program-studio .coach-builder-days small{font-size:11px;white-space:nowrap}.coach-program-studio .coach-day-indicator{display:block;color:var(--muted);font-size:13px;line-height:1}.coach-program-studio .coach-day-indicator.planned{color:var(--accent)}.coach-prescription-compact .coach-movement-top>.trainer-outline-button{min-height:44px}.coach-program-studio .coach-session-heading h3{font-size:18px}}
+@media(max-width:520px){.trainer-product.coach-programs-active{padding-inline:12px}.coach-program-studio{gap:12px}.coach-program-studio .coach-builder-meta{grid-template-columns:1fr 1fr;gap:8px}.coach-program-studio .coach-builder-meta>label:first-child{grid-column:1/-1}.coach-program-studio .coach-builder-head{gap:8px}.coach-program-studio .coach-builder-head h1{font-size:24px}.coach-program-studio input:not([type=checkbox]),.coach-program-studio select{font-size:16px}.coach-prescription-compact .coach-movement-card{padding:10px}.coach-prescription-compact .coach-inline-targets{grid-template-columns:repeat(2,minmax(0,1fr))}.coach-prescription-compact .coach-inline-targets input{min-height:44px}.coach-program-studio .coach-builder-weekhead button{min-height:40px}}

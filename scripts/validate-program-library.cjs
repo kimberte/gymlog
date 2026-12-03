@@ -6,7 +6,7 @@ const {PROGRAMS}=require("../app/lib/programs.ts");
 const {EXERCISES}=require("../app/lib/exercises.ts");
 const {readPrescription,writePrescription,validatePrescriptionLines,prescriptionDraft}=require("../app/lib/structuredCoaching.ts");
 const {structuredProgramImport}=require("../app/lib/structuredProgramImport.ts");
-const {parseStructuredFromNotes}=require("../app/lib/structuredNotes.ts");
+const {parseStructuredFromNotes,compileStructuredBlock}=require("../app/lib/structuredNotes.ts");
 const catalog=new Map(PROGRAMS.map(p=>[p.slug,p]));
 assert.equal(catalog.size,PROGRAMS.length,"Duplicate catalog slug");
 let sessions=0,sets=0;
@@ -29,3 +29,9 @@ for(const [slug,block] of Object.entries(ORIGINAL_PROGRAM_BLOCKS)){
  }
 }
 console.log("Validated "+Object.keys(ORIGINAL_PROGRAM_BLOCKS).length+" four-week blocks, "+sessions+" sessions, "+sets+" sets; "+catalog.size+" catalog entries.");
+
+// Duration regressions: no fabricated actuals, same serialization and reporting semantics on both sides.
+const {defaultExercisePrescription,defaultTimedTarget,isTimedTarget,formatDuration,validActual,suggestedActual,actualSetRows,actualLiftText}=require("../app/lib/structuredCoaching.ts");
+const {reusePersonalRows}=require("../app/lib/personalWorkoutPlan.ts");
+const cardio=defaultExercisePrescription("Treadmill walk");assert.equal(cardio.sets,"1");assert.equal(cardio.reps,"20 min");assert.equal(defaultTimedTarget("Walking lunge"),"");assert.equal(defaultTimedTarget("Plank"),"30 sec");assert.equal(defaultTimedTarget("Farmer's carry (dumbbell)"),"30 sec");assert.equal(defaultExercisePrescription("Barbell bench press").reps,"10");
+const plan=prescriptionDraft("Timed mixed", [writePrescription({...cardio,reps:"90 min"}),writePrescription(defaultExercisePrescription("Barbell bench press"))]);assert.equal(plan.rows.length,4);assert.equal(plan.rows[0].reps,"");assert.equal(suggestedActual(plan.rows[0]).reps,"5400");assert.ok(!suggestedActual({...plan.rows[0],planned:false,prescribedName:undefined}).reps);const logged={...plan.rows[0],reps:"5525",weight:"",unit:"",completed:true};assert.ok(validActual(logged));assert.ok(!validActual({...logged,reps:"86401"}));assert.ok(!validActual({...logged,targetReps:"10"}));assert.equal(actualSetRows({workoutName:"Timed",rows:[logged]})[0].duration_seconds,5525);assert.equal(actualSetRows({workoutName:"Timed",rows:[logged]})[0].reps,null);assert.equal(actualLiftText({workoutName:"Timed",rows:[logged]}),"");assert.equal(formatDuration(5525),"92 min 5 sec");assert.ok(isTimedTarget(reusePersonalRows([logged])[0].targetReps));assert.equal(parseStructuredFromNotes(compileStructuredBlock({workoutName:"Timed",rows:[logged]})).rows[0].reps,"5525");console.log("Duration tracking regression checks passed.");

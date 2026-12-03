@@ -8,6 +8,22 @@ export const emptyPrescription=():PrescribedExercise=>({name:"",sets:"",reps:"",
 // Compatible with existing program-library strings; only explicit sets/targets are inferred.
 import {EXERCISES} from "./exercises";
 export function canonicalExercise(name:string){const clean=name.trim();return EXERCISES.find(n=>n.toLowerCase()===clean.toLowerCase())||({"bench press":"Barbell bench press","squat":"Back squat","lat pulldown":"Cable lat pulldown","overhead press":"Barbell overhead press","triceps pressdown":"Cable triceps pushdown"} as Record<string,string>)[clean.toLowerCase()]||clean;}
+
+// Timed actuals have always been stored as whole seconds in the existing reps field.
+// The target suffix distinguishes them from rep counts, including older imported plans.
+export const MAX_DURATION_SECONDS=86400;
+export const isTimedTarget=(target?:string)=>/\b(sec|min)$/i.test((target||"").trim());
+export const formatDuration=(seconds:string|number|undefined)=>{const n=Number(seconds);if(seconds===undefined||seconds===""||!Number.isFinite(n)||n<0)return "—";const m=Math.floor(n/60),s=Math.floor(n%60);return m?m+" min"+(s?" "+s+" sec":""):s+" sec";};
+export function defaultTimedTarget(name:string){
+ const key=canonicalExercise(name).toLowerCase();
+ if(/^(treadmill (walk|run)|walking|incline walk|running|run intervals|cycling \(.*\)|air bike|assault bike|spin bike|bike intervals|bike sprint|elliptical|row(?:ing)? \(erg\)|ski erg|stair climb(?:er)?|stairmaster|upper body ergometer|swimming|swim|walking \(outdoor\))$/.test(key))return "20 min";
+ if(/^(?:farmer.s (?:carry|walk)|carrying \(farmer.s walk\)|front rack carry|overhead carry|sandbag carry|suitcase carry|waiter walk|zercher carry)(?: \(.*\))?$/.test(key)||/^(?:wall sit|dead hang|.*\bhold|(?:(?:adductor|bear|copenhagen|front|side) )?plank(?: \((?:forearm|rkc|side|side, knees)\))?)$/.test(key))return "30 sec";
+ return "";
+}
+export const isTimedCarry=(name:string)=>/carry|farmer.s walk|waiter walk/i.test(name);
+export const defaultExercisePrescription=(name:string)=>{const target=defaultTimedTarget(name);return {...emptyPrescription(),name:canonicalExercise(name),sets:target?.endsWith("min")?"1":"3",reps:target||"10",rest:target?.endsWith("min")?"":"60 sec"};};
+export const validActualCount=(reps:string|undefined,target?:string)=>/^\d+$/.test(reps||"")&&Number(reps)>0&&Number(reps)<=(isTimedTarget(target)?MAX_DURATION_SECONDS:3600);
+
 export function readPrescription(line:string):PrescribedExercise{
  const text=String(line||"").trim(),parts=text.split(" · "),head=parts[0]||"";
  const m=text.match(/^(.*?)\s*(?:·\s*|[—–:]\s*|\s+)(\d+)\s*(?:sets?\s*)?[×x]\s*(\d+(?:\s*[-–]\s*\d+)?)(?:\s*(reps?|sec(?:onds?)?|min(?:utes?)?))?/i);
@@ -21,14 +37,14 @@ export function suggestedActual(r:StructuredExerciseRow):StructuredExerciseRow{
  const target=(r.targetReps||"").match(/^(\d+)(?:\s*[-–]\s*\d+)?(?:\s*(sec|min))?$/i);
  const load=(r.targetLoad||"").match(/^(\d+(?:\.\d+)?)\s*(kg|lbs?)?$/i);
  if(r.completed||r.skipped)return r;
- return {...r,reps:r.repsEdited?r.reps:r.reps|| (target?String(Number(target[1])*(target[2]?.toLowerCase()==="min"?60:1)):""),weight:r.weightEdited?r.weight:r.weight||load?.[1]||"",unit:r.unit||(load?.[2]?(load[2].toLowerCase()==="kg"?"kg":"lb"):"lb")};
+ return {...r,reps:r.repsEdited?r.reps:r.reps|| (target&&(r.planned||r.prescribedName)?String(Number(target[1])*(target[2]?.toLowerCase()==="min"?60:1)):""),weight:r.weightEdited?r.weight:r.weight||load?.[1]||"",unit:r.unit||(load?.[2]?(load[2].toLowerCase()==="kg"?"kg":"lb"):isTimedTarget(r.targetReps)&&!r.weight&&!r.targetLoad&&!isTimedCarry(r.name)?"":"lb")};
 }
-export function defaultActualUnit(r:StructuredExerciseRow):StructuredExerciseRow{return r.unit||r.completed||r.skipped?r:{...r,unit:"lb"};}
-export function validActual(r:StructuredExerciseRow){return Boolean(r.name.trim()&&/^\d+$/.test(r.reps||"")&&Number(r.reps)>0&&Number(r.reps)<=3600&&(!r.weight||(/^\d+(?:\.\d+)?$/.test(r.weight)&&Number(r.weight)<=2000&&r.unit)));}
-export function validSetTarget(s:SetTarget){return ["normal","warm-up","drop","failure"].includes(s.type)&&/^\d+(?:\s*[-–]\s*\d+)?(?:\s*(sec|min))?$/i.test(s.reps)&&Number(s.reps.match(/^\d+/)?.[0])>=1&&Number(s.reps.match(/^\d+/)?.[0])<=3600&&(!s.reps.match(/[-–]\s*(\d+)/)||Number(s.reps.match(/[-–]\s*(\d+)/)?.[1])>=Number(s.reps.match(/^\d+/)?.[0])&&Number(s.reps.match(/[-–]\s*(\d+)/)?.[1])<=3600)&&s.reps.length<=24&&s.load.length<=40&&s.rest.length<=24&&![s.load,s.rest,s.rpe,s.rir,s.tempo].some(x=>/[\r\n·]/.test(x||""))&&(!s.rpe||(/^\d+(?:\.\d+)?$/.test(s.rpe)&&Number(s.rpe)>=1&&Number(s.rpe)<=10))&&(!s.rir||(/^\d+$/.test(s.rir)&&Number(s.rir)<=10))&&(!s.tempo||/^[0-9Xx-]{3,9}$/.test(s.tempo));}
+export function defaultActualUnit(r:StructuredExerciseRow):StructuredExerciseRow{return r.unit||r.completed||r.skipped||isTimedTarget(r.targetReps)&&!r.weight&&!r.targetLoad&&!isTimedCarry(r.name)?r:{...r,unit:"lb"};}
+export function validActual(r:StructuredExerciseRow){return Boolean(r.name.trim()&&validActualCount(r.reps,r.targetReps)&&(!r.weight||(/^\d+(?:\.\d+)?$/.test(r.weight)&&Number(r.weight)<=2000&&r.unit)));}
+export function validSetTarget(s:SetTarget){return ["normal","warm-up","drop","failure"].includes(s.type)&&/^\d+(?:\s*[-–]\s*\d+)?(?:\s*(sec|min))?$/i.test(s.reps)&&Number(s.reps.match(/^\d+/)?.[0])>=1&&Number(s.reps.match(/^\d+/)?.[0])<=3600&&(!s.reps.match(/[-–]\s*(\d+)/)||Number(s.reps.match(/[-–]\s*(\d+)/)?.[1])>=Number(s.reps.match(/^\d+/)?.[0])&&Number(s.reps.match(/[-–]\s*(\d+)/)?.[1])<=3600)&&(!/\bmin$/i.test(s.reps)||Number(s.reps.match(/[-–]\s*(\d+)/)?.[1]||s.reps.match(/^\d+/)?.[0])<=1440)&&s.reps.length<=24&&s.load.length<=40&&s.rest.length<=24&&![s.load,s.rest,s.rpe,s.rir,s.tempo].some(x=>/[\r\n·]/.test(x||""))&&(!s.rpe||(/^\d+(?:\.\d+)?$/.test(s.rpe)&&Number(s.rpe)>=1&&Number(s.rpe)<=10))&&(!s.rir||(/^\d+$/.test(s.rir)&&Number(s.rir)<=10))&&(!s.tempo||/^[0-9Xx-]{3,9}$/.test(s.tempo));}
 export function validPrescription(e:PrescribedExercise){
  const target=e.reps.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?(?:\s*(sec|min))?$/i);
- return Boolean((!e.targets||(e.targets.length===Number(e.sets)&&!e.block&&e.targets.every(validSetTarget)))&&e.name.trim()&&e.name.length<=150&&!/[\n\r·]/.test(e.name)&&/^\d+$/.test(e.sets)&&Number(e.sets)>=1&&Number(e.sets)<=30&&target&&Number(target[1])>=1&&Number(target[1])<=3600&&(!target[2]||Number(target[2])>=Number(target[1])&&Number(target[2])<=3600));
+ return Boolean((!e.targets||(e.targets.length===Number(e.sets)&&!e.block&&e.targets.every(validSetTarget)))&&e.name.trim()&&e.name.length<=150&&!/[\n\r·]/.test(e.name)&&/^\d+$/.test(e.sets)&&Number(e.sets)>=1&&Number(e.sets)<=30&&target&&Number(target[1])>=1&&Number(target[1])<=3600&&(!target[2]||Number(target[2])>=Number(target[1])&&Number(target[2])<=3600)&&(!/\bmin$/i.test(e.reps)||Number(target[2]||target[1])<=1440));
 }
 export const writePrescription=(e:PrescribedExercise)=>[e.name.trim(),e.sets.trim()+" sets × "+e.reps.trim().replace(/\s*–\s*/g,"-")+(/(?:sec|min)$/i.test(e.reps.trim())?"":" reps"),e.load.trim()&&"Load: "+e.load.trim(),e.rest.trim()&&"Rest: "+e.rest.trim(),e.block&&"Group: "+e.block.kind+" "+e.block.id+" | "+e.block.restSeconds+"s",e.targets&&"Set targets: "+JSON.stringify(e.targets.map(s=>[s.type,s.reps,s.load,s.rest,s.rpe||"",s.rir||"",s.tempo||""])),e.alternatives?.some(x=>x.trim())&&"Alternatives: "+JSON.stringify(e.alternatives.map(x=>canonicalExercise(x)).filter(Boolean)),e.notes.trim()].filter(Boolean).join(" · ");
 export function validatePrescriptionLines(lines:string[]){const entries=lines.map(readPrescription);if(lines.some(l=>l.length>1500)||!entries.length||entries.length>60||!entries.every(validPrescription)||entries.reduce((sum,e)=>sum+Number(e.sets),0)>250)return false;const groups=new Map<string,number[]>();entries.forEach((e,i)=>{if(e.block)groups.set(e.block.id,[...(groups.get(e.block.id)||[]),i]);});for(const indices of groups.values()){const first=entries[indices[0]],block=first.block!;if(!Number.isInteger(block.restSeconds)||block.restSeconds<0||block.restSeconds>3600||indices.length<(block.kind==="giant set"?3:2)||(block.kind==="superset"&&indices.length!==2)||indices.some((i,j)=>i!==indices[0]+j||entries[i].sets!==first.sets||entries[i].block?.kind!==block.kind||entries[i].block?.restSeconds!==block.restSeconds))return false;}return true;}
@@ -42,7 +58,7 @@ export function prescriptionDraft(title:string,lines:unknown[]):StructuredWorkou
  return {workoutName:title,rows};
 }
 export function actualSetRows(draft:StructuredWorkout){
- return (draft.rows||[]).filter(r=>r.completed&&!r.skipped&&r.name.trim()&&/^\d+$/.test(r.reps||"")&&Number(r.reps)>0&&Number(r.reps)<=3600&&(r.weight===""||r.weight==null||/^\d+(?:\.\d+)?$/.test(r.weight)&&Number(r.weight)<=2000)).map(r=>({name:r.name.trim(),reps:/\b(sec|min)$/i.test(r.targetReps||"")?null:Number(r.reps),duration_seconds:/\b(sec|min)$/i.test(r.targetReps||"")?Number(r.reps):null,weight:r.weight===""||r.weight==null?null:Number(r.weight),unit:r.unit==="kg"?"kg":r.unit==="lb"?"lb":null,completed:true}));
+ return (draft.rows||[]).filter(r=>r.completed&&!r.skipped&&r.name.trim()&&validActualCount(r.reps,r.targetReps)&&(r.weight===""||r.weight==null||/^\d+(?:\.\d+)?$/.test(r.weight)&&Number(r.weight)<=2000)).map(r=>({name:r.name.trim(),reps:/\b(sec|min)$/i.test(r.targetReps||"")?null:Number(r.reps),duration_seconds:/\b(sec|min)$/i.test(r.targetReps||"")?Number(r.reps):null,weight:r.weight===""||r.weight==null?null:Number(r.weight),unit:r.weight===""||r.weight==null?null:r.unit==="kg"?"kg":r.unit==="lb"?"lb":null,completed:true}));
 }
 export function actualLiftText(draft:StructuredWorkout){return actualSetRows(draft).filter(r=>r.weight!==null&&r.weight>0&&r.unit!==null&&r.reps!==null).map(r=>r.name+": "+r.weight+" "+r.unit+" x "+r.reps).join("\n");}
 

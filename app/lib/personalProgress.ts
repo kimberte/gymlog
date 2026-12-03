@@ -1,6 +1,6 @@
 import {getDayEntries,type WorkoutMap} from "./storage";
 import {parseStructuredFromNotes,type StructuredExerciseRow} from "./structuredNotes";
-import {canonicalExercise} from "./structuredCoaching";
+import {canonicalExercise,isTimedTarget,MAX_DURATION_SECONDS} from "./structuredCoaching";
 
 export const localDateKey=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 export function shiftDay(date:string,n:number){const d=new Date(date+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
@@ -26,8 +26,8 @@ export function extractPersonalData(workouts:WorkoutMap,today=localDateKey()):Pe
     for(const r of (structured?.rows||[]) as StructuredExerciseRow[]){
       if(!r||r.completed!==true||r.skipped||typeof r.name!=="string"||!r.name.trim())continue;
       const count=numeric(r.reps);
-      if(!Number.isInteger(count)||count<1||count>3600)continue;
-      const timed=/\b(sec|min)$/i.test(r.targetReps||"");
+      const timed=isTimedTarget(r.targetReps);
+      if(!Number.isInteger(count)||count<1||count>(timed?MAX_DURATION_SECONDS:3600))continue;
       const load=numeric(r.weight),kg=Number.isFinite(load)&&load>=0&&load<=2000&&(r.unit==="lb"||r.unit==="kg")?load*(r.unit==="lb"?0.45359237:1):null;
       const rpe=numeric(r.actualRpe),rir=numeric(r.actualRir);
       actual.push({date,session,name:canonicalExercise(r.name),key:exerciseKey(r.name),reps:timed?null:count,seconds:timed?count:null,kg,setType:r.setType||"normal",rpe:rpe>=1&&rpe<=10?rpe:null,rir:Number.isInteger(rir)&&rir>=0&&rir<=10?rir:null});

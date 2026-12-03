@@ -12,7 +12,7 @@ assert.equal(catalog.size,PROGRAMS.length,"Duplicate catalog slug");
 let sessions=0,sets=0;
 for(const [slug,block] of Object.entries(ORIGINAL_PROGRAM_BLOCKS)){
  const program=catalog.get(slug);assert.ok(program,slug+" missing from catalog");
- assert.equal(block.workouts.length,program.days*4,slug+" session count");
+ assert.equal(block.workouts.length,program.days*(slug==="deload-strength-week"?1:4),slug+" session count");
  const offsets=block.workouts.map(w=>w.offsetDays);
  assert.equal(new Set(offsets).size,offsets.length,slug+" duplicate date");
  assert.ok(offsets.every((d,i)=>Number.isInteger(d)&&d>=0&&d<28&&(!i||d>offsets[i-1])),slug+" offsets");
@@ -28,7 +28,7 @@ for(const [slug,block] of Object.entries(ORIGINAL_PROGRAM_BLOCKS)){
   sessions++;sets+=n;
  }
 }
-console.log("Validated "+Object.keys(ORIGINAL_PROGRAM_BLOCKS).length+" four-week blocks, "+sessions+" sessions, "+sets+" sets; "+catalog.size+" catalog entries.");
+console.log("Validated "+Object.keys(ORIGINAL_PROGRAM_BLOCKS).length+" dedicated blocks, "+sessions+" sessions, "+sets+" sets; "+catalog.size+" catalog entries.");
 
 // Duration regressions: no fabricated actuals, same serialization and reporting semantics on both sides.
 const {defaultExercisePrescription,defaultTimedTarget,isTimedTarget,formatDuration,validActual,suggestedActual,actualSetRows,actualLiftText}=require("../app/lib/structuredCoaching.ts");

@@ -524,6 +524,7 @@ export const EXERCISES: string[] = [
   "Toe raise",
   "Toe touches",
   "Trap bar deadlift",
+  "Swimming",
   "Treadmill run",
   "Treadmill walk",
   "Triceps dip",

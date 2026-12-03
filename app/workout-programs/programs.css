@@ -2,3 +2,88 @@
 /* Program usage counters are intentionally hidden site-wide. Keep analytics/download tracking intact. */
 .program-library-stats,.program-usage-stats{display:none!important}
 @media(max-width:800px){.program-browse-grid{grid-template-columns:1fr 1fr}.program-facts{grid-template-columns:1fr 1fr}.workout-grid,.program-detail-grid,.program-related-grid{grid-template-columns:1fr}.section-heading{align-items:flex-start;flex-direction:column}.program-downloads,.program-cta{align-items:stretch}.program-download-actions{flex-direction:column}.program-download-button,.program-cta-button{width:100%}}@media(max-width:520px){.program-browse-grid{grid-template-columns:1fr}.programs-nav{padding:15px}.programs-hero{padding-top:30px}.program-detail{padding-top:22px}.program-search-intro{margin-top:24px}.program-faq{padding:18px}.program-downloads,.program-cta{flex-direction:column;align-items:flex-start}.program-related{margin-top:42px;padding-top:26px}.program-related h2{font-size:24px}.program-related-card{min-height:0}}
+
+/* Program browsing: compact hierarchy and theme-aware interactive controls. */
+.programs-page .program-library-v2{max-width:1240px;padding:20px 24px 64px;box-sizing:border-box}
+.programs-page .program-tabs{margin-bottom:18px;border-radius:12px;gap:4px}
+.programs-page .program-tabs button{min-height:44px;line-height:1.2}
+.programs-page .program-library-heading{margin-bottom:18px}
+.programs-page .program-library-heading h1{font-size:clamp(25px,3.2vw,36px);letter-spacing:-.035em;line-height:1.15;margin:0 0 7px}
+.programs-page .program-library-heading p{font-size:14px;line-height:1.55}
+.program-results-anchor{scroll-margin-top:16px}
+.programs-page .program-search-panel,.programs-page .program-filter-grid{box-shadow:none!important;border-radius:12px}
+.programs-page .program-search-box{min-width:0;box-sizing:border-box}
+.programs-page .program-search-box input{min-width:0;font-size:16px}
+.programs-page .program-search-box:focus-within{outline:2px solid var(--program-accent);outline-offset:2px}
+.programs-page .program-clear-button{min-height:44px}
+.programs-page .program-quick-searches{gap:6px}
+.programs-page .program-quick-searches>span,.programs-page .program-filter-grid label,.programs-page .program-card-category,.programs-page .program-card-meta-v2 span,.programs-page .program-results-toolbar{opacity:1;color:var(--program-muted)}
+.programs-page .program-quick-searches button{min-height:32px;font-size:12px}
+.programs-page .program-quick-searches button[aria-pressed=true]{border-color:var(--program-accent)!important;color:var(--program-text)!important;box-shadow:inset 0 0 0 1px var(--program-accent)}
+.programs-page .program-filter-grid label{min-width:0;font-size:12px}
+.programs-page .program-filter-grid select{font-size:13px;min-height:44px}
+.program-filter-toggle{display:none}
+.program-collection-context{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 14px}
+.program-collection-context button,.program-load-more button,.program-filter-toggle{border:1px solid var(--program-border-strong);background:var(--program-surface);color:var(--program-text);border-radius:10px;padding:10px 14px;min-height:44px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.programs-page .program-card-v2{min-height:0;min-width:0;padding:16px;border-radius:12px;box-shadow:none!important}
+.programs-page .program-card-body-v2{display:flex;flex-direction:column;flex:1;min-width:0}
+.programs-page .program-card-v2 h3{font-size:18px;margin:10px 0 7px;overflow-wrap:anywhere}
+.programs-page .program-card-v2 p{font-size:13px;line-height:1.5;margin:0 0 12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:0 0 auto}
+.programs-page .program-card-meta-v2{margin-top:auto}
+.programs-page .program-card-meta-v2 span{font-size:11px;overflow-wrap:anywhere}
+.programs-page .program-card-track{justify-content:flex-end;margin-top:12px;padding-top:10px;border-color:var(--program-border);font-size:13px}
+.programs-page .program-results-toolbar span{font-size:11px}
+.program-load-more{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:22px;color:var(--program-muted);font-size:13px}
+.program-discovery-actions,.program-row-arrows{display:flex;align-items:center;gap:8px}
+.programs-page .program-see-all{font-size:13px;min-height:44px}
+.program-row-arrows button{width:44px;height:44px;border-radius:9px;border:1px solid var(--program-border);background:var(--program-surface);color:var(--program-text);font-size:22px;cursor:pointer}
+.programs-page .program-horizontal-row{scrollbar-width:thin;scrollbar-color:var(--program-border-strong) transparent;scroll-padding-inline:2px}
+.programs-page .program-horizontal-row::-webkit-scrollbar{display:block;height:6px}
+.programs-page .program-horizontal-row::-webkit-scrollbar-thumb{background:var(--program-border-strong);border-radius:6px}
+.programs-page .program-discovery-card{background:var(--program-surface);border-color:var(--program-border);box-shadow:none;border-radius:12px}
+.programs-page .program-discovery-card p,.programs-page .program-discovery-title p{opacity:1;color:var(--program-muted);font-size:12px}
+.programs-page :is(.program-tabs button,.program-card-v2,.program-discovery-card,.program-horizontal-row,.program-clear-button,.program-quick-searches button,.program-filter-grid select,.program-filter-toggle,.program-see-all,.program-row-arrows button,.program-load-more button,.program-collection-context button,.finder-options button,.finder-submit):focus-visible{outline:2px solid var(--program-accent);outline-offset:2px}
+.programs-page .finder-wrap{padding:0 0 24px;max-width:100%;box-sizing:border-box}
+.programs-page .finder-card,.programs-page .finder-result{background:var(--program-surface);border-color:var(--program-border);box-shadow:none;border-radius:12px}
+.programs-page .finder-card{max-width:900px;margin:auto;box-sizing:border-box;padding:22px}
+.programs-page .finder-options button{background:var(--program-surface-soft);border-color:var(--program-border);min-height:44px}
+.programs-page .finder-options button.selected{background:var(--program-accent);color:#111827;border-color:var(--program-accent)}
+.programs-page .finder-question{border-color:var(--program-border);padding:16px 0}
+.programs-page .finder-intro{margin-bottom:16px}
+.programs-page .finder-results{padding-top:28px}
+.programs-page .finder-results a.finder-result,.programs-page .finder-results a.finder-result h3,.programs-page .finder-results a.finder-result p{color:var(--program-text)!important}
+.programs-page .finder-results a.finder-result p{opacity:1;color:var(--program-muted)!important}
+.programs-page .finder-meta span,.programs-page .finder-reasons span{background:var(--program-surface-soft);line-height:1.35}
+.programs-page .finder-result-action{border-color:var(--program-border)}
+.program-detail-page .program-facts{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin:20px 0 26px}
+.program-detail-page .program-facts>div{min-width:0;padding:14px;overflow-wrap:anywhere}
+.program-detail-page .program-facts strong{font-size:16px}
+.program-detail-page .program-detail h1{font-size:clamp(29px,5vw,54px);overflow-wrap:anywhere}
+.program-detail-page .program-plan-jump{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:inherit;text-underline-offset:4px}
+.program-detail-page #weekly-plan{scroll-margin-top:18px;margin-top:24px}
+.program-detail-page .workout-day{min-width:0;overflow-wrap:anywhere}
+.program-detail-page .program-downloads,.program-detail-page .program-cta{min-width:0;flex-wrap:wrap}
+.program-detail-page .program-download-button,.program-detail-page .program-cta-button{box-sizing:border-box;white-space:normal;text-align:center;min-height:44px}
+html[data-gymlog-theme="light"] .programs-page :is(.program-card-track strong,.program-see-all,.finder-result-action,.finder-reasons span){color:#b43b13!important}
+@media(max-width:650px){
+.programs-page .program-library-v2{padding:12px 14px 48px}
+.programs-page .program-search-row{flex-direction:row;align-items:center}
+.programs-page .program-search-box{width:auto;padding:0 10px}
+.programs-page .program-clear-button{width:auto;flex:none;padding:10px 12px}
+.programs-page .program-filter-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:10px}
+.programs-page .program-filter-grid:not(.filters-open){display:none}
+.programs-page .program-filter-grid select{font-size:16px}
+.programs-page .program-tabs button{font-size:12px;padding:10px 5px}
+.programs-page .program-card-v2{padding:14px}
+.programs-page .program-row-arrows{display:none}
+.programs-page .program-category-icon{width:32px;height:32px}
+.programs-page .program-discovery-heading{gap:8px}
+.programs-page .finder-card{padding:15px}
+.programs-page .finder-result{min-height:0;padding:16px}
+.programs-page .finder-options button{flex:1 1 125px}
+.program-detail-page .program-detail{padding-inline:14px}
+.program-detail-page .program-lede{font-size:16px}
+.program-detail-page .program-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.program-detail-page .program-download-actions{width:100%;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){.programs-page .program-discovery-card,.programs-page .finder-result{transition:none!important;transform:none!important}}

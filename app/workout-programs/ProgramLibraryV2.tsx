@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import type { Program } from "../lib/programs";
 import WorkoutFinder from "./WorkoutFinder";
 import { getProgramMetadata } from "./programMetadata";
@@ -9,7 +9,7 @@ const QUICK_SEARCHES = ["strength", "muscle building", "beginner", "powerlifting
 
 type BrowseSection = { title: string; subtitle: string; tone: string; test: (p: Program) => boolean };
 const BROWSE_SECTIONS: BrowseSection[] = [
-  { title: "Popular programs", subtitle: "Proven starting points across the library", tone: "popular", test: () => true },
+  { title: "Featured programs", subtitle: "Starting points across the library", tone: "popular", test: () => true },
   { title: "Build muscle", subtitle: "Hypertrophy-focused programs", tone: "muscle", test: p => /muscle|hypertrophy|bodybuilding/i.test(`${p.goal} ${p.category}`) },
   { title: "Get stronger", subtitle: "Strength, powerlifting and powerbuilding", tone: "strength", test: p => /strength|powerlifting|powerbuilding/i.test(`${p.goal} ${p.category}`) },
   { title: "Beginner friendly", subtitle: "Simple programs to build your base", tone: "beginner", test: p => p.level === "Beginner" || p.category === "Beginners" },
@@ -21,11 +21,11 @@ function ProgramCard({ program, compact = false }: { program: Program; compact?:
   return <Link href={`/workout-programs/${program.slug}`} className={compact ? "program-discovery-card" : "program-card-v2"}>
     {compact && <div className={`program-thumb program-thumb-${program.category.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} aria-hidden="true" />}
     <div className={compact ? "program-discovery-card-body" : "program-card-body-v2"}>
-      <div className="program-card-top-v2"><span className="program-card-category">{program.category}</span><span className="program-days">{program.days} days</span></div>
+      <div className="program-card-top-v2"><span className="program-card-category">{program.category}</span><span className="program-days">{program.days} days/wk</span></div>
       <h3>{program.name}</h3>
       <p>{compact ? program.bestFor : program.description}</p>
-      <div className="program-card-meta-v2"><span>{program.level}</span><span>{program.goal}</span></div>
-      {!compact && <div className="program-card-track"><span>Program details</span><strong>View &amp; track <b>→</b></strong></div>}
+      <div className="program-card-meta-v2"><span>{program.level}</span><span>{program.goal}</span>{!compact&&<span>{program.equipment}</span>}</div>
+      {!compact && <div className="program-card-track"><strong>View program <b>→</b></strong></div>}
     </div>
   </Link>;
 }
@@ -39,52 +39,56 @@ export default function ProgramLibraryV2({ programs }: { programs: Program[] }) 
   const [equipment, setEquipment] = useState("All");
   const [goal, setGoal] = useState("All");
   const [sort, setSort] = useState("featured");
+  const [collection,setCollection] = useState<BrowseSection|null>(null);
+  const [visibleCount,setVisibleCount] = useState(24);
+  const [filtersOpen,setFiltersOpen] = useState(false);
+  useEffect(()=>setVisibleCount(24),[query,category,days,level,equipment,goal,sort,collection]);
   const finderPrograms = useMemo(() => programs.map(getProgramMetadata), [programs]);
   const categories = useMemo(() => ["All", ...Array.from(new Set(programs.map(p => p.category))).sort()], [programs]);
-  const levels = ["All", "Beginner", "Intermediate", "Advanced", "All Levels"];
+  const levels = useMemo(()=>["All",...Array.from(new Set(programs.map(p=>p.level))).sort()],[programs]);
+  const schedules = useMemo(()=>Array.from(new Set(programs.map(p=>p.days))).sort((a,b)=>a-b),[programs]);
   const equipmentOptions = useMemo(() => ["All", ...Array.from(new Set(programs.map(p => p.equipment))).sort()], [programs]);
   const goals = useMemo(() => ["All", ...Array.from(new Set(programs.map(p => p.goal))).sort()], [programs]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const result = programs.filter(p => {
       const haystack = [p.name, p.category, p.goal, p.level, p.equipment, p.description, p.bestFor].join(" ").toLowerCase();
-      return (!q || haystack.includes(q)) && (category === "All" || p.category === category) && (days === "All" || String(p.days) === days) && (level === "All" || p.level === level) && (equipment === "All" || p.equipment === equipment) && (goal === "All" || p.goal === goal);
+      return (!collection || collection.test(p)) && (!q || q.split(/\s+/).every(term=>haystack.includes(term))) && (category === "All" || p.category === category) && (days === "All" || String(p.days) === days) && (level === "All" || p.level === level) && (equipment === "All" || p.equipment === equipment) && (goal === "All" || p.goal === goal);
     });
     return result.sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "days" ? a.days - b.days || a.name.localeCompare(b.name) : 0);
-  }, [programs, query, category, days, level, equipment, goal, sort]);
-  const hasFilters = Boolean(query || category !== "All" || days !== "All" || level !== "All" || equipment !== "All" || goal !== "All");
-  const clearFilters = () => { setQuery(""); setCategory("All"); setDays("All"); setLevel("All"); setEquipment("All"); setGoal("All"); setSort("featured"); };
-  const browsePrograms = (section: BrowseSection) => section.title === "Popular programs" ? programs.slice(0, 10) : programs.filter(section.test).slice(0, 10);
+  }, [programs, query, category, days, level, equipment, goal, sort, collection]);
+  const filterCount = [category,days,level,equipment,goal].filter(x=>x!=="All").length;
+  const hasFilters = Boolean(query.trim() || filterCount || collection);
+  const canClear = hasFilters || sort!=="featured";
+  const clearFilters = () => { setQuery(""); setCategory("All"); setDays("All"); setLevel("All"); setEquipment("All"); setGoal("All"); setSort("featured"); setCollection(null); setVisibleCount(24); };
+  const browsePrograms = (section: BrowseSection) => section.title === "Featured programs" ? programs.slice(0, 10) : programs.filter(section.test).slice(0, 10);
   const showAll = (section: BrowseSection) => {
-    setQuery(""); setCategory("All"); setDays("All"); setLevel("All"); setEquipment("All"); setGoal("All"); setSort("featured");
-    if (section.title.includes("Build muscle")) setGoal("Muscle building");
-    else if (section.title.includes("Get stronger")) setGoal("Strength");
-    else if (section.title.includes("Beginner")) setLevel("Beginner");
-    else if (section.title.includes("3 days")) setDays("3");
-    else if (section.title.includes("Home")) setCategory("Home & Bodyweight");
+    clearFilters();
+    setCollection(section.title==="Featured programs"?null:section);
     setTab("all");
     requestAnimationFrame(() => document.getElementById("program-library-results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
-  return <section className="program-library-v2" aria-labelledby="all-programs-heading">
-    <div className="program-tabs" role="tablist" aria-label="Workout program views"><button type="button" role="tab" aria-selected={tab === "all"} className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>All Programs</button><button type="button" role="tab" aria-selected={tab === "discover"} className={tab === "discover" ? "active" : ""} onClick={() => setTab("discover")}>Discover</button><button type="button" role="tab" aria-selected={tab === "finder"} className={tab === "finder" ? "active" : ""} onClick={() => setTab("finder")}>Find My Program</button></div>
+  return <section className="program-library-v2" aria-label="Workout programs">
+    <nav className="program-tabs" aria-label="Workout program views"><button type="button" aria-pressed={tab === "all"} className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>All Programs</button><button type="button" aria-pressed={tab === "discover"} className={tab === "discover" ? "active" : ""} onClick={() => setTab("discover")}>Discover</button><button type="button" aria-pressed={tab === "finder"} className={tab === "finder" ? "active" : ""} onClick={() => setTab("finder")}>Find My Program</button></nav>
     {tab === "finder" && <WorkoutFinder programs={finderPrograms} />}
     {tab !== "finder" && <div className="program-library-heading">
-      <div><div className="program-detail-kicker">EXPLORE THE LIBRARY</div><h2 id="all-programs-heading">Explore {programs.length} free workout programs</h2><p>Find strength, muscle-building, home, cardio and conditioning plans. Search the complete free library by schedule, experience, equipment and goals. Import your plan into the free Gym Log calendar with optional workout times, push reminders and easy rescheduling of personal workouts.</p></div>
+      <div><h1 id="all-programs-heading">{tab==="all"?`${programs.length} free workout programs`:"Discover workout programs"}</h1><p>{tab==="all"?"Find a plan for your goals, schedule and equipment. Import any program into your Gym Log calendar to start tracking.":"Explore curated collections. Scroll across each row or choose See all to browse the full collection."}</p></div>
     </div>}
 
     {tab === "discover" && <div className="program-discovery" aria-label="Program collections">
-      {BROWSE_SECTIONS.map(section => { const items = browsePrograms(section); if (!items.length) return null; return <div className="program-discovery-section" key={section.title}>
-        <div className="program-discovery-heading"><div className="program-discovery-title"><span className={`program-category-icon ${section.tone}`} aria-hidden="true" /><div><h3>{section.title}</h3><p>{section.subtitle}</p></div></div><button type="button" className="program-see-all" onClick={() => showAll(section)}>See all <span>→</span></button></div>
-        <div className="program-horizontal-row">{items.map(p => <ProgramCard key={p.slug} program={p} compact />)}</div>
+      {BROWSE_SECTIONS.map((section,index) => { const items = browsePrograms(section); if (!items.length) return null; return <div className="program-discovery-section" key={section.title}>
+        <div className="program-discovery-heading"><div className="program-discovery-title"><span className={`program-category-icon ${section.tone}`} aria-hidden="true" /><div><h3>{section.title}</h3><p>{section.subtitle}</p></div></div><div className="program-discovery-actions"><button type="button" className="program-see-all" onClick={() => showAll(section)}>See all <span>→</span></button>{items.length>1&&<div className="program-row-arrows"><button type="button" aria-label={`Scroll ${section.title} left`} onClick={()=>document.getElementById(`program-row-${index}`)?.scrollBy({left:-460,behavior:"smooth"})}>‹</button><button type="button" aria-label={`Scroll ${section.title} right`} onClick={()=>document.getElementById(`program-row-${index}`)?.scrollBy({left:460,behavior:"smooth"})}>›</button></div>}</div></div>
+        <div id={`program-row-${index}`} className="program-horizontal-row" tabIndex={0} aria-label={`${section.title} programs`}>{items.map(p => <ProgramCard key={p.slug} program={p} compact />)}</div>
       </div>; })}
     </div>}
 
-    {tab === "all" && <div className="program-all-results"><div id="program-library-results" className="program-browse-divider"><div><span className="program-detail-kicker">FULL LIBRARY</span><h3>Browse all {programs.length} free programs</h3><p>Search and filter the complete collection.</p></div>{!hasFilters && <span className="program-browse-hint">← Swipe rows above</span>}</div>
-    <div className="program-search-panel"><div className="program-search-row"><label className="program-search-box"><span className="program-search-icon" aria-hidden="true">⌕</span><span className="sr-only">Search workout programs</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search programs, goals, equipment..." /></label><button type="button" className="program-clear-button" onClick={clearFilters} disabled={!hasFilters}>Clear</button></div><div className="program-quick-searches" aria-label="Popular searches"><span>Popular searches</span>{QUICK_SEARCHES.map(term => <button type="button" key={term} onClick={() => setQuery(term)}>{term}</button>)}</div></div>
-    <div className="program-filter-grid"><label><span>Goal</span><select value={goal} onChange={e => setGoal(e.target.value)}>{goals.map(x => <option key={x}>{x}</option>)}</select></label><label><span>Training style</span><select value={category} onChange={e => setCategory(e.target.value)}>{categories.map(x => <option key={x}>{x}</option>)}</select></label><label><span>Days per week</span><select value={days} onChange={e => setDays(e.target.value)}><option value="All">Any schedule</option>{[2,3,4,5,6].map(n => <option key={n} value={String(n)}>{n} days</option>)}</select></label><label><span>Experience</span><select value={level} onChange={e => setLevel(e.target.value)}>{levels.map(x => <option key={x}>{x}</option>)}</select></label><label><span>Equipment</span><select value={equipment} onChange={e => setEquipment(e.target.value)}>{equipmentOptions.map(x => <option key={x}>{x}</option>)}</select></label><label><span>Sort</span><select value={sort} onChange={e => setSort(e.target.value)}><option value="featured">Recommended</option><option value="name">A–Z</option><option value="days">Fewest days</option></select></label></div>
-    <div className="program-results-toolbar"><div><strong>{filtered.length}</strong> {filtered.length === 1 ? "program" : "programs"}</div><span>{hasFilters ? "Filters applied" : "Full library"}</span></div>
-    <div className="program-grid-v2">{filtered.map(p => <ProgramCard key={p.slug} program={p} />)}</div>
+    {tab === "all" && <div className="program-all-results"><div id="program-library-results" className="program-results-anchor" />{collection&&<div className="program-collection-context"><strong>{collection.title}</strong><button type="button" onClick={()=>setCollection(null)} aria-label={`Clear ${collection.title} collection`}>Clear collection ×</button></div>}
+    <div className="program-search-panel"><div className="program-search-row"><label className="program-search-box"><span className="program-search-icon" aria-hidden="true">⌕</span><span className="sr-only">Search workout programs</span><input value={query} onChange={e => setQuery(e.target.value)} type="search" placeholder="Search programs, goals, equipment…" /></label><button type="button" className="program-clear-button" onClick={clearFilters} disabled={!canClear}>Reset</button></div><div className="program-quick-searches" aria-label="Popular searches"><span>Popular searches</span>{QUICK_SEARCHES.map(term => <button type="button" key={term} aria-pressed={query===term} onClick={() => setQuery(query===term?"":term)}>{term}</button>)}</div></div>
+    <button type="button" className="program-filter-toggle" aria-expanded={filtersOpen} aria-controls="program-filter-controls" onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?"Hide filters":"Filters & sort"}{filterCount>0?` (${filterCount})`:""} <span aria-hidden="true">{filtersOpen?"−":"+"}</span></button><div id="program-filter-controls" className={"program-filter-grid"+(filtersOpen?" filters-open":"")}><label><span>Goal</span><select value={goal} onChange={e => setGoal(e.target.value)}>{goals.map(x => <option key={x} value={x}>{x==="All"?"Any":x}</option>)}</select></label><label><span>Training style</span><select value={category} onChange={e => setCategory(e.target.value)}>{categories.map(x => <option key={x} value={x}>{x==="All"?"Any":x}</option>)}</select></label><label><span>Days per week</span><select value={days} onChange={e => setDays(e.target.value)}><option value="All">Any schedule</option>{schedules.map(n => <option key={n} value={String(n)}>{n} days</option>)}</select></label><label><span>Experience</span><select value={level} onChange={e => setLevel(e.target.value)}>{levels.map(x => <option key={x} value={x}>{x==="All"?"Any":x}</option>)}</select></label><label><span>Equipment</span><select value={equipment} onChange={e => setEquipment(e.target.value)}>{equipmentOptions.map(x => <option key={x} value={x}>{x==="All"?"Any":x}</option>)}</select></label><label><span>Sort</span><select value={sort} onChange={e => setSort(e.target.value)}><option value="featured">Recommended</option><option value="name">A–Z</option><option value="days">Fewest days</option></select></label></div>
+    <div className="program-results-toolbar" aria-live="polite"><div><strong>{filtered.length}</strong> {filtered.length === 1 ? "program" : "programs"}</div><span>{hasFilters ? "Filters applied" : "Full library"}</span></div>
+    <div className="program-grid-v2">{filtered.slice(0,visibleCount).map(p => <ProgramCard key={p.slug} program={p} />)}</div>
+    {filtered.length>0&&<div className="program-load-more"><span>Showing {Math.min(visibleCount,filtered.length)} of {filtered.length} programs</span>{visibleCount<filtered.length&&<button type="button" onClick={()=>setVisibleCount(n=>n+24)}>Show more programs</button>}</div>}
     {!filtered.length && <div className="program-empty-v2"><div className="program-empty-icon">⌕</div><h3>No programs match those filters.</h3><p>Try a broader search or reset the library filters.</p><button type="button" onClick={clearFilters}>Reset library</button></div>}
     </div>}
     <style jsx global>{`

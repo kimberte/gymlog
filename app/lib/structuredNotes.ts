@@ -1,4 +1,7 @@
-import {formatDuration,isTimedTarget,type ExerciseBlock} from "./structuredCoaching";
+import type {ExerciseBlock} from "./structuredCoaching";
+// Keep this serializer standalone for the share and legacy notes paths.
+const isTimedTarget=(target?:string)=>/(?:sec|min)$/i.test((target||"").trim());
+const formatDuration=(raw:string)=>{const n=Number(raw);if(!Number.isFinite(n)||n<0)return raw+" sec";const m=Math.floor(n/60),s=Math.floor(n%60);return m?m+" min"+(s?" "+s+" sec":""):s+" sec";};
 export type StructuredExerciseRow = {
   setType?:"normal"|"warm-up"|"drop"|"failure";
   targetRpe?:string;

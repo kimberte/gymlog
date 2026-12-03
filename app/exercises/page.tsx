@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { EXERCISE_CATALOG, EXERCISE_CATEGORIES } from "../lib/exerciseCatalog";
+import {exerciseMatches} from "../lib/exerciseRegistry";
 
 export default function ExercisesPage() {
   const [query, setQuery] = useState("");
@@ -19,7 +20,7 @@ export default function ExercisesPage() {
     const q = query.trim().toLowerCase();
     return EXERCISE_CATALOG.filter(x => {
       const searchable = [x.name, x.category, x.movementPattern, ...x.primaryMuscles, ...x.secondaryMuscles, ...x.equipment].join(" ").toLowerCase();
-      return (!q || searchable.includes(q)) && (category === "All" || x.category === category) && (equipment === "All" || x.equipment.includes(equipment));
+      return (!q || (searchable.includes(q)||exerciseMatches(x.name,q))) && (category === "All" || x.category === category) && (equipment === "All" || x.equipment.includes(equipment));
     });
   }, [query, category, equipment]);
 

@@ -1,38 +1,15 @@
-import { EXERCISE_DATABASE } from "./exerciseDatabase";
-import { CORE_EXERCISES } from "./exerciseCore";
-import { CORE_EXERCISES_2 } from "./exerciseCore2";
-import type { Exercise } from "./exerciseDatabase";
-
-/** Canonical public exercise catalog. New original Gym Log records take precedence. */
-export const EXERCISE_CATALOG: Exercise[] = Array.from(
-  new Map([...EXERCISE_DATABASE, ...CORE_EXERCISES, ...CORE_EXERCISES_2].map(exercise => [exercise.slug, exercise])).values()
-);
-
-/**
- * Give every exercise useful internal links even when an entry does not have
- * hand-written alternatives yet. This keeps the library connected as it grows.
- */
-for (const exercise of EXERCISE_CATALOG) {
-  if (exercise.alternatives.length >= 3) continue;
-  const candidates = EXERCISE_CATALOG
-    .filter(candidate => candidate.slug !== exercise.slug)
-    .map(candidate => {
-      const sharedPrimary = candidate.primaryMuscles.filter(muscle => exercise.primaryMuscles.includes(muscle)).length;
-      const samePattern = candidate.movementPattern === exercise.movementPattern ? 4 : 0;
-      const sameCategory = candidate.category === exercise.category ? 2 : 0;
-      const sameType = candidate.exerciseType === exercise.exerciseType ? 1 : 0;
-      return { slug: candidate.slug, score: samePattern + sameCategory + sharedPrimary * 2 + sameType };
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
-    .map(candidate => candidate.slug);
-
-  exercise.alternatives = Array.from(new Set([...exercise.alternatives, ...candidates])).slice(0, 3);
+import {MASTER_EXERCISES,getMasterExerciseBySlug,getMasterExercise,LEGACY_EXERCISE_SLUGS} from "./exerciseRegistry";
+import type {Exercise} from "./exerciseDatabase";
+export {LEGACY_EXERCISE_SLUGS};
+/** Only real, authored instructions are published. Picker-only identities remain available to both editors. */
+export const EXERCISE_CATALOG:Exercise[]=MASTER_EXERCISES.flatMap(row=>row.details?[{...row.details,name:row.name,alternatives:[...row.details.alternatives]}]:[]);
+const bySlug=new Map(EXERCISE_CATALOG.map(e=>[e.slug,e]));
+function resolveAlternative(value:string){return getMasterExerciseBySlug(value)?.slug||getMasterExercise(value)?.slug;}
+for(const e of EXERCISE_CATALOG){
+ const explicit=Array.from(new Set(e.alternatives.map(resolveAlternative).filter((s):s is string=>!!s&&s!==e.slug&&bySlug.has(s))));
+ const extra=EXERCISE_CATALOG.filter(x=>x.slug!==e.slug&&!explicit.includes(x.slug)).map(x=>({slug:x.slug,score:(x.movementPattern===e.movementPattern?4:0)+(x.category===e.category?2:0)+(x.exerciseType===e.exerciseType?1:0)+x.primaryMuscles.filter(m=>e.primaryMuscles.includes(m)).length*2})).sort((a,b)=>b.score-a.score).map(x=>x.slug);
+ e.alternatives=[...explicit,...extra].slice(0,3);
 }
-
-export const EXERCISE_CATEGORIES = ["All", ...Array.from(new Set(EXERCISE_CATALOG.map(x => x.category))).sort()];
-export const EXERCISE_EQUIPMENT = ["All", ...Array.from(new Set(EXERCISE_CATALOG.flatMap(x => x.equipment))).sort()];
-
-export function getCatalogExercise(slug: string) {
-  return EXERCISE_CATALOG.find(exercise => exercise.slug === slug);
-}
+export const EXERCISE_CATEGORIES=["All",...Array.from(new Set(EXERCISE_CATALOG.map(x=>x.category))).sort()];
+export const EXERCISE_EQUIPMENT=["All",...Array.from(new Set(MASTER_EXERCISES.flatMap(x=>x.equipment))).sort()];
+export function getCatalogExercise(slug:string){return bySlug.get(getMasterExerciseBySlug(slug)?.slug||slug);}

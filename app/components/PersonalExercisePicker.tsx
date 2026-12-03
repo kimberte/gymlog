@@ -1,17 +1,17 @@
 "use client";
 import {useMemo,useState,useEffect} from "react";
-import {EXERCISE_CATALOG,EXERCISE_EQUIPMENT} from "../lib/exerciseCatalog";
-import {EXERCISES} from "../lib/exercises";
+import {EXERCISE_EQUIPMENT} from "../lib/exerciseCatalog";
+import {MASTER_EXERCISES,exerciseMatches} from "../lib/exerciseRegistry";
 import {canonicalExercise} from "../lib/structuredCoaching";
 const key=(name:string)=>canonicalExercise(name).toLowerCase();
-const items=Array.from(new Map([...EXERCISES.map(name=>({name:canonicalExercise(name),muscles:[] as string[],equipment:[] as string[]})),...EXERCISE_CATALOG.map(x=>({name:canonicalExercise(x.name),muscles:x.primaryMuscles,equipment:x.equipment}))].map(x=>[key(x.name),x])).values()).sort((a,b)=>a.name.localeCompare(b.name));
+const items=MASTER_EXERCISES.map(x=>({name:x.name,muscles:x.primaryMuscles,equipment:x.equipment}));
 const muscles=["All",...Array.from(new Set(items.flatMap(x=>x.muscles))).sort()];
 function stored(k:string){try{const v=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(v)?v.filter((x:unknown)=>typeof x==="string") as string[]:[];}catch{return [];}}
 export default function PersonalExercisePicker({onClose,onAdd,existing,notesMode=false,limit}:{onClose:()=>void;onAdd:(names:string[])=>void;existing:string[];notesMode?:boolean;limit:number}){
  const [query,setQuery]=useState(""),[muscle,setMuscle]=useState("All"),[equipment,setEquipment]=useState("All"),[filter,setFilter]=useState<"all"|"recent"|"favorites">("all"),[chosen,setChosen]=useState<string[]>([]),[recent,setRecent]=useState<string[]>([]),[favorites,setFavorites]=useState<string[]>([]),[count,setCount]=useState(80);
  useEffect(()=>{setRecent(stored("gl-coach-recent-exercises"));setFavorites(stored("gl-coach-exercise-favorites"));},[]);
  const q=query.trim().toLowerCase();
- const results=useMemo(()=>items.filter(x=>(!q||x.name.toLowerCase().includes(q))&&(muscle==="All"||x.muscles.includes(muscle))&&(equipment==="All"||x.equipment.includes(equipment))&&(filter==="all"|| (filter==="recent"?recent:favorites).some(n=>key(n)===key(x.name)))).sort((a,b)=>Number(recent.some(n=>key(n)===key(b.name)))-Number(recent.some(n=>key(n)===key(a.name)))||a.name.localeCompare(b.name)),[q,muscle,equipment,filter,recent,favorites]);
+ const results=useMemo(()=>items.filter(x=>exerciseMatches(x.name,q)&&(muscle==="All"||x.muscles.includes(muscle))&&(equipment==="All"||x.equipment.includes(equipment))&&(filter==="all"|| (filter==="recent"?recent:favorites).some(n=>key(n)===key(x.name)))).sort((a,b)=>Number(recent.some(n=>key(n)===key(b.name)))-Number(recent.some(n=>key(n)===key(a.name)))||a.name.localeCompare(b.name)),[q,muscle,equipment,filter,recent,favorites]);
  const existingKeys=new Set(existing.map(key));
  const toggle=(name:string)=>setChosen(old=>old.some(n=>key(n)===key(name))?old.filter(n=>key(n)!==key(name)):old.length<limit&&!existingKeys.has(key(name))?[...old,name]:old);
  const favorite=(name:string)=>{setFavorites(old=>{const next=old.some(n=>key(n)===key(name))?old.filter(n=>key(n)!==key(name)):[...old,name];try{localStorage.setItem("gl-coach-exercise-favorites",JSON.stringify(next));}catch{}return next;});};

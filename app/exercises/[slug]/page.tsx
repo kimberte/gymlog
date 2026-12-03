@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EXERCISE_CATALOG, getCatalogExercise } from "../../lib/exerciseCatalog";
+import { LEGACY_EXERCISE_SLUGS, getCatalogExercise } from "../../lib/exerciseCatalog";
 import ExercisePickerActions from "../../components/ExercisePickerActions";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
-  return EXERCISE_CATALOG.map(x => ({ slug: x.slug }));
+  return LEGACY_EXERCISE_SLUGS.map(slug => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const exercise = getCatalogExercise(slug);
   if (!exercise) return { title: "Exercise not found | Gym Log" };
-  return { title: `${exercise.name}: How to Perform, Muscles Worked & Tips | Gym Log`, description: `Learn how to perform the ${exercise.name}, muscles worked, equipment, common mistakes, tips and alternatives.` };
+  return { alternates:{canonical:`https://www.gymlogapp.com/exercises/${exercise.slug}`}, title: `${exercise.name}: How to Perform, Muscles Worked & Tips | Gym Log`, description: `Learn how to perform the ${exercise.name}, muscles worked, equipment, common mistakes, tips and alternatives.` };
 }
 
 function youtubeSearchUrl(exerciseName: string, focus: string) {

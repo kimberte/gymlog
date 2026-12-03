@@ -1,19 +1,19 @@
 "use client";
 import {useState} from "react";
-import {formatDuration,MAX_DURATION_SECONDS} from "../lib/structuredCoaching";
+import {formatDuration,MAX_DURATION_SECONDS,canonicalExercise} from "../lib/structuredCoaching";
 type Plan={date_key:string;completed_at:string|null;client_approved_at?:string|null;performance_log?:Record<string,unknown>|null};
 type Lift={name:string;date:string;kg:number;reps:number;raw:string};
 // Only explicit exercise, load, unit and reps are accepted. Never infer units or parse prescriptions.
 export function parseLift(line:string,date:string):Lift|null{
  const m=line.trim().match(/^([^|:\n]+?)\s*[:|]\s*(\d+(?:\.\d+)?)\s*(kg|lbs?|pounds?)\s*[x×]\s*(\d+)\s*(?:reps?)?$/i);
  if(!m)return null;const weight=Number(m[2]),reps=Number(m[4]);if(!Number.isFinite(weight)||weight<=0||weight>2000||reps<1||reps>100)return null;
- return {name:m[1].trim(),date,kg:weight*(m[3].toLowerCase()==="kg"?1:0.45359237),reps,raw:line.trim()};
+ return {name:canonicalExercise(m[1]),date,kg:weight*(m[3].toLowerCase()==="kg"?1:0.45359237),reps,raw:line.trim()};
 }
 export default function ExerciseProgress({plans}:{plans:Plan[]}){
  const [chosen,setChosen]=useState(""),[unit,setUnit]=useState("lb"),[repFilter,setRepFilter]=useState("all");
  const today=new Date();const todayKey=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
  const completedPlans=plans.filter(p=>p.completed_at&&p.client_approved_at&&p.date_key<=todayKey);
- const timed=completedPlans.flatMap(p=>{const actual=(p.performance_log as Record<string,unknown>|null|undefined)?.actual_sets;return Array.isArray(actual)?actual.flatMap(s=>s&&s.completed===true&&typeof s.name==="string"&&Number.isInteger(s.duration_seconds)&&s.duration_seconds>0&&s.duration_seconds<=MAX_DURATION_SECONDS?[{name:String(s.name),date:p.date_key,seconds:Number(s.duration_seconds)}]:[]):[];});
+ const timed=completedPlans.flatMap(p=>{const actual=(p.performance_log as Record<string,unknown>|null|undefined)?.actual_sets;return Array.isArray(actual)?actual.flatMap(s=>s&&s.completed===true&&typeof s.name==="string"&&Number.isInteger(s.duration_seconds)&&s.duration_seconds>0&&s.duration_seconds<=MAX_DURATION_SECONDS?[{name:canonicalExercise(String(s.name)),date:p.date_key,seconds:Number(s.duration_seconds)}]:[]):[];});
  const [timedChosen,setTimedChosen]=useState("");
  const timedNames=[...new Map(timed.map(s=>[s.name.toLowerCase(),s.name])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
  const timedKey=timedNames.some(([k])=>k===timedChosen)?timedChosen:timedNames[0]?.[0]||"";
@@ -21,7 +21,7 @@ export default function ExerciseProgress({plans}:{plans:Plan[]}){
  const timedDays=new Map<string,number>();for(const s of ownTimed)timedDays.set(s.date,(timedDays.get(s.date)||0)+s.seconds);
  const lifts=completedPlans.flatMap(p=>{
  const actual=(p.performance_log as Record<string,unknown>|null|undefined)?.actual_sets;
- if(Array.isArray(actual))return actual.flatMap(set=>{if(!set||set.completed!==true||typeof set.name!=="string"||typeof set.weight!=="number"||typeof set.reps!=="number"||!["lb","kg"].includes(set.unit)||set.weight<=0||set.weight>2000||!Number.isInteger(set.reps)||set.reps<1||set.reps>3600)return [];return [{name:set.name,date:p.date_key,kg:set.weight*(set.unit==="kg"?1:0.45359237),reps:set.reps,raw:set.name+": "+set.weight+" "+set.unit+" x "+set.reps}];});
+ if(Array.isArray(actual))return actual.flatMap(set=>{if(!set||set.completed!==true||typeof set.name!=="string"||typeof set.weight!=="number"||typeof set.reps!=="number"||!["lb","kg"].includes(set.unit)||set.weight<=0||set.weight>2000||!Number.isInteger(set.reps)||set.reps<1||set.reps>3600)return [];return [{name:canonicalExercise(set.name),date:p.date_key,kg:set.weight*(set.unit==="kg"?1:0.45359237),reps:set.reps,raw:set.name+": "+set.weight+" "+set.unit+" x "+set.reps}];});
  // Legacy history may contain explicit actual-set text. Never read prescribed exercises.
  return Object.values(p.performance_log||{}).flatMap(v=>typeof v==="string"?v.split("\n").map(line=>parseLift(line,p.date_key)).filter((l):l is Lift=>l!==null):[]);
  });

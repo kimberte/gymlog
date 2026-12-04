@@ -694,12 +694,27 @@ async function updatePassword() {
 
   const settingsSections:readonly (readonly [string,string,AppNavIconName])[]=[["account","Account & profile","clients"],["membership","Subscription","settings"],["workouts","Workout preferences","calendar"],["appearance","Appearance","overview"],["notifications","Notifications & coaching","messages"],["data","Backup & data","library"],["privacy","Privacy & security","help"]];
   const [activeSection,setActiveSection]=useState("account");
+  useEffect(()=>{
+    if(!pageMode)return;
+    const oldHash=window.location.hash;
+    const valid=["account","membership","workouts","appearance","notifications","data","privacy"];
+    if(oldHash.startsWith("#settings-")){
+      const id=oldHash.slice("#settings-".length);
+      if(valid.includes(id))setActiveSection(id);
+      window.history.replaceState(window.history.state,"",window.location.pathname+window.location.search);
+    }
+    window.scrollTo(0,0);
+  },[pageMode]);
+  function selectSettingsSection(id:string){
+    setActiveSection(id);
+    window.scrollTo(0,0);
+  }
   return (
     <div className={pageMode?"settings-page-shell":`overlay ${closing ? "closing" : ""}`}>
-      {pageMode&&<><header className="settings-page-heading"><div><h1>Settings</h1><p>Manage your Gym Log experience.</p></div><Link href="/" className="settings-back">← Back to calendar</Link></header><nav className="settings-page-nav" aria-label="Settings sections">{settingsSections.map(([id,label,icon])=><a key={id} href={"#settings-"+id} aria-current={activeSection===id?"location":undefined} onClick={()=>setActiveSection(id)}><AppNavIcon view={icon}/><span>{label}</span></a>)}</nav></>}
+      {pageMode&&<><header className="settings-page-heading"><div><h1>Settings</h1><p>Manage your Gym Log experience.</p></div><Link href="/" className="settings-back">← Back to calendar</Link></header><nav className="settings-page-nav" aria-label="Settings sections">{settingsSections.map(([id,label,icon])=><button type="button" key={id} aria-current={activeSection===id?"location":undefined} aria-controls={"settings-panel-"+id} onClick={()=>selectSettingsSection(id)}><AppNavIcon view={icon}/><span>{label}</span></button>)}</nav><div className="settings-mobile-picker"><label htmlFor="settings-section-select">Settings section</label><select id="settings-section-select" value={activeSection} onChange={e=>selectSettingsSection(e.target.value)}>{settingsSections.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></div></>}
       <div className={pageMode?"settings settings-page-content":`settings settings-scroll ${closing ? "closing" : ""}`}>
         {!pageMode&&<><button className="close" onClick={requestClose} aria-label="Close settings">✕</button><h3>Settings</h3></>}
-        <section className="settings-page-section" id={pageMode?"settings-account":undefined} aria-label="Account & profile">{pageMode&&<h2>Account & profile</h2>}
+        <section className="settings-page-section" id={pageMode?"settings-panel-account":undefined} hidden={pageMode&&activeSection!=="account"} aria-label="Account & profile">{pageMode&&<h2>Account & profile</h2>}
         {/* AUTH SECTION */}
         <div
           style={{
@@ -998,7 +1013,7 @@ async function updatePassword() {
           </div>
         )}
 
-</>}</section><section className="settings-page-section" id={pageMode?"settings-membership":undefined} aria-label="Subscription">{pageMode&&<h2>Subscription</h2>}
+</>}</section><section className="settings-page-section" id={pageMode?"settings-panel-membership":undefined} hidden={pageMode&&activeSection!=="membership"} aria-label="Subscription">{pageMode&&<h2>Subscription</h2>}
         <div
           style={{
             border: "1px solid rgba(255,255,255,0.12)",
@@ -1034,7 +1049,7 @@ async function updatePassword() {
           ) : null}
         </div>
 
-</section><section className="settings-page-section" id={pageMode?"settings-workouts":undefined} aria-label="Workout preferences">{pageMode&&<h2>Workout preferences</h2>}
+</section><section className="settings-page-section" id={pageMode?"settings-panel-workouts":undefined} hidden={pageMode&&activeSection!=="workouts"} aria-label="Workout preferences">{pageMode&&<h2>Workout preferences</h2>}
         {/* GENERAL (NON-PRO) */}
         <div
           style={{
@@ -1088,9 +1103,9 @@ async function updatePassword() {
 
         <WorkoutScheduleSettings />
         <RestTimerSettings />
-</section><section className="settings-page-section" id={pageMode?"settings-appearance":undefined} aria-label="Appearance">{pageMode&&<h2>Appearance</h2>}
+</section><section className="settings-page-section" id={pageMode?"settings-panel-appearance":undefined} hidden={pageMode&&activeSection!=="appearance"} aria-label="Appearance">{pageMode&&<h2>Appearance</h2>}
         <div className="settings-appearance-slot" style={{width:"100%"}} />
-</section><section className="settings-page-section" id={pageMode?"settings-notifications":undefined} aria-label="Notifications & coaching">{pageMode&&<h2>Notifications & coaching</h2>}
+</section><section className="settings-page-section" id={pageMode?"settings-panel-notifications":undefined} hidden={pageMode&&activeSection!=="notifications"} aria-label="Notifications & coaching">{pageMode&&<h2>Notifications & coaching</h2>}
         {sessionUserId&&<CoachingNotificationPreferences key={sessionUserId} role="client"/>}
         {/* Trainer connections are available even when the consumer Pro subscription is inactive. */}
         <div style={{ marginTop: 18, padding: 14, border: "1px solid rgba(255,255,255,0.16)", borderRadius: 12 }}>
@@ -1098,7 +1113,7 @@ async function updatePassword() {
           <p style={{ fontSize: 13, opacity: .8, margin: "0 0 10px" }}>Review trainer access requests and manage connected trainers.</p>
           <a href="/trainers/connections" className="app-link" style={{ display: "inline-block", padding: "9px 12px", borderRadius: 8, background: "#ff6b22", color: "#161616", fontWeight: 700 }}>View trainer requests</a>
         </div>
-</section><section className="settings-page-section" id={pageMode?"settings-data":undefined} aria-label="Backup & data">{pageMode&&<h2>Backup & data</h2>}
+</section><section className="settings-page-section" id={pageMode?"settings-panel-data":undefined} hidden={pageMode&&activeSection!=="data"} aria-label="Backup & data">{pageMode&&<h2>Backup & data</h2>}
         {/* AUTO BACKUP */}
         <div style={{ marginTop: 14 }}>
           <div
@@ -1314,7 +1329,7 @@ async function updatePassword() {
           </div>
         )}
 
-</section><section className="settings-page-section" id={pageMode?"settings-privacy":undefined} aria-label="Privacy & security">{pageMode&&<h2>Privacy & security</h2>}
+</section><section className="settings-page-section" id={pageMode?"settings-panel-privacy":undefined} hidden={pageMode&&activeSection!=="privacy"} aria-label="Privacy & security">{pageMode&&<h2>Privacy & security</h2>}
         {sessionUserId&&<SharedLinksManager key={sessionUserId}/> }
         {/* DANGER ZONE */}
         <div style={{ marginTop: 18 }}>

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { PROGRAM_COLLECTIONS, collectionHref } from "./programCollections";
 import ProgramLibraryV2 from "./ProgramLibraryV2";
 import ProgramThemeShell from "./ProgramThemeShell";
 import { PROGRAMS } from "../lib/programs";
@@ -12,5 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function WorkoutProgramsPage() {
-  return <ProgramThemeShell><ProgramLibraryV2 programs={PROGRAMS} /></ProgramThemeShell>;
+  return <ProgramThemeShell><ProgramLibraryV2 programs={PROGRAMS} /><section aria-labelledby="program-collections" style={{maxWidth:1120,margin:"0 auto",padding:"24px 20px 48px"}}><h2 id="program-collections">Browse workout plans by goal or schedule</h2><p style={{color:"var(--program-muted)"}}>Explore curated collections of free programs, with complete routines and progression guidance.</p><div style={{display:"flex",flexWrap:"wrap",gap:10}}>{PROGRAM_COLLECTIONS.map(c=><Link key={c.slug} href={collectionHref(c.slug)} style={{padding:"10px 14px",border:"1px solid var(--program-border)",borderRadius:10,background:"var(--program-surface)",color:"var(--program-text)"}}>{c.title}</Link>)}</div></section></ProgramThemeShell>;
 }

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SEO_WORKOUT_TEMPLATES, WORKOUT_TEMPLATE_CATEGORIES } from "./lib/seoWorkoutTemplates";
 import { PROGRAMS } from "./lib/programs";
+import { PROGRAM_COLLECTIONS, collectionHref } from "./workout-programs/programCollections";
 import { EXERCISE_CATALOG } from "./lib/exerciseCatalog";
 import { ALL_BLOG_POSTS } from "./blog/blogPosts";
 import { TRAINER_SEO_PATHS } from "./trainers/seoContent";
@@ -9,7 +10,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.gymlogapp.com";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages: MetadataRoute.Sitemap = [
-    "","/workouts",...WORKOUT_TEMPLATE_CATEGORIES.map(category=>`/workouts/${category.slug}`),"/workout-programs","/exercises","/privacy","/terms","/subscribe","/community","/trainers","/trainers/demo","/blog",...TRAINER_SEO_PATHS,
+    "","/workouts",...WORKOUT_TEMPLATE_CATEGORIES.map(category=>`/workouts/${category.slug}`),"/workout-programs",...PROGRAM_COLLECTIONS.map(c=>collectionHref(c.slug)),"/exercises","/privacy","/terms","/subscribe","/community","/trainers","/trainers/demo","/blog",...TRAINER_SEO_PATHS,
   ].map(path=>({url:`${siteUrl}${path||"/"}`,changeFrequency:path.startsWith("/workouts")||path==="/workout-programs"||path==="/exercises"?"weekly":"monthly",priority:path===""?1:path==="/workouts"?0.9:path==="/workout-programs"?0.95:path==="/exercises"?0.92:path.startsWith("/workouts/")?0.82:0.6}));
   const workoutPages: MetadataRoute.Sitemap = SEO_WORKOUT_TEMPLATES.map(template=>({url:`${siteUrl}/workouts/${template.slug}`,changeFrequency:"monthly",priority:0.8}));
   const programPages: MetadataRoute.Sitemap = PROGRAMS.map(program=>({url:`${siteUrl}/workout-programs/${program.slug}`,changeFrequency:"monthly",priority:0.78}));

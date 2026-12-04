@@ -391,3 +391,17 @@ html[data-theme="light"] .trainer-product .trainer-tabs button.active{color:#a63
  .coach-workspace-content .coach-program-studio .coach-studio-layout.with-library{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:999px){.coach-workspace-nav .coach-nav-heading{display:none}.coach-workspace-content{min-width:0}}
+
+/* Shared Trainer Studio navigation: consistent outlined icons, brand accent only
+   for the selected or hovered destination. Works in both themes and compact mode. */
+.trainer-product .coach-workspace-nav>button>.coach-nav-icon{
+ display:block;width:20px;height:20px;flex:0 0 20px;color:var(--muted);
+ transition:color .15s ease;pointer-events:none
+}
+.trainer-product .coach-workspace-nav>button.active>.coach-nav-icon,
+.trainer-product .coach-workspace-nav>button:hover>.coach-nav-icon,
+.trainer-product .coach-workspace-nav>button:focus-visible>.coach-nav-icon{color:var(--accent,#ff6a00)}
+.trainer-product .coach-workspace-nav>button:focus-visible{outline:2px solid var(--accent,#ff6a00);outline-offset:-2px}
+@media(max-width:999px){
+ .trainer-product .coach-workspace-nav>button>.coach-nav-icon{width:18px;height:18px;flex-basis:18px}
+}

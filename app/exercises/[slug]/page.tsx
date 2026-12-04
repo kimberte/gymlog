@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LEGACY_EXERCISE_SLUGS, getCatalogExercise } from "../../lib/exerciseCatalog";
 import ExercisePickerActions from "../../components/ExercisePickerActions";
+import { programsUsingExercise } from "../../workout-programs/exerciseProgramLinks";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -13,8 +14,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const exercise = getCatalogExercise(slug);
-  if (!exercise) return { title: "Exercise not found | Gym Log" };
-  return { alternates:{canonical:`https://www.gymlogapp.com/exercises/${exercise.slug}`}, title: `${exercise.name}: How to Perform, Muscles Worked & Tips | Gym Log`, description: `Learn how to perform the ${exercise.name}, muscles worked, equipment, common mistakes, tips and alternatives.` };
+  if (!exercise) return { title: "Exercise not found", robots:{index:false,follow:false} };
+  const title=`${exercise.name}: How to Perform, Muscles Worked & Tips`; const description=`Learn how to perform the ${exercise.name}, muscles worked, equipment, common mistakes, tips and alternatives.`; const url=`/exercises/${exercise.slug}`; return {alternates:{canonical:url},title,description,openGraph:{type:"article",url,title:`${title} | Gym Log`,description},twitter:{card:"summary",title:`${title} | Gym Log`,description}};
 }
 
 function youtubeSearchUrl(exerciseName: string, focus: string) {
@@ -25,6 +26,7 @@ export default async function ExerciseDetailPage({ params }: Props) {
   const { slug } = await params;
   const exercise = getCatalogExercise(slug);
   if (!exercise) notFound();
+  const matchingPrograms=programsUsingExercise(exercise.slug).slice(0,6);
   const related = exercise.alternatives.map(slug => getCatalogExercise(slug)).filter(Boolean).slice(0,3);
   const youtubeReferences = [
     { label: "Proper form", query: "proper form" },
@@ -63,6 +65,7 @@ export default async function ExerciseDetailPage({ params }: Props) {
       <ExercisePickerActions name={exercise.name} slug={exercise.slug} />
       <section className="exercise-cta"><div><h2>Want to log it manually?</h2><p>Open a structured workout to log individual sets, reps and weight, or switch to Notes to write freely.</p></div><Link href="/">Open Workout Log →</Link></section>
       <section className="exercise-card-section"><h2>Programming exercises for clients?</h2><p>Use the shared exercise library to prescribe sets, rest, effort and individual targets in the trainer workout builder.</p><Link href="/trainers/workout-builder" className="app-link">Explore the trainer workout builder →</Link></section>
+      {matchingPrograms.length>0&&<section className="exercise-related"><h2>Workout programs featuring {exercise.name}</h2><p>See how this movement fits into a structured training plan.</p><div className="exercise-related-grid">{matchingPrograms.map(p=><Link href={`/workout-programs/${p.slug}`} key={p.slug}><strong>{p.name}</strong><span>{p.days} days/week · {p.level}</span></Link>)}</div><p><Link href="/workout-programs">Browse all free workout programs →</Link></p></section>}
       {related.length ? <section className="exercise-related"><h2>Related exercises</h2><div className="exercise-related-grid">{related.map(x => x ? <Link href={`/exercises/${x.slug}`} key={x.slug}><strong>{x.name}</strong><span>{x.category} · {x.movementPattern}</span></Link> : null)}</div></section> : null}
     </article>
   </main>;

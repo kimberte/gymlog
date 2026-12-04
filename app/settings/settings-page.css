@@ -5,7 +5,14 @@
 .settings-page-nav{position:sticky;top:80px;display:grid;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px}
 .settings-page-nav a{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;padding:12px 9px;border-radius:9px;font-size:13px;font-weight:600}.settings-page-nav a svg{flex:none;color:var(--muted)}
 .settings-page-nav a:is(:hover,[aria-current]){background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.settings-page-nav a[aria-current]{box-shadow:inset 3px 0 var(--accent)}.settings-page-nav a:is(:hover,[aria-current]) svg{color:var(--accent)}
-.settings.settings-page-content{width:100%;max-width:none;min-width:0;box-sizing:border-box;max-height:none;overflow:visible;animation:none;box-shadow:none!important;background:transparent!important;padding:0;display:grid;gap:16px}
+.settings.settings-page-content{position:static;inset:auto;height:auto;min-height:0;overscroll-behavior:auto;width:100%;max-width:none;min-width:0;box-sizing:border-box;max-height:none;overflow:visible;animation:none;box-shadow:none!important;background:transparent!important;padding:0;display:grid;gap:16px}
 .settings-page-section{min-width:0;scroll-margin-top:90px;background:var(--surface);padding:20px;border:1px solid var(--border);border-radius:15px;overflow-wrap:anywhere}
 .settings-page-section h2{font-size:19px;margin:0 0 10px;letter-spacing:-.015em}.settings-page-section input,.settings-page-section select{max-width:100%;box-sizing:border-box}.settings-progress-link{display:inline-block;margin-top:12px}
 @media(max-width:760px){.settings-page-shell{display:flex;flex-direction:column;padding:14px 12px 70px;gap:12px}.settings-page-heading,.settings-page-content{width:100%}.settings-page-nav{position:static;display:flex;overflow:auto;width:100%;box-sizing:border-box}.settings-page-nav a{flex:none;white-space:nowrap}.settings-page-section{padding:15px;scroll-margin-top:78px}.settings-page-heading p{font-size:13px}}
+
+/* The document is the only vertical scrolling surface on the settings route. */
+@media(max-width:760px){
+ .settings-page-shell{box-sizing:border-box;width:100%;min-width:0;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+ .settings.settings-page-content{position:static;inset:auto;height:auto;max-height:none;overflow:visible;overscroll-behavior:auto;border-radius:0;align-self:stretch}
+ .settings-page-nav{max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto}
+}

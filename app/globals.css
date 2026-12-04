@@ -1059,7 +1059,7 @@ button.secondary:disabled {
   }
 
   .editor,
-  .settings {
+  .overlay > .settings {
     width: 100%;
     max-width: none;
     border-radius: 18px 18px 0 0;

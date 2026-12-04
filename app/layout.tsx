@@ -2,6 +2,7 @@ import "./globals.css";
 import "./light-theme.css";
 import "./brand-theme.css";
 import "./hide-community.css";
+import "./marketing-light.css";
 import { Poppins } from "next/font/google";
 import { Suspense } from "react";
 import Script from "next/script";

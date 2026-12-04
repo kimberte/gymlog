@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s | Gym Log",
   },
   description:
-    `Free fitness calendar and workout tracker. Schedule workouts, set weekly training times, get push reminders, move workouts and track progress with ${programCount} free workout programs.`,
+    `Free workout tracker for iPhone, Android, tablet and desktop. Log workouts, plan your training and choose from ${programCount} free workout programs. No app-store download required.`,
   applicationName: "Gym Log",
   keywords: [
     "workout log",
@@ -36,6 +36,8 @@ export const metadata: Metadata = {
     "strength training",
     "fitness journal",
     "PWA workout tracker",
+    "web workout tracker",
+    "workout app for desktop and phone",
     "workout templates",
     "push pull legs workout",
     "5x5 workout",
@@ -54,7 +56,7 @@ export const metadata: Metadata = {
     url: "/",
     siteName: "Gym Log",
     title: "Gym Log – Free Fitness Calendar & Workout Tracker",
-    description: `Schedule workouts, get push reminders, reschedule training and log your progress. Free fitness calendar with ${programCount} free workout programs for strength, muscle building, home training and cardio.`,
+    description: `Log workouts in your browser on phone, tablet or desktop. Free fitness calendar with ${programCount} free workout programs. Add Gym Log to your home screen; no app-store download required.`,
   },
   twitter: {
     card: "summary",

@@ -350,3 +350,44 @@ html[data-theme="light"] .trainer-product .trainer-tabs button.active{color:#a63
   }
   .coach-day-event.assigned, .coach-day-event.done { color: var(--text); }
 }
+
+/* Desktop Trainer Studio: a persistent primary rail, contextual panes and sticky tools.
+   Mobile retains the existing horizontal navigation and normal page flow. */
+.coach-workspace-content{min-width:0}
+.coach-nav-heading{display:none}
+.coach-client-section-tabs button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--text)}
+@media(min-width:1000px){
+ .trainer-product,.trainer-product.coach-programs-active{max-width:1920px;padding-inline:clamp(16px,2vw,32px)}
+ .trainer-product .trainer-hero{margin:14px 0 18px}
+ .trainer-product .trainer-hero h1{font-size:clamp(24px,2.2vw,34px)}
+ .coach-workspace-shell{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:start;gap:20px}
+ .trainer-product .coach-workspace-nav{position:sticky;top:70px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--surface);margin:0;max-height:calc(100dvh - 90px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;z-index:5}
+ .coach-workspace-nav .coach-nav-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 4px 10px;font-weight:600;font-size:13px;white-space:nowrap;color:var(--text)}
+ .trainer-product .coach-workspace-nav .coach-nav-toggle{width:34px;min-height:34px;height:34px;padding:0;flex:none;font-size:18px;border:1px solid var(--border);border-radius:8px}
+ .trainer-product .coach-workspace-nav>button{justify-content:flex-start;text-align:left;padding:10px;gap:10px;min-height:44px;white-space:nowrap;font-size:12px}
+ .coach-nav-icon{flex:0 0 19px;text-align:center;font-size:18px;line-height:1}
+ .coach-nav-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .trainer-product .coach-workspace-nav>button.active{box-shadow:inset 3px 0 var(--accent);color:var(--text);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+ .coach-workspace-nav .coach-unread-badge{margin-left:auto;flex:none}
+ .coach-workspace-shell:has(>.coach-workspace-nav[data-collapsed="true"]){grid-template-columns:64px minmax(0,1fr)}
+ .coach-workspace-nav[data-collapsed="true"] :is(.coach-nav-heading>span,.coach-nav-label){display:none}
+ .trainer-product .coach-workspace-nav[data-collapsed="true"]>button{position:relative;justify-content:center;padding:8px}
+ .coach-workspace-nav[data-collapsed="true"] .coach-unread-badge{position:absolute;top:1px;right:0;min-width:16px;height:16px;font-size:9px}
+ .coach-workspace-nav[data-collapsed="true"] .coach-nav-heading{justify-content:center;padding-inline:0}
+ .trainer-product .coach-workspace-content .trainer-layout{grid-template-columns:minmax(190px,245px) minmax(0,1fr);gap:16px;align-items:start}
+ .coach-workspace-content .trainer-sidebar{position:sticky;top:70px;max-height:calc(100dvh - 90px);overflow-y:auto;min-width:0;padding:14px;box-sizing:border-box}
+ .coach-workspace-content .trainer-main{min-width:0;padding:16px;overflow:visible}
+ .coach-client-sticky{position:sticky;top:70px;z-index:4;background:var(--surface);padding:8px 0 10px;margin-bottom:10px;border-bottom:1px solid var(--border)}
+ .coach-workspace-content .coach-program-studio .coach-builder-tabs{position:sticky;top:70px;z-index:5;background:var(--bg);padding:8px 0}
+ .coach-workspace-content .coach-program-studio .coach-builder-head{min-width:0}
+ .coach-workspace-content .coach-program-studio .coach-builder-meta{grid-template-columns:minmax(0,2fr) minmax(100px,160px) minmax(95px,145px)}
+}
+@media(min-width:1000px) and (max-width:1279px){
+ .coach-workspace-shell:has(>.coach-workspace-nav[data-collapsed="auto"]){grid-template-columns:64px minmax(0,1fr)}
+ .coach-workspace-nav[data-collapsed="auto"] :is(.coach-nav-heading>span,.coach-nav-label){display:none}
+ .trainer-product .coach-workspace-nav[data-collapsed="auto"]>button{position:relative;justify-content:center;padding:8px}
+ .coach-workspace-nav[data-collapsed="auto"] .coach-unread-badge{position:absolute;top:1px;right:0;min-width:16px;height:16px;font-size:9px}
+ .coach-workspace-nav[data-collapsed="auto"] .coach-nav-heading{justify-content:center;padding-inline:0}
+ .coach-workspace-content .coach-program-studio .coach-studio-layout.with-library{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:999px){.coach-workspace-nav .coach-nav-heading{display:none}.coach-workspace-content{min-width:0}}

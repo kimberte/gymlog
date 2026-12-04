@@ -405,3 +405,13 @@ html[data-theme="light"] .trainer-product .trainer-tabs button.active{color:#a63
 @media(max-width:999px){
  .trainer-product .coach-workspace-nav>button>.coach-nav-icon{width:18px;height:18px;flex-basis:18px}
 }
+
+/* Light-mode workspace polish. Preserve the current responsive rails, sticky
+   controls, program builder density, and mobile client layout. */
+html[data-theme="light"] .trainer-product :is(.trainer-overview-card,.trainer-stats>div,.trainer-sidebar,.trainer-main,.coach-calendar-panel,.coach-inbox,.coach-workspace-nav,.trainer-gate){border-color:var(--border);box-shadow:var(--gl-card-shadow,0 8px 26px rgba(38,52,72,.055))}
+html[data-theme="light"] .trainer-product :is(.trainer-eyebrow,.coach-studio-kicker,.trainer-date-chip,.trainer-demo-tag){color:#a84000}
+html[data-theme="light"] .trainer-product :is(.trainer-date-chip,.trainer-demo-tag,.coach-hub-icon){background:#fff0e4;color:#a84000}
+html[data-theme="light"] .trainer-product .trainer-status-chip{color:#17673e;background:#e4f4e9}
+html[data-theme="light"] .trainer-product :is(.coach-workspace-nav>button.active,.coach-client-section-tabs button[aria-pressed="true"],.coach-program-studio .coach-builder-days button.active){background:#fff0e4;color:var(--text)}
+html[data-theme="light"] .trainer-product .coach-workspace-nav>button.active>.coach-nav-icon{color:#b64900}
+html[data-theme="light"] .trainer-product .trainer-action{background:#ff6a00!important;color:#151515!important}

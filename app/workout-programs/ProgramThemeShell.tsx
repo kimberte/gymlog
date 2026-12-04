@@ -48,20 +48,22 @@ export default function ProgramThemeShell({ children }: { children: React.ReactN
       {children}
       <style jsx global>{`
         .programs-page {
-          --program-bg: #f6f7f9;
+          --program-bg: #f8f6f2;
           --program-surface: #ffffff;
-          --program-surface-soft: #eef1f4;
+          --program-surface-soft: #f4f5f7;
           --program-border: rgba(15,23,42,.12);
           --program-border-strong: rgba(15,23,42,.20);
-          --program-text: #111827;
-          --program-muted: #4b5563;
-          --program-subtle: #667085;
-          --program-accent: #ff5722;
+          --program-text: #20242b;
+          --program-muted: #596270;
+          --program-subtle: #596270;
+          --program-accent: #ff6a00;
           min-height: 100vh;
           background: var(--program-bg);
           color: var(--program-text);
           transition: background .2s ease, color .2s ease;
         }
+        .programs-page.programs-page-light .programs-hero { background: radial-gradient(ellipse at 90% 20%,#ffe9d9,transparent 65%); border-radius: 18px; }
+        .programs-page.programs-page-light :is(.programs-kicker,.program-card-track strong,.program-see-all) { color: #a84000 !important; }
         .programs-page.programs-page-dark {
           --program-bg: #0d0f12;
           --program-surface: #15181d;

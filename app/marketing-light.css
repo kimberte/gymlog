@@ -5,3 +5,5 @@ body:has(.consumer-landing),body:has(.pro-landing),body:has(.gl-trainer-landing)
 :is(.consumer-landing,.pro-landing) :is(.consumer-eyebrow,.pro-kicker,.consumer-feature-grid a,.consumer-trial-intro>a,.pro-price-label,.consumer-text-button){color:#a84000}
 .consumer-landing .consumer-bottom,.pro-landing .pro-trial-banner{background:#fff0e4;color:#20242b;border:1px solid #eed3bf}.consumer-landing .consumer-bottom p,.pro-landing .pro-trial-banner p{color:#596270}
 .pro-landing .pro-comparison .pro-check{color:#17673e}
+
+body:has(.blog-shell),body:has(.blog-article-shell){--bg:#fcfaf7;--surface:#fff;--surface-rgb:255,255,255;--text:#20242b;--muted:#596270;--border:#dfe3e8;--accent:#ff6a00;--accent-rgb:255,106,0;background:#fcfaf7;color:#20242b;color-scheme:light}

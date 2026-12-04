@@ -61,7 +61,7 @@ export default function ThemeControl() {
     return () => {
       observer.disconnect();
       setSettingsSlot(null);
-      document.querySelector(".settings-appearance-slot")?.remove();
+      // The settings component owns its appearance slot; do not remove React-managed DOM.
     };
   }, []);
 

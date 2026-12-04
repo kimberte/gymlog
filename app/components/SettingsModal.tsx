@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import AppNavIcon, {type AppNavIconName} from "./AppNavIcon";
 import {localDateKey,validDay,streaksFromDays} from "../lib/personalProgress";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {loadDefaultWorkoutMode,saveDefaultWorkoutMode,type DefaultWorkoutMode} from "../lib/storage";
@@ -28,6 +30,7 @@ function parseDateKey(key: string) {
 
 
 type Props = {
+  pageMode?: boolean;
   workouts: Record<string, any>;
   setWorkouts: (w: Record<string, any>) => void;
   // Called after explicit data changes (import/restore/delete) so parent can back up once
@@ -44,6 +47,7 @@ type Props = {
 };
 
 export default function SettingsModal({
+  pageMode=false,
   workouts,
   setWorkouts,
   onDataSaved,
@@ -487,7 +491,7 @@ async function updatePassword() {
       setConfirming(false);
       setPendingFile(null);
       if (fileRef.current) fileRef.current.value = "";
-      requestClose();
+      if(!pageMode)requestClose();
     } catch {
       toast("Import failed");
       setConfirming(false);
@@ -543,7 +547,7 @@ async function updatePassword() {
       toast("Restored from auto-backup");
       setRestoreBusy(false);
       setShowRestoreConfirm(false);
-      requestClose();
+      if(!pageMode)requestClose();
     } catch {
       toast("Restore failed");
       setRestoreBusy(false);
@@ -681,55 +685,20 @@ async function updatePassword() {
   }, [isPro, proStatus.isPro, proStatus.reason, sessionUserId, trialEndsAt]);
 
   function requestClose() {
+    if(pageMode){onClose();return;}
     if (closing) return;
     setClosing(true);
     window.setTimeout(() => onClose(), 170);
   }
 
+  const settingsSections:readonly (readonly [string,string,AppNavIconName])[]=[["account","Account & profile","clients"],["membership","Subscription","settings"],["workouts","Workout preferences","calendar"],["appearance","Appearance","overview"],["notifications","Notifications & coaching","messages"],["data","Backup & data","library"],["privacy","Privacy & security","help"]];
+  const [activeSection,setActiveSection]=useState("account");
   return (
-    <div className={`overlay ${closing ? "closing" : ""}`}>
-      <div className={`settings settings-scroll ${closing ? "closing" : ""}`}>
-        <button className="close" onClick={requestClose} aria-label="Close settings">
-          ✕
-        </button>
-
-        <h3>Settings</h3>
-
-        <div
-          style={{
-            border: "1px solid rgba(255,255,255,0.12)",
-            borderRadius: 14,
-            padding: 12,
-            background: "linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.06))",
-            margin: "8px 0 14px",
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-            <div style={{ minWidth: 220 }}>
-              <div className="badge">
-                <span aria-hidden>⚡</span>
-                {planUi.badge}
-              </div>
-              <div style={{ marginTop: 8, opacity: 0.85, fontSize: 13, lineHeight: 1.5 }}>{planUi.detail}</div>
-            </div>
-
-            <a href="/subscribe" className="btn btnPrimary">
-              {planUi.cta}
-              <span aria-hidden style={{ opacity: 0.9 }}>
-                →
-              </span>
-            </a>
-          </div>
-
-          {sessionUserId && portalLoginUrl ? (
-            <div style={{ marginTop: 10, fontSize: 13, opacity: 0.9 }}>
-              <a className="app-link" href={portalLoginUrl} target="_blank" rel="noreferrer">
-                Manage subscription / cancel
-              </a>
-            </div>
-          ) : null}
-        </div>
-
+    <div className={pageMode?"settings-page-shell":`overlay ${closing ? "closing" : ""}`}>
+      {pageMode&&<><header className="settings-page-heading"><div><h1>Settings</h1><p>Manage your Gym Log experience.</p></div><Link href="/" className="settings-back">← Back to calendar</Link></header><nav className="settings-page-nav" aria-label="Settings sections">{settingsSections.map(([id,label,icon])=><a key={id} href={"#settings-"+id} aria-current={activeSection===id?"location":undefined} onClick={()=>setActiveSection(id)}><AppNavIcon view={icon}/><span>{label}</span></a>)}</nav></>}
+      <div className={pageMode?"settings settings-page-content":`settings settings-scroll ${closing ? "closing" : ""}`}>
+        {!pageMode&&<><button className="close" onClick={requestClose} aria-label="Close settings">✕</button><h3>Settings</h3></>}
+        <section className="settings-page-section" id={pageMode?"settings-account":undefined} aria-label="Account & profile">{pageMode&&<h2>Account & profile</h2>}
         {/* AUTH SECTION */}
         <div
           style={{
@@ -741,7 +710,7 @@ async function updatePassword() {
           }}
         >
           <div style={{ fontSize: 13, color: "var(--muted)" }}>
-            <strong>Pro access</strong>
+            <strong>Account access</strong>
           </div>
 
           {!supabaseConfigured && (
@@ -1007,7 +976,7 @@ async function updatePassword() {
 
 
 
-        {/* PROGRESS (all-time) */}
+{pageMode?<Link className="app-link settings-progress-link" href="/progress">View My Progress →</Link>:null}{!pageMode&&<>        {/* PROGRESS (all-time) */}
         {(workoutCount > 0 || totalWorkoutDays > 0) && (
           <div
             style={{
@@ -1027,6 +996,43 @@ async function updatePassword() {
           </div>
         )}
 
+</>}</section><section className="settings-page-section" id={pageMode?"settings-membership":undefined} aria-label="Subscription">{pageMode&&<h2>Subscription</h2>}
+        <div
+          style={{
+            border: "1px solid rgba(255,255,255,0.12)",
+            borderRadius: 14,
+            padding: 12,
+            background: "linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.06))",
+            margin: "8px 0 14px",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <div style={{ minWidth: 220 }}>
+              <div className="badge">
+                <span aria-hidden>⚡</span>
+                {planUi.badge}
+              </div>
+              <div style={{ marginTop: 8, opacity: 0.85, fontSize: 13, lineHeight: 1.5 }}>{planUi.detail}</div>
+            </div>
+
+            <a href="/subscribe" className="btn btnPrimary">
+              {planUi.cta}
+              <span aria-hidden style={{ opacity: 0.9 }}>
+                →
+              </span>
+            </a>
+          </div>
+
+          {sessionUserId && portalLoginUrl ? (
+            <div style={{ marginTop: 10, fontSize: 13, opacity: 0.9 }}>
+              <a className="app-link" href={portalLoginUrl} target="_blank" rel="noreferrer">
+                Manage subscription / cancel
+              </a>
+            </div>
+          ) : null}
+        </div>
+
+</section><section className="settings-page-section" id={pageMode?"settings-workouts":undefined} aria-label="Workout preferences">{pageMode&&<h2>Workout preferences</h2>}
         {/* GENERAL (NON-PRO) */}
         <div
           style={{
@@ -1080,7 +1086,17 @@ async function updatePassword() {
 
         <WorkoutScheduleSettings />
         <RestTimerSettings />
-        {sessionUserId&&<SharedLinksManager key={sessionUserId}/> }
+</section><section className="settings-page-section" id={pageMode?"settings-appearance":undefined} aria-label="Appearance">{pageMode&&<h2>Appearance</h2>}
+        <div className="settings-appearance-slot" style={{width:"100%"}} />
+</section><section className="settings-page-section" id={pageMode?"settings-notifications":undefined} aria-label="Notifications & coaching">{pageMode&&<h2>Notifications & coaching</h2>}
+        {sessionUserId&&<CoachingNotificationPreferences key={sessionUserId} role="client"/>}
+        {/* Trainer connections are available even when the consumer Pro subscription is inactive. */}
+        <div style={{ marginTop: 18, padding: 14, border: "1px solid rgba(255,255,255,0.16)", borderRadius: 12 }}>
+          <div style={{ fontWeight: 700, marginBottom: 5 }}>Trainer connections</div>
+          <p style={{ fontSize: 13, opacity: .8, margin: "0 0 10px" }}>Review trainer access requests and manage connected trainers.</p>
+          <a href="/trainers/connections" className="app-link" style={{ display: "inline-block", padding: "9px 12px", borderRadius: 8, background: "#ff6b22", color: "#161616", fontWeight: 700 }}>View trainer requests</a>
+        </div>
+</section><section className="settings-page-section" id={pageMode?"settings-data":undefined} aria-label="Backup & data">{pageMode&&<h2>Backup & data</h2>}
         {/* AUTO BACKUP */}
         <div style={{ marginTop: 14 }}>
           <div
@@ -1296,6 +1312,8 @@ async function updatePassword() {
           </div>
         )}
 
+</section><section className="settings-page-section" id={pageMode?"settings-privacy":undefined} aria-label="Privacy & security">{pageMode&&<h2>Privacy & security</h2>}
+        {sessionUserId&&<SharedLinksManager key={sessionUserId}/> }
         {/* DANGER ZONE */}
         <div style={{ marginTop: 18 }}>
           <div
@@ -1407,14 +1425,6 @@ async function updatePassword() {
           )}
         </div>
 
-        {/* Trainer connections are available even when the consumer Pro subscription is inactive. */}
-        <div style={{ marginTop: 18, padding: 14, border: "1px solid rgba(255,255,255,0.16)", borderRadius: 12 }}>
-          <div style={{ fontWeight: 700, marginBottom: 5 }}>Trainer connections</div>
-          <p style={{ fontSize: 13, opacity: .8, margin: "0 0 10px" }}>Review trainer access requests and manage connected trainers.</p>
-          <a href="/trainers/connections" className="app-link" style={{ display: "inline-block", padding: "9px 12px", borderRadius: 8, background: "#ff6b22", color: "#161616", fontWeight: 700 }}>View trainer requests</a>
-        </div>
-        {sessionUserId&&<CoachingNotificationPreferences key={sessionUserId} role="client"/>}
-        <div className="settings-appearance-slot" style={{width:"100%"}} />
         {/* Footer links + version */}
         <div
           style={{
@@ -1439,6 +1449,7 @@ async function updatePassword() {
 
           <div style={{ width: "100%", fontSize: 12, opacity: 0.7, letterSpacing: 0.2 }}>Version {process.env.NEXT_PUBLIC_APP_VERSION || "2.2"}</div>
         </div>
+</section>
       </div>
     </div>
   );

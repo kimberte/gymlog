@@ -39,7 +39,7 @@ export default function HomePage() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   useEffect(()=>{const open=(event:Event)=>{const d=(event as CustomEvent<{date:string}>).detail?.date;if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d))setSelectedDate(d);};const message=(event:MessageEvent)=>{if(event.data?.type!=="gym-log-open-rest")return;let saved;try{saved=JSON.parse(localStorage.getItem("gym-log-persistent-timer")||"null");}catch{}const date=event.data.date;if(typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date))window.dispatchEvent(new CustomEvent("gymlog-open-rest",{detail:{date,entryId:saved?.restSource?.date===date?saved.restSource.entryId:undefined}}));};window.addEventListener("gymlog-open-rest",open);navigator.serviceWorker?.addEventListener("message",message);return()=>{window.removeEventListener("gymlog-open-rest",open);navigator.serviceWorker?.removeEventListener("message",message);};},[]);
   const [showSettings, setShowSettings] = useState(false);
-  useEffect(()=>{if(new URLSearchParams(window.location.search).get("settings")==="1")setShowSettings(true);},[]);
+  useEffect(()=>{const url=new URL(window.location.href);if(url.searchParams.get("settings")==="1"){url.searchParams.delete("settings");window.location.replace("/settings"+url.search+url.hash);}},[]);
   const [stacked, setStacked] = useState(false);
   const [holdDate, setHoldDate] = useState<string | null>(null);
   const [moveRequest,setMoveRequest]=useState<{dates:string[];entryId?:string}|null>(null);

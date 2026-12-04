@@ -1,0 +1,11 @@
+.settings-page-shell{max-width:1200px;margin:0 auto;padding:20px 24px 70px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start;color:var(--text)}
+.settings-page-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.settings-page-heading h1{margin:0;font-size:clamp(26px,3vw,36px);letter-spacing:-.035em}.settings-page-heading p{margin:5px 0;color:var(--muted)}
+.settings-back{padding:10px 14px;border:1px solid var(--border);border-radius:10px;color:var(--text);text-decoration:none;font-size:13px}
+.settings-page-nav{position:sticky;top:80px;display:grid;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px}
+.settings-page-nav a{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;padding:12px 9px;border-radius:9px;font-size:13px;font-weight:600}.settings-page-nav a svg{flex:none;color:var(--muted)}
+.settings-page-nav a:is(:hover,[aria-current]){background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.settings-page-nav a[aria-current]{box-shadow:inset 3px 0 var(--accent)}.settings-page-nav a:is(:hover,[aria-current]) svg{color:var(--accent)}
+.settings.settings-page-content{width:100%;max-width:none;min-width:0;box-sizing:border-box;max-height:none;overflow:visible;animation:none;box-shadow:none!important;background:transparent!important;padding:0;display:grid;gap:16px}
+.settings-page-section{min-width:0;scroll-margin-top:90px;background:var(--surface);padding:20px;border:1px solid var(--border);border-radius:15px;overflow-wrap:anywhere}
+.settings-page-section h2{font-size:19px;margin:0 0 10px;letter-spacing:-.015em}.settings-page-section input,.settings-page-section select{max-width:100%;box-sizing:border-box}.settings-progress-link{display:inline-block;margin-top:12px}
+@media(max-width:760px){.settings-page-shell{display:flex;flex-direction:column;padding:14px 12px 70px;gap:12px}.settings-page-heading,.settings-page-content{width:100%}.settings-page-nav{position:static;display:flex;overflow:auto;width:100%;box-sizing:border-box}.settings-page-nav a{flex:none;white-space:nowrap}.settings-page-section{padding:15px;scroll-margin-top:78px}.settings-page-heading p{font-size:13px}}

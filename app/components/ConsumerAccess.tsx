@@ -10,7 +10,7 @@ import {HeroPreview,JournalPreview,PhonePreview,ProductIcon} from "./ProductPrev
 
 const count=new Set(PROGRAMS.map(p=>p.slug)).size;
 const OWNER="gym-log-workouts-owner",WORKOUTS="gym-log-workouts";
-const protectedPath=(p:string)=>["/","/welcome","/launcher","/progress","/community","/tools","/testhomepage"].includes(p)||p.startsWith("/progress/")||p.startsWith("/import-template/")||p==="/import-shared-workout";
+const protectedPath=(p:string)=>["/","/settings","/welcome","/launcher","/progress","/community","/tools","/testhomepage"].includes(p)||p.startsWith("/progress/")||p.startsWith("/import-template/")||p==="/import-shared-workout";
 function safeReturn(raw:string|null,fallback="/"){if(!raw||!raw.startsWith("/")||raw.startsWith("//")||raw.includes("\\")||/[\r\n]/.test(raw))return fallback;try{const u=new URL(raw,window.location.origin);return u.origin===window.location.origin?u.pathname+u.search+u.hash:fallback}catch{return fallback}}
 function attachLocalHistory(uid:string){
  // Keep the original storage key for all existing import/editor code. Archive each

@@ -5,6 +5,7 @@ import {deliverWorkoutReminders} from "../../../lib/deliverWorkoutReminders";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=60;
+const shortText=(value:unknown,max:number)=>{const clean=String(value??"").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").replace(/\s+/g," ").trim();const chars=Array.from(clean);return chars.length>max?chars.slice(0,max-1).join("")+"…":clean;};
 const links:Record<string,string>={message_received:"/trainers/messages",connection_requested:"/trainers/connections",connection_approved:"/trainers/live",workout_assigned:"/trainers/client",workout_updated:"/",workout_approved:"/trainers/live",workout_completed:"/trainers/live"};
 export async function POST(request:Request){
  const secret=process.env.COACH_NOTIFICATION_WORKER_SECRET||"",provided=request.headers.get("authorization")||"",expected="Bearer "+secret;
@@ -23,11 +24,23 @@ export async function POST(request:Request){
   if(!claim)continue;
   let state="pending";
   try{
+   let messagePreview:{sender:string;body:string;trainerId:string;clientId:string;senderId:string}|null=null;
    if(row.event_type==="message_received"){
-    const {data:message,error:messageError}=await db.from("coaching_messages").select("trainer_id,client_id,recipient_id,read_at").eq("id",row.id).eq("recipient_id",row.recipient_id).maybeSingle();
+    const {data:message,error:messageError}=await db.from("coaching_messages").select("trainer_id,client_id,sender_id,recipient_id,body,read_at").eq("id",row.id).eq("recipient_id",row.recipient_id).maybeSingle();
     if(messageError)throw messageError;
     let eligible=Boolean(message&&!message.read_at);
-    if(message&&eligible){const {data:connection,error:connectionError}=await db.from("trainer_clients").select("id").eq("trainer_id",message.trainer_id).eq("client_id",message.client_id).eq("status","accepted").limit(1);if(connectionError)throw connectionError;eligible=Boolean(connection?.length);}
+    if(message&&eligible){
+     const {data:connection,error:connectionError}=await db.from("trainer_clients").select("client_display_name").eq("trainer_id",message.trainer_id).eq("client_id",message.client_id).eq("status","accepted").limit(1).maybeSingle();
+     if(connectionError)throw connectionError;
+     const fromTrainer=message.sender_id===message.trainer_id&&message.recipient_id===message.client_id;
+     const fromClient=message.sender_id===message.client_id&&message.recipient_id===message.trainer_id;
+     eligible=Boolean(connection&&(fromTrainer||fromClient));
+     if(connection&&eligible){
+      let sender=fromTrainer?"Your coach":shortText(connection.client_display_name,70)||"Your client";
+      if(fromTrainer){const {data:profile}=await db.from("trainer_profiles").select("display_name").eq("user_id",message.trainer_id).maybeSingle();sender=shortText(profile?.display_name,70)||sender;}
+      messagePreview={sender,body:shortText(message.body,180),trainerId:message.trainer_id,clientId:message.client_id,senderId:message.sender_id};
+     }
+    }
     if(!eligible){await db.from("coaching_delivery_queue").update({push_state:"skipped",push_lease:null}).eq("id",row.id).eq("push_lease",now);skipped++;continue;}
    }
    const {data:prefs,error:prefError}=await db.from("trainer_notification_preferences").select("*").eq("user_id",row.recipient_id).maybeSingle();
@@ -38,8 +51,9 @@ export async function POST(request:Request){
     if(deviceError)throw deviceError;
     if(!devices?.length){state="skipped";skipped++;}
     else{
+     const payload=messagePreview?{title:messagePreview.sender+" · Gym Log",body:prefs?.message_preview_enabled===true&&messagePreview.body?messagePreview.body:"New coaching message. Tap to read.",url:"/trainers/messages#conversation="+messagePreview.trainerId+":"+messagePreview.clientId,tag:"coaching-message-"+messagePreview.senderId+"-"+row.recipient_id}:{title:"Gym Log",body:shortText(row.title,240),url:links[row.event_type]||"/",tag:"coaching-"+row.id};
      const results=await Promise.all(devices.map(async device=>{
-      try{const status=await sendPush(device,{title:"Gym Log",body:row.title,url:links[row.event_type]||"/",tag:"coaching-"+row.id});if(status===404||status===410)await db.from("coaching_push_devices").delete().eq("endpoint",device.endpoint).eq("user_id",row.recipient_id);return status;}catch{return 503;}
+      try{const status=await sendPush(device,payload);if(status===404||status===410)await db.from("coaching_push_devices").delete().eq("endpoint",device.endpoint).eq("user_id",row.recipient_id);return status;}catch{return 503;}
      }));
      if(results.every(s=>s>=200&&s<300)){state="sent";sent++;}
      else if(results.some(s=>s>=200&&s<300)){state="partial";sent++;}

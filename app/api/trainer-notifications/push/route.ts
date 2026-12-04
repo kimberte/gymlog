@@ -25,7 +25,7 @@ export async function POST(request:Request){
  const now=new Date().toISOString(),cutoff=new Date(Date.now()-60000).toISOString();
  const {data:device,error}=await db.from("coaching_push_devices").update({last_test_at:now}).eq("endpoint",endpoint).eq("user_id",user.id).or("last_test_at.is.null,last_test_at.lt."+cutoff).select("endpoint,p256dh,auth").maybeSingle();
  if(error||!device)return Response.json({error:"Enable this device first, or wait a minute between tests."},{status:429});
- try{const status=await sendPush(device,{title:"Gym Log test",body:"Push notifications are connected on this device.",url:"/?settings=1",tag:"gym-log-test"});if(status>=200&&status<300)return Response.json({message:"Test push accepted by your device's push service."});if(status===404||status===410)await db.from("coaching_push_devices").delete().eq("endpoint",endpoint).eq("user_id",user.id);return Response.json({error:"Push service rejected the test ("+status+"). Re-enable this device."},{status:502});}catch{return Response.json({error:"Push delivery failed."},{status:502});}
+ try{const status=await sendPush(device,{title:"Gym Log test",body:"Push notifications are connected on this device.",url:"/settings#settings-notifications",tag:"gym-log-test"});if(status>=200&&status<300)return Response.json({message:"Test push accepted by your device's push service."});if(status===404||status===410)await db.from("coaching_push_devices").delete().eq("endpoint",endpoint).eq("user_id",user.id);return Response.json({error:"Push service rejected the test ("+status+"). Re-enable this device."},{status:502});}catch{return Response.json({error:"Push delivery failed."},{status:502});}
  }
  return Response.json({error:"Unknown action."},{status:400});
 }

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import ProfilePhotoSettings from "./ProfilePhoto";
 import AppNavIcon, {type AppNavIconName} from "./AppNavIcon";
 import {localDateKey,validDay,streaksFromDays} from "../lib/personalProgress";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -726,6 +727,7 @@ async function updatePassword() {
           {sessionEmail ? (
             <div style={{ marginTop: 8, fontSize: 13 }}>
               Signed in as <strong>{sessionEmail}</strong>
+              {sessionUserId&&<ProfilePhotoSettings key={sessionUserId} userId={sessionUserId}/>}
               <button
                 onClick={signOut}
                 style={{

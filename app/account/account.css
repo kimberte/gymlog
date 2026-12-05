@@ -1,0 +1,12 @@
+.gl-account-page{min-height:calc(100dvh - 70px);display:grid;place-items:center;padding:32px 16px;background:var(--bg,#f5f2ed);color:var(--text,#202020)}
+.gl-account-panel{width:min(100%,460px);box-sizing:border-box;background:var(--surface,#fff);border:1px solid var(--border,#e8e0d7);border-radius:22px;padding:clamp(22px,5vw,38px);box-shadow:0 12px 42px #0000000d}
+.gl-account-brand{display:inline-flex;align-items:center;margin-bottom:24px}.gl-account-brand img{object-fit:contain}.gl-account-eyebrow{display:block;color:#cf5a19;font-size:11px;font-weight:700;letter-spacing:.09em}
+.gl-account-panel h1{font-size:clamp(26px,6vw,34px);line-height:1.2;margin:12px 0}.gl-account-panel p{line-height:1.6;font-size:14px;color:var(--muted,#555);margin:0 0 18px}
+.gl-account-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border:1px solid var(--border,#ddd);border-radius:12px;margin:20px 0}
+.gl-account-tabs button{border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:600;min-height:42px;cursor:pointer}.gl-account-tabs button[aria-pressed=true]{background:#cf540e;color:#fff}
+.gl-account-panel form{display:grid;gap:12px}.gl-account-panel label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.gl-account-panel input{box-sizing:border-box;width:100%;padding:13px 12px;border-radius:10px;background:var(--surface,#fff);border:1px solid var(--border,#ddd);font:inherit;color:inherit;min-height:46px}
+.gl-account-primary{background:#c94b07;color:#fff;border:0;border-radius:10px;font:inherit;font-weight:700;min-height:48px;cursor:pointer}.gl-account-primary:disabled{opacity:.6;cursor:not-allowed}
+.gl-account-text{border:0;background:transparent;color:inherit;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:13px;text-align:left;cursor:pointer;padding:8px 0;display:block}
+.gl-account-panel .gl-account-error,.gl-account-panel .gl-account-message{border:1px solid var(--border,#ddd);border-radius:10px;padding:12px;margin:12px 0;color:inherit}.gl-account-panel .gl-account-error{border-color:#d85c45}
+.gl-account-panel small{display:block;color:var(--muted,#555);font-size:12px;line-height:1.5;margin-top:12px}.gl-account-panel a{color:inherit}.gl-account-panel footer{display:flex;flex-wrap:wrap;gap:14px;border-top:1px solid var(--border,#ddd);padding-top:18px;margin-top:24px;font-size:12px;color:var(--muted,#555)}

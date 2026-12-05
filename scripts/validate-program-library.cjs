@@ -44,3 +44,29 @@ assert.ok(PROGRAMS.length>=500);assert.ok(PROGRAMS.every(isSpecificProgram));
 assert.equal(new Set(MASTER_EXERCISES.map(x=>x.id)).size,MASTER_EXERCISES.length);for(const [name,...aliases] of EXERCISE_ALIAS_GROUPS)for(const a of aliases){assert.equal(canonicalExercise(a),name);assert.ok(exerciseMatches(name,a));}assert.ok(LEGACY_EXERCISE_SLUGS.length>=528);assert.ok(LEGACY_EXERCISE_SLUGS.every(s=>getMasterExerciseBySlug(s)?.slug));
 assert.notEqual(canonicalExercise("Seated dumbbell press"),canonicalExercise("Dumbbell shoulder press (standing)"));assert.notEqual(canonicalExercise("Dumbbell shoulder press"),canonicalExercise("Seated dumbbell press"));assert.notEqual(canonicalExercise("Pause bench press"),canonicalExercise("Barbell bench press"));assert.notEqual(canonicalExercise("Machine chest press"),canonicalExercise("Barbell bench press"));assert.equal(canonicalExercise("My custom lift"),"My custom lift");assert.equal(canonicalProgramLine("Trap Bar Deadlift — 3×5 @ RPE 7"),"Deadlift (trap bar) — 3×5 @ RPE 7");assert.equal(canonicalProgramLine("Pull-Up or Pulldown — 3×8"),"Pull-Up or Pulldown — 3×8");assert.equal(defaultTimedTarget("Rowing Machine"),"20 min");
 let reviewLabels=new Set(),reviewSlots=0,sessionTotal=0,slotTotal=0;for(const program of PROGRAMS){for(const w of getProgramWorkouts(program)){sessionTotal++;for(const line of w.exercises){slotTotal++;const name=line.split(/\s+(?:—|–|·|:)\s+/)[0];if(!EXERCISES.includes(name)){reviewLabels.add(name);reviewSlots++;}assert.equal(canonicalProgramLine(line),line,"Canonical line idempotence "+program.slug);}}}console.log("Master registry: "+MASTER_EXERCISES.length+" identities, "+LEGACY_EXERCISE_SLUGS.length+" preserved public URLs, "+sessionTotal+" sessions, "+slotTotal+" slots; "+reviewLabels.size+" unresolved labels ("+reviewSlots+" slots) require contextual review.");
+
+{
+ const {preservePersonalSetResults}=require("../app/lib/personalWorkoutPlan.ts");
+ const draft={name:"Dumbbell Romanian deadlift",targetReps:"10",targetRest:"60 sec",reps:"",weight:"",completed:false};
+ const result={...draft,name:"Dumbbell RDL",reps:"8",weight:"35",unit:"lb",repsEdited:true,weightEdited:true,unitEdited:true,actualRir:"2",completed:true};
+ const skipped={...draft,skipped:true};
+ const changed={...draft,targetReps:"12",targetRest:"90 sec",note:"Use a controlled tempo"};
+ const kept=preservePersonalSetResults([result,skipped],[changed,changed,draft]);
+ assert.equal(kept.discarded,0);
+ assert.deepEqual([kept.rows[0].targetReps,kept.rows[0].targetRest,kept.rows[0].note],["12","90 sec","Use a controlled tempo"]);
+ assert.deepEqual([kept.rows[0].reps,kept.rows[0].weight,kept.rows[0].unit,kept.rows[0].actualRir,kept.rows[0].completed],["8","35","lb","2",true]);
+ assert.ok(kept.rows[0].repsEdited&&kept.rows[0].weightEdited&&kept.rows[0].unitEdited);
+ assert.equal(kept.rows[1].skipped,true);
+ assert.equal(kept.rows[2].reps,"");
+ assert.equal(preservePersonalSetResults([result,skipped],[changed]).discarded,1);
+ const changedMode=preservePersonalSetResults([result],[{...changed,targetReps:"30 sec"}]);
+ assert.equal(changedMode.discarded,1); assert.equal(changedMode.rows[0].reps,"");
+ const changedExercise=preservePersonalSetResults([result],[{...changed,name:"Goblet squat"}]);
+ assert.equal(changedExercise.discarded,1); assert.equal(changedExercise.rows[0].weight,"");
+ const block={id:"G1",type:"superset",restSeconds:60};
+ const roundTwo={...result,block,blockRound:2};
+ const newBlock={...block,id:"G2",restSeconds:90};
+ const group=preservePersonalSetResults([roundTwo],[{...changed,block:newBlock,blockRound:1},{...changed,block:newBlock,blockRound:2}]);
+ assert.equal(group.discarded,0); assert.equal(group.rows[0].completed,false); assert.equal(group.rows[1].completed,true);
+ assert.equal(group.rows[1].block.restSeconds,90);
+}

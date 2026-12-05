@@ -11,7 +11,7 @@ import {useToolTimer} from "./ThemeControl";
 import {defaultSchedule,formatWorkoutTime,reminderOptions,loadWorkoutSchedule} from "../lib/workoutSchedule";
 import DragHandle from "./DragHandle";
 import PersonalExercisePicker from "./PersonalExercisePicker";
-import {canEditPrescription,rowsToPersonalPlan,reusePersonalRows} from "../lib/personalWorkoutPlan";
+import {canEditPrescription,preservePersonalSetResults,rowsToPersonalPlan,reusePersonalRows} from "../lib/personalWorkoutPlan";
 import "../trainers/trainer-dashboard.css";
 import "./WorkoutEditorCompact.css";
 import {prescriptionDraft,actualSetRows,actualLiftText,suggestedActual,defaultActualUnit,validActual,canonicalExercise,blockLabel,readPrescription,writePrescription,validatePrescriptionLines,isTimedTarget,defaultTimedTarget,isTimedCarry,formatDuration,MAX_DURATION_SECONDS} from "../lib/structuredCoaching";
@@ -592,7 +592,7 @@ const activeTotalVolume = useMemo(
     if(coached||active?.completedAt){toast("Reopen the workout before changing its plan.");return;}
     const selected=indices?indices.map(i=>plannedRows[i]).filter(Boolean):plannedRows;
     if(!selected.length){toast("Add exercises first.");return;}
-    if(!selected.every(canEditPrescription)){toast("Logged or edited sets are protected. Add new exercises or sets instead.");return;}
+    if(!indices&&!selected.every(canEditPrescription)){toast("Advanced grouping is available before logging. Edit individual exercises instead.");return;}
     const lines=rowsToPersonalPlan(selected);
     setExerciseMenu(null);setPersonalPlanning({id:activeId,replace:true,value:lines.join("\n"),indices});
   };
@@ -602,14 +602,16 @@ const activeTotalVolume = useMemo(
     if(!validatePrescriptionLines(lines)){toast("Review the exercises, sets and targets before applying.");return;}
     const indices=personalPlanning.indices;
     const chosen=indices?new Set(indices):new Set(plannedRows.map((_,i)=>i));
-    if(plannedRows.some((r,i)=>chosen.has(i)&&!canEditPrescription(r))){toast("Logged results are protected.");return;}
+    const selected=plannedRows.filter((_,i)=>chosen.has(i));
+    if(!indices&&!selected.every(canEditPrescription)){toast("Advanced grouping is available before logging. Edit individual exercises instead.");return;}
     const base=plannedRows.filter((_,i)=>!chosen.has(i));
     const maxBlock=Math.max(0,...base.map(r=>Number(r.block?.id.slice(1))||0));
     const adjusted=lines.map(line=>{const x=readPrescription(line);return x.block&&maxBlock?writePrescription({...x,block:{...x.block,id:"G"+(Number(x.block.id.slice(1))+maxBlock)}}):line;});
-    const replacement=prescriptionDraft(active?.title||"",adjusted).rows;
+    const {rows:replacement,discarded}=preservePersonalSetResults(selected,prescriptionDraft(active?.title||"",adjusted).rows);
     const existingNames=new Set(base.map(r=>canonicalExercise(r.name).toLowerCase()));
     if(replacement.some(r=>existingNames.has(canonicalExercise(r.name).toLowerCase()))){toast("An exercise with this name already exists in the workout. Choose a different exercise.");return;}
     if(base.length+replacement.length>250||new Set([...base,...replacement].map(r=>canonicalExercise(r.name).toLowerCase())).size>60){toast("Maximum 60 exercises and 250 sets.");return;}
+    if(discarded&&!window.confirm(`Apply these changes? This will clear saved results or edits for ${discarded} set${discarded===1?"":"s"} that no longer match the plan.`))return;
     const first=indices?Math.min(...indices):0;
     const next=[...base.slice(0,first),...replacement,...base.slice(first)];
     updateActiveStructured({rows:next,personalPlan:base.length?undefined:adjusted});setPersonalPlanning(null);toast("Workout targets updated.");
@@ -648,8 +650,9 @@ const activeTotalVolume = useMemo(
  };
  const removeExercise=(indices:number[])=>{
     if(active?.completedAt||coached)return;
-    if(indices.some(i=>!canEditPrescription(plannedRows[i]))){toast("Logged or edited sets are protected.");return;}
-    if(!window.confirm("Remove this exercise and its sets?"))return;
+    const logged=indices.filter(i=>!canEditPrescription(plannedRows[i])).length;
+    const message=logged?`Remove this exercise? This will delete saved results or edits for ${logged} set${logged===1?"":"s"} in this workout.`:"Remove this exercise and its sets?";
+    if(!window.confirm(message))return;
     const ids=new Set(indices);updateActiveStructured({rows:plannedRows.filter((_,i)=>!ids.has(i))});setExerciseMenu(null);
   };
   // One ordering model for visible exercise cards and complete training blocks.

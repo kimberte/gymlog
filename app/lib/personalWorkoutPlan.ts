@@ -1,6 +1,30 @@
 import type {StructuredExerciseRow} from "./structuredNotes";
 import {writePrescription,canonicalExercise,isTimedTarget,type PrescribedExercise,type SetTarget} from "./structuredCoaching";
 export const canEditPrescription=(r:StructuredExerciseRow)=>!r.completed&&!r.skipped&&!r.repsEdited&&!r.weightEdited&&!r.unitEdited&&!r.reps&&!r.weight&&!r.actualRpe&&!r.actualRir;
+// A target edit is not a new set. Carry actuals forward only for the same
+// exercise, set position (or group round), and tracking mode.
+export function preservePersonalSetResults(previous:StructuredExerciseRow[], replacement:StructuredExerciseRow[]){
+ const key=(r:StructuredExerciseRow)=>JSON.stringify([canonicalExercise(r.name).trim().toLowerCase(),r.block ? r.blockRound||1 : null]);
+ const available=new Map<string,StructuredExerciseRow[]>();
+ for(const row of previous){
+  const k=key(row), queue=available.get(k)||[];
+  queue.push(row);
+  available.set(k,queue);
+ }
+ let discarded=0;
+ const rows=replacement.map(row=>{
+  const old=available.get(key(row))?.shift();
+  if(!old||canEditPrescription(old))return row;
+  if(isTimedTarget(old.targetReps)!==isTimedTarget(row.targetReps)){
+   discarded++;
+   return row;
+  }
+  const {reps,weight,unit,repsEdited,weightEdited,unitEdited,actualRpe,actualRir,completed,skipped}=old;
+  return {...row,reps,weight,unit,repsEdited,weightEdited,unitEdited,actualRpe,actualRir,completed,skipped};
+ });
+ for(const queue of available.values())discarded+=queue.filter(r=>!canEditPrescription(r)).length;
+ return {rows,discarded};
+}
 const asTarget=(r:StructuredExerciseRow):SetTarget=>({type:r.setType||"normal",reps:r.targetReps||"10",load:r.targetLoad||"",rest:r.targetRest||"",rpe:r.targetRpe,rir:r.targetRir,tempo:r.targetTempo});
 // Preserve grouping, distinct set targets and exercise alternatives from the existing row model.
 export function rowsToPersonalPlan(rows:StructuredExerciseRow[]):string[]{

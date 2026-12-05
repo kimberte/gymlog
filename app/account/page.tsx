@@ -4,7 +4,7 @@ import Link from "next/link";
 import {supabase} from "../lib/supabaseClient";
 import {event,trackConfirmedSignup} from "../lib/gtag";
 import "./account.css";
-const SITE="https://www.gymlogapp.com",CALLBACK=SITE+"/account";
+const SITE="https://www.gymlogapp.com",CALLBACK=SITE+"/account?confirmed=1";
 type Mode="signup"|"signin"|"reset";
 function safeNext(raw:unknown,fallback="/"){
  if(typeof raw!=="string"||!raw.startsWith("/")||raw.startsWith("//")||raw.includes("\\")||/[\r\n\t]/.test(raw))return fallback;
@@ -14,7 +14,7 @@ const audience=(next:string)=>next.startsWith("/trainers/start")||next.startsWit
 export default function AccountPage(){
  const [mode,setMode]=useState<Mode>("signin"),[next,setNext]=useState("/"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[show,setShow]=useState(false),[checking,setChecking]=useState(true),[busy,setBusy]=useState(false),[awaiting,setAwaiting]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [existingSession,setExistingSession]=useState(false);
- const started=useRef(false),working=useRef(false),destination=useRef("/");
+ const started=useRef(false),working=useRef(false),destination=useRef("/"),confirmationReturn=useRef(false);
  function explain(e:unknown){const code=(e as {code?:string})?.code;if(code==="email_not_confirmed"){setAwaiting(true);return "Confirm your email first. You can resend the confirmation below.";}if(code==="invalid_credentials")return "Email or password incorrect. Check your password or use Forgot password.";if(code==="over_email_send_rate_limit"||code==="over_request_rate_limit")return "Too many email requests. Please wait before requesting another email.";return e instanceof Error?e.message:"Unable to access your account. Please try again.";}
  async function enter(confirmed=false,requested=destination.current){
   const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
@@ -37,13 +37,14 @@ export default function AccountPage(){
   const kind=h.get("type")||q.get("type")||document.documentElement.dataset.glAuthReturn||"";
   const failed=q.has("error")||h.has("error")||document.documentElement.dataset.glAuthError==="1";
   const confirmed=q.get("confirmed")==="1"||kind==="signup"||kind==="email"||Boolean(token);
+  confirmationReturn.current=confirmed;
   const run=async()=>{
    try{
     if(failed){setError("This confirmation link may be expired or already used. Sign in with your original password or request a fresh confirmation.");setAwaiting(true);setMode("signin");setExistingSession(Boolean((await supabase.auth.getSession()).data.session));return;}
     if(token){
      // A token-hash link works even when opened in a different browser.
      // Remove it from the address before continuing; never store it or log it.
-     q.delete("token_hash");q.delete("type");window.history.replaceState(null,"","/account"+(q.size?"?"+q.toString():""));
+     q.delete("token_hash");q.delete("type");window.history.replaceState(null,"","/account"+(q.toString()?"?"+q.toString():""));
      const {data,error}=await supabase.auth.verifyOtp({token_hash:token,type:"email"});
      if(error||!data.session){setError("This confirmation link is invalid or already used. Sign in with your original password or request a new confirmation.");setAwaiting(true);setMode("signin");setExistingSession(Boolean((await supabase.auth.getSession()).data.session));return;}
     }
@@ -57,7 +58,7 @@ export default function AccountPage(){
  async function submit(e:FormEvent){e.preventDefault();if(checking||working.current)return;working.current=true;setBusy(true);setError("");setMessage("");
   try{
    const address=email.trim().toLowerCase();
-   if(mode==="reset"){const {error}=await supabase.auth.resetPasswordForEmail(address,{redirectTo:SITE+"/reset"});if(error)throw error;setMessage("If an account exists, check your inbox for a reset link.");return;}
+   if(mode==="reset"){try{sessionStorage.setItem("gym-log-password-reset-next",destination.current)}catch{}const {error}=await supabase.auth.resetPasswordForEmail(address,{redirectTo:SITE+"/reset"});if(error)throw error;setMessage("If an account exists, check your inbox for a reset link.");return;}
    if(mode==="signup"){
     const {data,error}=await supabase.auth.signUp({email:address,password,options:{emailRedirectTo:CALLBACK,data:{onboarding_destination:destination.current,onboarding_role:audience(destination.current)}}});
     if(error)throw error;event("signup_submitted",{method:"email",audience:audience(destination.current)});
@@ -66,7 +67,7 @@ export default function AccountPage(){
    }
    const {data,error}=await supabase.auth.signInWithPassword({email:address,password});
    if(error)throw error;if(!data.session||!data.user?.email_confirmed_at){setAwaiting(true);setError("Please confirm your email before signing in.");return;}
-   event("login",{method:"email"});if(!await enter(false))setError("Could not establish a session. Please try again.");
+   event("login",{method:"email"});if(!await enter(confirmationReturn.current))setError("Could not establish a session. Please try again.");
   }catch(e){setError(explain(e));}finally{working.current=false;setBusy(false);}
  }
  async function resend(){if(checking||working.current||!email.trim()){if(!email.trim())setError("Enter your email address first.");return;}working.current=true;setBusy(true);setError("");setMessage("");try{const {error}=await supabase.auth.resend({type:"signup",email:email.trim().toLowerCase(),options:{emailRedirectTo:CALLBACK}});if(error)throw error;setMessage("If confirmation is still needed, check your inbox and spam folder for a new email.");}catch(e){setError(explain(e));}finally{working.current=false;setBusy(false);}}

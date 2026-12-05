@@ -77,6 +77,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
+        <Script id="auth-return-intent" strategy="beforeInteractive">{`try{var q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));var t=h.get('type')||q.get('type');if(t)document.documentElement.dataset.glAuthReturn=t;if(h.has('error')||q.has('error'))document.documentElement.dataset.glAuthError='1'}catch(e){}`}</Script>
         <Script id="shared-workout-token-init" strategy="beforeInteractive">{`try{if(location.pathname==="/shared/workout"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(location.hash.slice(1))){sessionStorage.setItem("gym-log-shared-view-v1",location.hash.slice(1));history.replaceState(null,"",location.pathname+location.search)}}catch(e){}`}</Script>
         <Script id="theme-init" strategy="beforeInteractive">
           {`try{var t=localStorage.getItem('gym-log-theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}catch(e){document.documentElement.dataset.theme='light'}`}

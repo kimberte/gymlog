@@ -1,9 +1,8 @@
 "use client";
-import {useEffect,useState,useRef,type FormEvent,type ReactNode} from "react";
+import {useEffect,useState,type ReactNode} from "react";
 import {usePathname} from "next/navigation";
 import Link from "next/link";
 import {supabase} from "../lib/supabaseClient";
-import {event,trackConfirmedSignup} from "../lib/gtag";
 import {PROGRAMS} from "../lib/programs";
 import "./consumer-access.css";
 import {HeroPreview,JournalPreview,PhonePreview,ProductIcon} from "./ProductPreview";
@@ -27,10 +26,20 @@ export default function ConsumerAccess({children}:{children:ReactNode}){
  const [session,setSession]=useState<{ready:boolean;id:string|null;confirmedAt?:string|null}>({ready:false,id:null});
  const [storageError,setStorageError]=useState(false);
  const [refreshing,setRefreshing]=useState(false);
- const confirmedReturn=useRef(false);
  useEffect(()=>{
   let alive=true;
-  confirmedReturn.current=new URLSearchParams(window.location.search).get("confirmed")==="1";
+  const q=new URLSearchParams(window.location.search),h=new URLSearchParams(window.location.hash.slice(1));
+  const type=h.get("type")||q.get("type")||document.documentElement.dataset.glAuthReturn||"";
+  const failed=q.has("error")||h.has("error")||document.documentElement.dataset.glAuthError==="1";
+  const rootReturn=window.location.pathname==="/"&&(q.get("confirmed")==="1"||type==="signup"||type==="email"||type==="magiclink"||failed);
+  if(rootReturn){
+   // Supabase falls back to Site URL if a redirect is not allowed. Let the SDK
+   // persist the session before moving the browser to the shared account screen.
+   let target=safeReturn(q.get("returnTo"));
+   if(!q.get("returnTo"))try{target=safeReturn(localStorage.getItem("gym-log-auth-return-to"))}catch{}
+   void supabase.auth.getSession().then(({data,error})=>{if(alive)window.location.replace("/account?confirmed=1&next="+encodeURIComponent(target)+(failed||error||!data.session?"&error=confirmation":""))}).catch(()=>{if(alive)window.location.replace("/account?confirmed=1&error=confirmation&next="+encodeURIComponent(target))});
+   return()=>{alive=false};
+  }
   function apply(user:{id:string;email_confirmed_at?:string|null}|null|undefined){
    if(!alive)return;const id=user?.email_confirmed_at?user.id:null;
    if(id){try{attachLocalHistory(id);setStorageError(false);}catch{setStorageError(true);setSession({ready:true,id:null});return;}}
@@ -41,11 +50,10 @@ export default function ConsumerAccess({children}:{children:ReactNode}){
   return()=>{alive=false;subscription.unsubscribe()};
  },[]);
  useEffect(()=>{
-  if(!session.ready||!session.id)return;
-  // The confirmed registration conversion is distinct from a signup form submission.
-  if(!confirmedReturn.current)return;
-  trackConfirmedSignup({id:session.id,email_confirmed_at:session.confirmedAt},path.startsWith("/trainers")?"trainer":"individual");
- },[session.ready,session.id,session.confirmedAt,path]);
+  if(path!=="/")return;
+  const q=new URLSearchParams(window.location.search),intent=q.get("auth");
+  if(intent==="signin"||intent==="signup"||intent==="reset")window.location.replace("/account?mode="+intent+"&next="+encodeURIComponent(safeReturn(q.get("returnTo"))));
+ },[path]);
  const locked=protectedPath(path);
  if(!locked)return <>{children}</>;
  if(storageError)return <main className="consumer-access-error"><h1>Unable to open your workout history</h1><p>Your browser did not allow us to safely switch local workout data. No workouts were intentionally deleted. Free up storage or allow local storage, then try again.</p><button onClick={()=>window.location.reload()}>Try again</button></main>;
@@ -54,35 +62,19 @@ export default function ConsumerAccess({children}:{children:ReactNode}){
 }
 
 function ConsumerLanding({checking,path,onRefresh}:{checking:boolean;path:string;onRefresh:()=>void}){
- const [mode,setMode]=useState<"signup"|"signin"|"reset">("signup"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[preview,setPreview]=useState<"structured"|"notes">("structured"),[sets,setSets]=useState([false,false,false]),[notes,setNotes]=useState("Bench press — 3 × 8\nLat pulldown — 3 × 10\nFelt strong today.");
- const [returnTo,setReturnTo]=useState(path);
+ const [preview,setPreview]=useState<"structured"|"notes">("structured"),[sets,setSets]=useState([false,false,false]),[notes,setNotes]=useState("Bench press — 3 × 8\\nLat pulldown — 3 × 10\\nFelt strong today.");
  const [demoMinutes,setDemoMinutes]=useState("20"),[demoSeconds,setDemoSeconds]=useState(""),[demoDurationDone,setDemoDurationDone]=useState(false);
- useEffect(()=>{const q=new URLSearchParams(window.location.search),intent=q.get("auth");if(intent==="signin")setMode("signin");const target=safeReturn(q.get("returnTo"),path==="/"?"/":path+window.location.search);setReturnTo(target);if(q.get("confirmed")==="1"){setMode("signin");setMessage("Your confirmation link has been opened. Sign in to continue if needed.");}},[path]);
- function switchMode(next:"signup"|"signin"|"reset"){setMode(next);setMessage("");setError("");setPassword("");}
- async function submit(e:FormEvent){e.preventDefault();if(checking||busy)return;setBusy(true);setError("");setMessage("");const destination=safeReturn(returnTo);
- try{
-  if(mode==="reset"){const {error}=await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(),{redirectTo:window.location.origin+"/reset"});if(error)throw error;setMessage("If an account exists, check your email for a password reset link.");return;}
-  if(mode==="signup"){
-   const {data,error}=await supabase.auth.signUp({email:email.trim().toLowerCase(),password,options:{emailRedirectTo:window.location.origin+"/?confirmed=1&returnTo="+encodeURIComponent(destination)}});if(error)throw error;
-   event("signup_submitted",{method:"email"});
-   if(data.session?.user?.email_confirmed_at){trackConfirmedSignup(data.session.user,"individual");window.location.assign(destination);return;}
-   setPassword("");setMessage("Check your email to confirm your free account, then sign in. You can return to the same program or page.");
-  }else{
-   const {data,error}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password});if(error)throw error;if(!data.user?.email_confirmed_at){setMessage("Please confirm your email before using Gym Log.");return;}event("login",{method:"email"});window.location.assign(destination);
-  }
- }catch(err){setError(err instanceof Error?err.message:"Something went wrong. Please try again.");}finally{setBusy(false);}
+ function focusForm(mode:"signup"|"signin"="signup"){
+  const q=new URLSearchParams(window.location.search),target=safeReturn(q.get("returnTo"),path==="/"?"/":path+window.location.search);
+  window.location.assign("/account?mode="+mode+"&next="+encodeURIComponent(target));
  }
- function focusForm(next:"signup"|"signin"="signup"){switchMode(next);document.getElementById("consumer-account")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"center"});}
  return <main className="consumer-landing">
  <nav className="consumer-nav"><Link href="/" aria-label="Gym Log home"><img src="/gym-log-mark.svg" alt="Gym Log" width="92" height="38"/></Link><div><Link href="/workout-programs">Programs</Link><Link href="/trainers">For trainers</Link><Link href="/subscribe">Pro</Link><button onClick={()=>focusForm("signin")}>Sign in</button></div></nav>
  <section className="consumer-hero"><div className="consumer-hero-copy"><div className="consumer-eyebrow">YOUR FREE WORKOUT APP · NO APP STORE NEEDED</div><h1>Your training.<br/>Your calendar.<br/><span>Your progress.</span></h1><p>Choose from {count} free workout programs or build your own. Plan your training, log sets at the gym and track your progress on your phone, tablet or computer. No app-store download required.</p><div className="consumer-proof"><span>✓ iPhone, Android, tablet &amp; desktop</span><span>✓ Free workout scheduling &amp; reminders</span><span>✓ Unlimited logging &amp; progress charts</span><span>✓ {count} free workout programs</span></div><div className="consumer-hero-actions"><button className="consumer-primary consumer-hero-cta" onClick={()=>focusForm()}>Create free account →</button><a href="#fitness-calendar" className="consumer-outline-link">See how it works ↓</a></div><small>No payment required. Free logging stays free.</small><div style={{marginTop:12}}><Link href="/install" className="consumer-outline-link">Add Gym Log to your home screen →</Link></div></div><HeroPreview/>
- <section id="consumer-account" className="consumer-account" aria-label="Create account or sign in"><div className="consumer-eyebrow">START TRAINING</div><h2>{mode==="signup"?"Create your free account":mode==="signin"?"Welcome back":"Reset your password"}</h2><p>{mode==="signup"?"Unlimited workout logging. Try Pro for 7 days, then keep using Free.":mode==="signin"?"Sign in to open your workout log.":"Enter your email to receive a reset link."}</p>
- <div className="consumer-auth-tabs"><button type="button" aria-pressed={mode==="signup"} onClick={()=>switchMode("signup")}>Register</button><button type="button" aria-pressed={mode==="signin"} onClick={()=>switchMode("signin")}>Sign in</button></div>
- <form onSubmit={submit}><label>Email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>{mode!=="reset"&&<label>Password<input required type="password" autoComplete={mode==="signup"?"new-password":"current-password"} minLength={mode==="signup"?8:6} value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==="signup"?"At least 8 characters":"Your password"}/></label>}
- <button className="consumer-primary" disabled={checking||busy}>{checking?"Checking session…":busy?"Please wait…":mode==="signup"?"Create my free account":mode==="signin"?"Sign in":"Send reset link"}</button></form>
- {error&&<p role="alert" className="consumer-error">{error}</p>}{message&&<p role="status" className="consumer-message">{message}</p>}
+ <section id="consumer-account" className="consumer-account" aria-label="Create account or sign in"><div className="consumer-eyebrow">START TRAINING</div><h2>One account. All of Gym Log.</h2><p>Create a free account to track your workouts, connect with a coach or set up a trainer profile. Already registered? Use the same login.</p>
+ <div className="consumer-auth-tabs"><button type="button" onClick={()=>focusForm("signup")}>Register</button><button type="button" onClick={()=>focusForm("signin")}>Sign in</button></div>
+ <button className="consumer-primary" onClick={()=>focusForm("signup")}>Create my free account →</button>
  {checking&&<button className="consumer-text-button" onClick={onRefresh}>Refresh session</button>}
- {mode==="signin"&&<button className="consumer-text-button" onClick={()=>switchMode("reset")}>Forgot password?</button>}{mode==="reset"&&<button className="consumer-text-button" onClick={()=>switchMode("signin")}>Back to sign in</button>}
  <small>Already have workouts saved on this device? They remain on this device. Register or sign in to continue.</small><small>By registering, you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</small>
  </section><div className="consumer-trial-intro"><div className="consumer-eyebrow">7 DAYS OF PRO INCLUDED</div><h2>Start free. Discover more.</h2><p>Explore the Pro tools with your new account. No card needed to start the trial. When it ends, keep logging and tracking progress for free.</p><div className="consumer-trial-perks">{[["cloud","Protect your workout history"],["camera","Keep a private fitness journal"],["chart","Track your progress for free"]].map(([icon,label],i)=><div key={label}><span className="pp-icon"><ProductIcon kind={i===0?"cloud":i===1?"camera":"chart"}/></span><strong>{label}</strong></div>)}</div><Link href="/subscribe">Explore all Pro benefits →</Link></div></section>
  <section className="consumer-section" id="any-device"><div className="consumer-section-heading"><div className="consumer-eyebrow">ONE WEB APP. MORE FREEDOM.</div><h2>Train anywhere. On any device.</h2><p>Gym Log is a responsive web app, not a desktop-only website. Access the same core workout tools in your browser, without an app-store download.</p></div><div className="consumer-feature-grid"><article><span className="consumer-eyebrow">IPHONE &amp; ANDROID</span><h2>Built for the gym.</h2><p>Log sets, use rest timers, mark workouts complete and review your coach's training on your phone. Add Gym Log to your home screen for quick access.</p><Link href="/install">Set up your phone →</Link></article><article><span className="consumer-eyebrow">PC, MAC &amp; TABLET</span><h2>Room to plan.</h2><p>Build routines, browse the program library and use the full calendar on a larger screen. No separate desktop app needed.</p></article><article><span className="consumer-eyebrow">YOUR ACCOUNT</span><h2>One login.</h2><p>Use the same account on supported devices. Coaching and messages are account-based. Free personal workout history is stored on the device; Pro includes cloud backup and restore for moving it between devices.</p><Link href="/subscribe">Explore cloud backup →</Link></article></div><p className="consumer-mockup-label">Internet access and a supported browser are required for online features. Home-screen installation and notifications depend on your device.</p></section>

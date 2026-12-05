@@ -95,14 +95,63 @@ export default function HomePage() {
   const didLoadRef = useRef(false);
   const handledAuthReturnRef = useRef(false);
 
-  useEffect(() => { if (typeof window === "undefined") return; try { const url = new URL(window.location.href); const hasSpecialFlow = Boolean(url.searchParams.get("auth") || url.searchParams.get("confirmed") || url.searchParams.get("imported") || url.searchParams.get("template") || url.searchParams.get("start") || url.searchParams.get("reset") || url.searchParams.get("workoutDate") || url.hash.includes("access_token=")); const seenDate = localStorage.getItem(WELCOME_SEEN_DATE_KEY); const today = localDateKey(); if (seenDate !== today && !hasSpecialFlow) { window.location.replace("/welcome"); } } catch {} }, []);
+  useEffect(() => { if (typeof window === "undefined") return; try { const url = new URL(window.location.href); const hasSpecialFlow = Boolean(url.searchParams.get("auth") || url.searchParams.get("confirmed") || url.searchParams.get("imported") || url.searchParams.get("template") || url.searchParams.get("start") || url.searchParams.get("reset") || url.searchParams.get("code") || url.searchParams.get("type") || url.searchParams.get("workoutDate") || url.hash.includes("access_token=")); const seenDate = localStorage.getItem(WELCOME_SEEN_DATE_KEY); const today = localDateKey(); if (seenDate !== today && !hasSpecialFlow) { window.location.replace("/welcome"); } } catch {} }, []);
   useEffect(() => { let initialWorkouts = loadWorkouts(); setWeekStart(loadWeekStart()); if (typeof window !== "undefined") { try { const url = new URL(window.location.href); const authIntent = url.searchParams.get("auth"); const returnTo = url.searchParams.get("returnTo"); if (authIntent === "signup" || authIntent === "signin") { setShowSettings(true); localStorage.setItem("gym-log-auth-intent", authIntent); if (returnTo) localStorage.setItem("gym-log-auth-return-to", returnTo); } const reminderDate=url.searchParams.get("workoutDate");if(reminderDate&&/^\d{4}-\d{2}-\d{2}$/.test(reminderDate)){setSelectedDate(reminderDate);url.searchParams.delete("workoutDate");window.history.replaceState({},"",url.pathname+(url.searchParams.toString()?"?"+url.searchParams.toString():""));} const importedFlag = url.searchParams.get("imported") === "1"; const importSlug = String(url.searchParams.get("template") || "").trim(); const importStartDate = String(url.searchParams.get("start") || "").trim(); const pendingImportRaw = localStorage.getItem("gym-log-template-import-pending"); let pendingSlug = "", pendingStartDate = ""; if (pendingImportRaw) { try { const pending = JSON.parse(pendingImportRaw); pendingSlug = String(pending?.slug || "").trim(); pendingStartDate = String(pending?.startDate || "").trim(); } catch {} } const slug = importSlug || pendingSlug, startDate = importStartDate || pendingStartDate; if (slug && startDate) { localStorage.removeItem("gym-log-template-import-pending"); window.location.replace(`/import-template/${encodeURIComponent(slug)}?start=${encodeURIComponent(startDate)}`); } if (importedFlag) showToast("Template imported"); if (importedFlag || importSlug || importStartDate) { url.searchParams.delete("imported"); url.searchParams.delete("template"); url.searchParams.delete("start"); window.history.replaceState({}, "", `${url.pathname}${url.searchParams.toString() ? `?${url.searchParams.toString()}` : ""}`); } } catch {} } setWorkouts(initialWorkouts); didLoadRef.current = true; }, []);
   useEffect(() => { if (didLoadRef.current) saveWorkouts(workouts); }, [workouts]);
   useWorkoutReminderSync(workouts,sessionUserId,didLoadRef);
   useEffect(() => { if (didLoadRef.current) saveWeekStart(weekStart); }, [weekStart]);
   function showToast(msg: string) { setToast(msg); window.setTimeout(() => setToast(null), 1400); }
-  useEffect(() => { if (handledAuthReturnRef.current || typeof window === "undefined") return; handledAuthReturnRef.current = true; const url = new URL(window.location.href), hash = url.hash || "", hashParams = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash), type = url.searchParams.get("type") || hashParams.get("type") || "", hasAccessToken = hash.includes("access_token=") || Boolean(hashParams.get("access_token")), resetSuccess = url.searchParams.get("reset") === "success", confirmed = url.searchParams.get("confirmed") === "1"; if (resetSuccess) { showToast("Password updated successfully"); url.searchParams.delete("reset"); window.history.replaceState({}, "", `${url.pathname}${url.searchParams.toString() ? `?${url.searchParams.toString()}` : ""}`); return; } if (confirmed || hasAccessToken || type === "signup" || type === "magiclink") { showToast("Account confirmed. Welcome!"); let returnTo = url.searchParams.get("returnTo") || ""; try { returnTo = returnTo || localStorage.getItem("gym-log-auth-return-to") || ""; localStorage.removeItem("gym-log-auth-return-to"); localStorage.removeItem("gym-log-auth-intent"); } catch {} if (returnTo && returnTo.startsWith("/")&&!returnTo.startsWith("//")&&!returnTo.includes("\\")) window.location.replace(returnTo); else window.history.replaceState({}, "", "/"); } }, []);
-  useEffect(() => { let unsub: any = null; async function init() { const { data } = await supabase.auth.getSession(); setIsSignedIn(Boolean(data.session?.user)); setSessionUserId(data.session?.user?.id ?? null); if (data.session?.user?.id) { try { await ensureTrialStarted(data.session.user.id); setProStatus(await getProStatus(data.session.user.id)); } catch { setProStatus({ isPro: false, reason: "free" }); } } else setProStatus({ isPro: false, reason: "signed_out" }); unsub = supabase.auth.onAuthStateChange(async (_event, session) => { setIsSignedIn(Boolean(session?.user)); const uid = session?.user?.id ?? null; setSessionUserId(uid); if (uid) { try { await ensureTrialStarted(uid); setProStatus(await getProStatus(uid)); } catch { setProStatus({ isPro: false, reason: "free" }); } } else setProStatus({ isPro: false, reason: "signed_out" }); }); } init(); return () => { try { unsub?.data?.subscription?.unsubscribe?.(); } catch {} }; }, []);
+  useEffect(() => {
+    if (handledAuthReturnRef.current || typeof window === "undefined") return;
+    handledAuthReturnRef.current = true;
+    const url = new URL(window.location.href);
+    const params = new URLSearchParams(url.hash.slice(1));
+    const type = url.searchParams.get("type") || params.get("type") || "";
+    const resetSuccess = url.searchParams.get("reset") === "success";
+    const confirmation = url.searchParams.get("confirmed") === "1" || params.has("access_token") || type === "signup" || type === "magiclink";
+    if (!resetSuccess && !confirmation) return;
+    void (async () => {
+      const { data, error } = await supabase.auth.getSession();
+      if (error || !data.session?.user?.email_confirmed_at) {
+        showToast("Please sign in to continue.");
+        return;
+      }
+      // The SDK must finish persisting the session before any navigation or URL cleanup.
+      showToast(resetSuccess ? "Password updated successfully" : "Account confirmed. Welcome!");
+      let returnTo = url.searchParams.get("returnTo") || "";
+      try {
+        returnTo = returnTo || localStorage.getItem("gym-log-auth-return-to") || "";
+        localStorage.removeItem("gym-log-auth-return-to");
+        localStorage.removeItem("gym-log-auth-intent");
+        localStorage.setItem(WELCOME_SEEN_DATE_KEY, localDateKey());
+      } catch {}
+      url.searchParams.delete("reset"); url.searchParams.delete("confirmed"); url.searchParams.delete("returnTo"); url.searchParams.delete("type"); url.searchParams.delete("code");
+      window.history.replaceState({}, "", url.pathname + url.search);
+      if (returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") && !returnTo.includes("\\") && !/[\r\n]/.test(returnTo)) {
+        const target = new URL(returnTo, window.location.origin);
+        if (target.origin === window.location.origin && target.pathname + target.search + target.hash !== url.pathname + url.search) window.location.replace(target.pathname + target.search + target.hash);
+      }
+    })().catch(() => showToast("Unable to finish sign-in. Please try again."));
+  }, []);
+  useEffect(() => {
+    let alive = true, revision = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function apply(session: Awaited<ReturnType<typeof supabase.auth.getSession>>["data"]["session"]) {
+      if (!alive) return;
+      const uid = session?.user?.id ?? null, current = ++revision;
+      setIsSignedIn(Boolean(uid)); setSessionUserId(uid);
+      if (timer !== undefined) clearTimeout(timer);
+      if (!uid) { setProStatus({ isPro: false, reason: "signed_out" }); return; }
+      // Never await Supabase requests inside its auth-state callback.
+      timer = setTimeout(() => { void (async () => {
+        try { await ensureTrialStarted(uid); const status = await getProStatus(uid); if (alive && current === revision) setProStatus(status); }
+        catch { if (alive && current === revision) setProStatus({ isPro: false, reason: "free" }); }
+      })(); }, 0);
+    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => apply(session));
+    void supabase.auth.getSession().then(({ data }) => { if (revision === 0) apply(data.session); }).catch(() => { if (revision === 0) apply(null); });
+    return () => { alive = false; if (timer !== undefined) clearTimeout(timer); subscription.unsubscribe(); };
+  }, []);
   async function requestBackup(nextWorkouts: Record<string, any>) { if (!isSignedIn || !proStatus.isPro || !didLoadRef.current || backupBusyRef.current) return; try { const hash = JSON.stringify(nextWorkouts ?? {}); if (hash === lastBackupHashRef.current) return; backupBusyRef.current = true; const updatedAt = await upsertBackup(nextWorkouts); lastBackupHashRef.current = hash; setLastBackupAt(updatedAt); } catch {} finally { backupBusyRef.current = false; } }
   async function onShareCalendar() { if (selectedDate) { showToast("Close the editor to share"); return; } if (showSettings) { showToast("Close settings to share"); return; } const node = calendarCaptureRef.current; if (!node) { showToast("Nothing to share"); return; } try { showToast("Preparing image…"); const now = new Date(); await shareNodeAsPng({ node, filename: `gym-log-calendar-${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}.png`, title: "Gym Log" }); } catch { showToast("Share failed"); } }
 

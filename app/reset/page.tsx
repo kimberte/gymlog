@@ -1,31 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
-
-function getResetContext() {
-  if (typeof window === "undefined") {
-    return {
-      isRecoveryLink: false,
-      isSignupLink: false,
-      hasAccessToken: false,
-    };
-  }
-
-  const url = new URL(window.location.href);
-  const hash = url.hash || "";
-  const hashParams = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
-  const queryType = url.searchParams.get("type");
-  const hashType = hashParams.get("type");
-  const type = queryType || hashType || "";
-  const hasAccessToken = hash.includes("access_token=") || Boolean(hashParams.get("access_token"));
-
-  return {
-    isRecoveryLink: type === "recovery",
-    isSignupLink: type === "signup" || type === "magiclink",
-    hasAccessToken,
-  };
-}
 
 export default function ResetPasswordPage() {
   const [ready, setReady] = useState(false);
@@ -35,56 +11,47 @@ export default function ResetPasswordPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [status, setStatus] = useState<"checking" | "ready" | "invalid">("checking");
 
-  const context = useMemo(() => getResetContext(), []);
-
+  const recoveryUid = useRef<string|null>(null);
+  const started = useRef(false);
   useEffect(() => {
-    let alive = true;
-
-    if (context.isSignupLink && context.hasAccessToken) {
-      window.location.replace("/?confirmed=1");
-      return;
-    }
-
-    if (!context.isRecoveryLink) {
-      setStatus("invalid");
-      setReady(false);
-      setMsg("This password reset link is invalid or has expired. Please request a new one.");
-      return;
-    }
-
-    const sub = supabase.auth.onAuthStateChange((event, session) => {
-      if (!alive) return;
-      if (event === "PASSWORD_RECOVERY" || session?.user) {
-        setReady(true);
-        setStatus("ready");
-        setMsg(null);
-      }
-    });
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!alive) return;
-      if (data.session?.user) {
-        setReady(true);
-        setStatus("ready");
-        setMsg(null);
-      } else {
-        setReady(false);
-        setStatus("invalid");
-        setMsg("This password reset link is invalid or has expired. Please request a new one.");
-      }
-    });
-
-    return () => {
-      alive = false;
-      try {
-        sub.data.subscription.unsubscribe();
-      } catch {}
-    };
-  }, [context.hasAccessToken, context.isRecoveryLink, context.isSignupLink]);
+    if(started.current)return;started.current=true;
+    const invalid=()=>{setStatus("invalid");setReady(false);setMsg("This password reset link is invalid or has expired. Please request a new one.");};
+    const q=new URLSearchParams(window.location.search),h=new URLSearchParams(window.location.hash.slice(1));
+    const kind=h.get("type")||q.get("type")||document.documentElement.dataset.glAuthReturn||"";
+    const token=h.get("token_hash")||q.get("token_hash");
+    const hadTokens=(h.has("access_token")&&h.has("refresh_token"))||document.documentElement.dataset.glAuthHadTokens==="1";
+    const failed=q.has("error")||h.has("error")||document.documentElement.dataset.glAuthError==="1";
+    void(async()=>{
+      try{
+        if(failed)return invalid();
+        if(kind==="signup"||kind==="email"||kind==="magiclink"){
+          const {data,error}=await supabase.auth.getSession();
+          if(!error&&data.session?.user)window.location.replace("/account?confirmed=1");
+          else invalid();return;
+        }
+        if(kind!=="recovery")return invalid();
+        if(token){
+          window.history.replaceState(null,"","/reset");
+          const {data,error}=await supabase.auth.verifyOtp({token_hash:token,type:"recovery"});
+          if(error||!data.session)return invalid();
+        }else{
+          // An existing ordinary session is not evidence of a valid recovery link.
+          if(!hadTokens)return invalid();
+          const {error}=await supabase.auth.initialize();
+          if(error)return invalid();
+        }
+        const {data:session,error:se}=await supabase.auth.getSession();
+        const {data:{user},error}=await supabase.auth.getUser();
+        if(se||error||!session.session||!user||session.session.user.id!==user.id)return invalid();
+        recoveryUid.current=user.id;setReady(true);setStatus("ready");setMsg(null);
+      }catch{return invalid();}
+    })();
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
+    if(!ready||!recoveryUid.current||busy)return;
 
     if (pw1.length < 8) {
       setMsg("Password must be at least 8 characters.");
@@ -97,13 +64,15 @@ export default function ResetPasswordPage() {
 
     setBusy(true);
     try {
+      const {data:{user},error:authError}=await supabase.auth.getUser();
+      if(authError||user?.id!==recoveryUid.current)throw Error("Your recovery session changed. Request another reset email.");
       const { error } = await supabase.auth.updateUser({ password: pw1 });
       if (error) throw error;
 
-      setMsg("Password updated. Redirecting to homepage…");
-      window.setTimeout(() => {
-        window.location.href = "/?reset=success";
-      }, 700);
+      setMsg("Password updated. Signing you in…");
+      let next="/";try{const saved=sessionStorage.getItem("gym-log-password-reset-next");sessionStorage.removeItem("gym-log-password-reset-next");if(saved&&saved.startsWith("/")&&!saved.startsWith("//")&&!saved.includes("\\")&&new URL(saved,window.location.origin).origin===window.location.origin&& !saved.startsWith("/reset")&&!saved.startsWith("/account"))next=saved;}catch{}
+      const {data}=await supabase.auth.getSession();
+      window.location.replace(data.session?next:"/account?mode=signin&next="+encodeURIComponent(next));
     } catch (e: any) {
       setMsg(e?.message || "Failed to update password.");
     } finally {
@@ -142,7 +111,7 @@ export default function ResetPasswordPage() {
         {status === "invalid" && (
           <div style={{ opacity: 0.9, display: "grid", gap: 12 }}>
             <div>{msg}</div>
-            <div style={{ opacity: 0.75 }}>Go back home and request a new reset email from Settings.</div>
+            <div style={{ opacity: 0.75 }}><a href="/account?mode=reset">Request a new password reset email →</a></div>
           </div>
         )}
 

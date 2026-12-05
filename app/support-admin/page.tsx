@@ -12,7 +12,8 @@ export default function SupportAdmin(){
  async function api(path=endpoint,init:RequestInit={}){
   const {data}=await supabase.auth.getSession();
   if(!data.session?.access_token)throw Error("Sign in first.");
-  return fetch(path,{...init,cache:"no-store",headers:{...init.headers,Authorization:"Bearer "+data.session.access_token}});
+  const headers=new Headers(init.headers);headers.set("Authorization","Bearer "+data.session.access_token);
+  return fetch(path,{...init,cache:"no-store",headers});
  }
  useEffect(()=>{
   active.current=true;

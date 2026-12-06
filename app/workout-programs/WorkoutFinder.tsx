@@ -3,11 +3,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ProgramMetadata } from "./programMetadata";
 
-const GOALS = [["muscle", "Build muscle"], ["strength", "Get stronger"], ["fat-loss", "Lose fat"], ["fitness", "Improve fitness"], ["conditioning", "Strength + conditioning"], ["powerlifting", "Powerlifting"]] as const;
+const GOALS = [["muscle", "Build muscle"], ["strength", "Get stronger"], ["fat-loss", "Lose fat"], ["fitness", "Improve fitness"], ["conditioning", "Strength + conditioning"], ["powerlifting", "Powerlifting"], ["pilates", "Pilates"], ["yoga", "Yoga"]] as const;
 const LEVELS = [["beginner", "Complete beginner"], ["intermediate", "Intermediate"], ["advanced", "Advanced"]] as const;
 const DAYS = [2, 3, 4, 5, 6] as const;
-const EQUIPMENT = [["gym", "Full gym"], ["home", "Home gym"], ["dumbbells", "Dumbbells"], ["machines", "Machines"], ["bodyweight", "Bodyweight"]] as const;
-const STYLES = [["full-body", "Full body"], ["upper-lower", "Upper / lower"], ["ppl", "Push / pull / legs"], ["powerlifting", "Powerlifting"], ["bodybuilding", "Bodybuilding"]] as const;
+const EQUIPMENT = [["gym", "Full gym"], ["home", "Home gym"], ["dumbbells", "Dumbbells"], ["machines", "Machines"], ["bodyweight", "Bodyweight"], ["reformer", "Reformer studio"]] as const;
+const STYLES = [["full-body", "Full body"], ["upper-lower", "Upper / lower"], ["ppl", "Push / pull / legs"], ["powerlifting", "Powerlifting"], ["bodybuilding", "Bodybuilding"], ["pilates", "Pilates"], ["yoga", "Yoga"]] as const;
 type Goal = typeof GOALS[number][0];
 
 const equipmentReasons: Record<string, string> = {
@@ -16,6 +16,7 @@ const equipmentReasons: Record<string, string> = {
   gym: "your full gym setup",
   home: "your home gym setup",
   machines: "your machine setup",
+  reformer: "your supervised reformer setup",
 };
 
 function scoreProgram(p: ProgramMetadata, goal: Goal, level: string, days: number, equipment: string, style: string) {
@@ -24,7 +25,7 @@ function scoreProgram(p: ProgramMetadata, goal: Goal, level: string, days: numbe
   if (!equipment) score += 6;
   else if (p.equipmentTags.includes(equipment)) { score += 16; reasons.push(equipmentReasons[equipment]); }
   else if (equipment === "home" && p.equipmentTags.includes("dumbbells")) score += 5;
-  if (p.goalTags.includes(goal)) { score += 30; reasons.push(({muscle: "your muscle-building goal", strength: "your strength goal", "fat-loss": "your fat-loss goal", powerlifting: "your powerlifting goal", conditioning: "your strength and conditioning goal", fitness: "your fitness goal"})[goal]); }
+  if (p.goalTags.includes(goal)) { score += 30; reasons.push(({muscle: "your muscle-building goal", strength: "your strength goal", "fat-loss": "your fat-loss goal", powerlifting: "your powerlifting goal", conditioning: "your strength and conditioning goal", fitness: "your fitness goal", pilates: "your Pilates goal", yoga: "your yoga goal"})[goal]); }
   if (!level) score += p.level === "All Levels" ? 8 : 4;
   else if (p.levelTag === level) { score += 20; reasons.push(`your ${p.level.toLowerCase()} experience level`); }
   else if (p.level === "All Levels") score += 12;
@@ -35,7 +36,7 @@ function scoreProgram(p: ProgramMetadata, goal: Goal, level: string, days: numbe
 
 export default function WorkoutFinder({ programs }: { programs: ProgramMetadata[] }) {
   const [goal, setGoal] = useState<Goal>("muscle"); const [level, setLevel] = useState(""); const [days, setDays] = useState(3); const [equipment, setEquipment] = useState(""); const [style, setStyle] = useState(""); const [submitted, setSubmitted] = useState(false);
-  const recommendations = useMemo(() => programs.map(program => ({ program, ...scoreProgram(program, goal, level, days, equipment, style) })).sort((a,b) => b.score - a.score || a.program.name.localeCompare(b.program.name)).slice(0, 6), [programs, goal, level, days, equipment, style]);
+  const recommendations = useMemo(() => programs.filter(p => (!["pilates","yoga"].includes(goal) || p.goalTags.includes(goal)) && (!p.equipmentTags.includes("reformer") || equipment === "reformer") && (equipment !== "reformer" || p.equipmentTags.includes("reformer"))).map(program => ({ program, ...scoreProgram(program, goal, level, days, equipment, style) })).sort((a,b) => b.score - a.score || a.program.name.localeCompare(b.program.name)).slice(0, 6), [programs, goal, level, days, equipment, style]);
   function showResults() { setSubmitted(true); window.setTimeout(() => document.getElementById("finder-results")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }
   return <div className="finder-wrap">
     <div className="finder-card">

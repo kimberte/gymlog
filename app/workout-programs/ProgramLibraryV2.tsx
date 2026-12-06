@@ -5,13 +5,15 @@ import type { Program } from "../lib/programs";
 import WorkoutFinder from "./WorkoutFinder";
 import { getProgramMetadata } from "./programMetadata";
 
-const QUICK_SEARCHES = ["strength", "muscle building", "beginner", "powerlifting", "dumbbell", "home"];
+const QUICK_SEARCHES = ["strength", "muscle building", "beginner", "powerlifting", "dumbbell", "home", "Pilates", "yoga"];
 
 type BrowseSection = { title: string; subtitle: string; tone: string; test: (p: Program) => boolean };
 const BROWSE_SECTIONS: BrowseSection[] = [
   { title: "Featured programs", subtitle: "Starting points across the library", tone: "popular", test: () => true },
   { title: "Build muscle", subtitle: "Hypertrophy-focused programs", tone: "muscle", test: p => /muscle|hypertrophy|bodybuilding/i.test(`${p.goal} ${p.category}`) },
   { title: "Get stronger", subtitle: "Strength, powerlifting and powerbuilding", tone: "strength", test: p => /strength|powerlifting|powerbuilding/i.test(`${p.goal} ${p.category}`) },
+  { title: "Pilates", subtitle: "Mat, wall and supervised reformer programs", tone: "home", test: p => p.category === "Pilates" || p.category === "Yoga & Pilates" },
+  { title: "Yoga", subtitle: "Flows, flexibility, chair and restorative practice", tone: "beginner", test: p => p.category === "Yoga" || p.category === "Yoga & Pilates" },
   { title: "Beginner friendly", subtitle: "Simple programs to build your base", tone: "beginner", test: p => p.level === "Beginner" || p.category === "Beginners" },
   { title: "3 days per week", subtitle: "A great balance of training and recovery", tone: "three", test: p => p.days === 3 },
   { title: "Home & minimal equipment", subtitle: "Train with less equipment", tone: "home", test: p => /home|dumbbell|bodyweight|minimal/i.test(p.equipment) || /home|bodyweight|minimal/i.test(p.category) },

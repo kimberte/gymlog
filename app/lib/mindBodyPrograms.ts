@@ -474,7 +474,7 @@ const moves:Record<string,Movement>={
     "Use stable wall, elbows comfortable."
   ],
   "tap": [
-    "Pilates toe taps",
+    "Dead Bug Heel Tap",
     2,
     "8-12",
     25,
@@ -2130,14 +2130,13 @@ const definitions:Definition[]=[
         "ex": [
           "pelvis",
           "tap",
-          "wh",
-          "dead",
+          "circle",
           "bridge",
           "fig"
         ]
       }
     ],
-    "tip": "For the wall heel slide, use a sturdy wall; alternatively slide the heel on the mat. Sit on a cushion if needed."
+    "tip": "Keep the head supported and use a comfortable range; sit on a cushion if needed. Avoid forcing spinal flexion."
   },
   {
     "slug": "gym-log-pilates-hip-core-flow",

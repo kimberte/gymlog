@@ -862,6 +862,214 @@ const moves:Record<string,Movement>={
     1,
     "5-7 min",
     0
+  ],
+  "cm": [
+    "Chair yoga seated mountain",
+    1,
+    "60-90 sec",
+    10
+  ],
+  "ccat": [
+    "Chair yoga seated cat-cow",
+    1,
+    "8-10",
+    15
+  ],
+  "chinge": [
+    "Chair yoga seated forward hinge",
+    2,
+    "6-10",
+    20
+  ],
+  "cfig": [
+    "Chair yoga seated figure four",
+    2,
+    "30-45 sec",
+    15,
+    "One set per side; do not press on the knee."
+  ],
+  "cside": [
+    "Chair yoga seated side stretch",
+    2,
+    "20-35 sec",
+    15,
+    "One set per side."
+  ],
+  "cext": [
+    "Chair yoga seated leg extension",
+    2,
+    "8-12",
+    20,
+    "Alternate sides; count total repetitions."
+  ],
+  "cheel": [
+    "Chair yoga seated heel raise",
+    2,
+    "10-15",
+    20
+  ],
+  "ctoe": [
+    "Chair yoga seated ankle dorsiflexion",
+    2,
+    "10-15",
+    20
+  ],
+  "creach": [
+    "Chair yoga seated arm reach",
+    2,
+    "8-12",
+    20,
+    "Alternate arms; count total repetitions."
+  ],
+  "cbal": [
+    "Chair yoga supported standing balance",
+    2,
+    "15-25 sec",
+    25,
+    "One set per side; retain hand support."
+  ],
+  "pknee": [
+    "Standing Pilates supported knee lift",
+    2,
+    "8-12",
+    25,
+    "Alternate legs; count total repetitions."
+  ],
+  "pshift": [
+    "Standing Pilates heel-to-toe weight shift",
+    2,
+    "8-12",
+    20
+  ],
+  "psweep": [
+    "Standing Pilates supported arm sweep",
+    2,
+    "8-12",
+    20
+  ],
+  "phinge": [
+    "Standing Pilates hip hinge",
+    2,
+    "8-12",
+    25
+  ],
+  "srest": [
+    "Supported side lying rest",
+    1,
+    "3-5 min",
+    0
+  ],
+  "recline": [
+    "Supported reclining breathing",
+    1,
+    "2-4 min",
+    15
+  ],
+  "rock": [
+    "Yoga supported kneeling hip rock",
+    2,
+    "6-10",
+    20
+  ],
+  "opener": [
+    "Yoga supported standing chest opener",
+    2,
+    "8-12",
+    20
+  ],
+  "asweep": [
+    "Yoga supine arm sweep",
+    2,
+    "6-10",
+    20
+  ],
+  "rrest": [
+    "Yoga reclined supported rest",
+    1,
+    "3-5 min",
+    0
+  ],
+  "lrot": [
+    "Yoga supported low lunge rotation",
+    2,
+    "20-35 sec",
+    20,
+    "One set per side; use block and knee padding."
+  ],
+  "wsreach": [
+    "Yoga seated wide leg side reach",
+    2,
+    "20-35 sec",
+    20,
+    "One set per side."
+  ],
+  "pslide": [
+    "Pilates seated heel slide",
+    2,
+    "8-12",
+    25,
+    "Alternate legs; count total repetitions."
+  ],
+  "shortbreath": [
+    "Pilates lateral breathing",
+    1,
+    "45-60 sec",
+    10
+  ],
+  "shortrest": [
+    "Supported savasana",
+    1,
+    "1-2 min",
+    0
+  ],
+  "shortmed": [
+    "Seated meditation",
+    1,
+    "1-2 min",
+    0
+  ],
+  "shortchild": [
+    "Child's pose",
+    1,
+    "20-35 sec",
+    10
+  ],
+  "shortchair": [
+    "Chair pose",
+    1,
+    "15-25 sec",
+    20
+  ],
+  "longfish": [
+    "Supported fish pose",
+    1,
+    "3-5 min",
+    15
+  ],
+  "longbound": [
+    "Supported bound angle pose",
+    1,
+    "4-6 min",
+    15
+  ],
+  "longtwist": [
+    "Supported reclining twist",
+    2,
+    "2-3 min",
+    20,
+    "One set per side; support knees and keep sensation mild."
+  ],
+  "longchild": [
+    "Supported child's pose",
+    1,
+    "3-5 min",
+    15
+  ],
+  "longwall": [
+    "Legs up the wall",
+    1,
+    "4-6 min",
+    15
   ]
 };
 const definitions:Definition[]=[
@@ -4023,6 +4231,1085 @@ const definitions:Definition[]=[
       }
     ],
     "tip": "Start at easy ranges and allow time for transitions. Do not rush or force flexibility first thing in the morning."
+  },
+  {
+    "slug": "gym-log-pilates-standing-foundations",
+    "name": "Standing Pilates Foundations",
+    "category": "Pilates",
+    "level": "Beginner",
+    "goal": "Supported upright trunk and hip coordination without floor work",
+    "equipment": "Stable chair or wall",
+    "sessions": [
+      {
+        "focus": "Alignment and foot control",
+        "ex": [
+          "mount",
+          "pshift",
+          "psweep",
+          "pknee",
+          "phinge"
+        ]
+      },
+      {
+        "focus": "Standing hip control",
+        "ex": [
+          "mount",
+          "wl",
+          "we",
+          "pknee",
+          "pshift",
+          "standside"
+        ]
+      },
+      {
+        "focus": "Integrated standing practice",
+        "ex": [
+          "psweep",
+          "phinge",
+          "cbal",
+          "wp",
+          "opener"
+        ]
+      }
+    ],
+    "tip": "Use a sturdy chair braced against a wall or a fixed wall. Retain hand support and avoid forcing range."
+  },
+  {
+    "slug": "gym-log-pilates-standing-balance",
+    "name": "Standing Pilates Balance and Leg Control",
+    "category": "Pilates",
+    "level": "Beginner",
+    "goal": "Supported weight shifts, hip endurance and single-leg control",
+    "equipment": "Stable chair or wall",
+    "sessions": [
+      {
+        "focus": "Weight transfer",
+        "ex": [
+          "mount",
+          "pshift",
+          "pknee",
+          "cbal",
+          "wl"
+        ]
+      },
+      {
+        "focus": "Posterior control",
+        "ex": [
+          "phinge",
+          "we",
+          "pknee",
+          "ws",
+          "pshift"
+        ]
+      },
+      {
+        "focus": "Standing balance integration",
+        "ex": [
+          "mount",
+          "cbal",
+          "wl",
+          "phinge",
+          "standside"
+        ]
+      }
+    ],
+    "tip": "Keep hand support throughout balance work; lower the foot before losing control."
+  },
+  {
+    "slug": "gym-log-pilates-chair-supported",
+    "name": "Chair-Supported Pilates for Beginners",
+    "category": "Pilates",
+    "level": "Beginner",
+    "goal": "Accessible seated and supported standing coordination",
+    "equipment": "Stable nonrolling chair and wall",
+    "sessions": [
+      {
+        "focus": "Seated coordination",
+        "ex": [
+          "cm",
+          "creach",
+          "cext",
+          "cheel",
+          "ctoe",
+          "cside"
+        ]
+      },
+      {
+        "focus": "Supported standing",
+        "ex": [
+          "mount",
+          "pshift",
+          "pknee",
+          "phinge",
+          "cbal",
+          "psweep"
+        ]
+      },
+      {
+        "focus": "Seated trunk and mobility",
+        "ex": [
+          "cm",
+          "ccat",
+          "chinge",
+          "ytwist",
+          "cfig",
+          "cside"
+        ]
+      }
+    ],
+    "tip": "Use a sturdy nonrolling chair on a level surface, braced against a wall for standing work. Remain seated if standing is uncomfortable."
+  },
+  {
+    "slug": "gym-log-pilates-short-daily-mat",
+    "name": "Short Daily Mat Pilates Practice",
+    "category": "Pilates",
+    "level": "Beginner",
+    "goal": "Brief rotating mat sessions for building a regular movement habit",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Core mini session",
+        "ex": [
+          "shortbreath",
+          "pelvis",
+          "tap",
+          "bridge",
+          "shortchild"
+        ]
+      },
+      {
+        "focus": "Hip mini session",
+        "ex": [
+          "shortbreath",
+          "clam",
+          "lift",
+          "fig"
+        ]
+      },
+      {
+        "focus": "Back mini session",
+        "ex": [
+          "cat",
+          "reach",
+          "swan",
+          "spine",
+          "shortchild"
+        ]
+      },
+      {
+        "focus": "Coordination mini session",
+        "ex": [
+          "shortbreath",
+          "sknee",
+          "pslide",
+          "rollback",
+          "bend"
+        ]
+      }
+    ],
+    "tip": "Four short weekly practices, not seven compulsory workouts. Rest on other days and stop before fatigue compromises technique."
+  },
+  {
+    "slug": "gym-log-pilates-gentle-core-no-crunch",
+    "name": "Gentle Pilates Core Without Crunches",
+    "category": "Pilates",
+    "level": "Beginner",
+    "goal": "Trunk coordination using supported neutral-spine exercises",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Supine control",
+        "ex": [
+          "breath",
+          "pelvis",
+          "tap",
+          "bridge",
+          "dead"
+        ]
+      },
+      {
+        "focus": "Tabletop control",
+        "ex": [
+          "cat",
+          "reach",
+          "bird",
+          "clam",
+          "child"
+        ]
+      },
+      {
+        "focus": "Integrated support",
+        "ex": [
+          "breath",
+          "circle",
+          "march",
+          "lift",
+          "fig"
+        ]
+      }
+    ],
+    "tip": "Keep the head down and use small limb ranges. This is general fitness, not a treatment or a guarantee of suitability for spinal conditions."
+  },
+  {
+    "slug": "gym-log-pilates-lunchtime-express",
+    "name": "Lunchtime Pilates Express",
+    "category": "Pilates",
+    "level": "Intermediate",
+    "goal": "Compact mat sessions with focused trunk and hip endurance",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Core express",
+        "ex": [
+          "shortbreath",
+          "hundred",
+          "single",
+          "tap",
+          "spine"
+        ]
+      },
+      {
+        "focus": "Hip express",
+        "ex": [
+          "cat",
+          "bridge",
+          "kick",
+          "inner",
+          "fig"
+        ]
+      },
+      {
+        "focus": "Back and side express",
+        "ex": [
+          "cat",
+          "swimming",
+          "side",
+          "saw",
+          "shortchild"
+        ]
+      }
+    ],
+    "tip": "Move deliberately rather than rushing; shorten the session by dropping a set if necessary."
+  },
+  {
+    "slug": "gym-log-yoga-chair-foundations",
+    "name": "Beginner Chair Yoga Foundations",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Seated breathing and gentle full-body mobility",
+    "equipment": "Stable nonrolling chair",
+    "sessions": [
+      {
+        "focus": "Seated alignment",
+        "ex": [
+          "cm",
+          "shoulder",
+          "ccat",
+          "creach",
+          "cside",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Hips and legs",
+        "ex": [
+          "cm",
+          "cheel",
+          "ctoe",
+          "cext",
+          "cfig",
+          "chinge"
+        ]
+      },
+      {
+        "focus": "Gentle full body",
+        "ex": [
+          "cm",
+          "ccat",
+          "ytwist",
+          "creach",
+          "cside",
+          "shortmed"
+        ]
+      }
+    ],
+    "tip": "All movements can be performed seated. Use a sturdy nonrolling chair with feet supported; avoid pulling on the chair."
+  },
+  {
+    "slug": "gym-log-yoga-chair-upper-body",
+    "name": "Chair Yoga Upper Body and Shoulders",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Seated shoulder, chest and upper-back movement",
+    "equipment": "Stable nonrolling chair",
+    "sessions": [
+      {
+        "focus": "Shoulder mobility",
+        "ex": [
+          "cm",
+          "shoulder",
+          "creach",
+          "opener",
+          "cside",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Upper-back rotation",
+        "ex": [
+          "cm",
+          "ccat",
+          "ytwist",
+          "creach",
+          "cside",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Integrated upper body",
+        "ex": [
+          "cm",
+          "opener",
+          "shoulder",
+          "ccat",
+          "chinge",
+          "shortmed"
+        ]
+      }
+    ],
+    "tip": "Perform the chest opener seated. Keep movements comfortable and avoid lifting arms beyond an easy range."
+  },
+  {
+    "slug": "gym-log-yoga-chair-hips-legs",
+    "name": "Chair Yoga Hips and Legs",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Seated lower-body mobility and ankle coordination",
+    "equipment": "Stable nonrolling chair",
+    "sessions": [
+      {
+        "focus": "Ankles and knees",
+        "ex": [
+          "cm",
+          "cheel",
+          "ctoe",
+          "ankle",
+          "cext",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Hip mobility",
+        "ex": [
+          "cm",
+          "cfig",
+          "chinge",
+          "cext",
+          "cside",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Lower body coordination",
+        "ex": [
+          "cm",
+          "ankle",
+          "cheel",
+          "ctoe",
+          "chinge",
+          "cfig"
+        ]
+      }
+    ],
+    "tip": "Use stable foot support; skip the cross-legged position if it creates knee or hip discomfort."
+  },
+  {
+    "slug": "gym-log-yoga-chair-supported-balance",
+    "name": "Chair Yoga Supported Balance",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Gentle standing weight shifts with chair support",
+    "equipment": "Stable chair braced against wall",
+    "sessions": [
+      {
+        "focus": "Balance basics",
+        "ex": [
+          "cm",
+          "mount",
+          "pshift",
+          "cbal",
+          "cheel",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Supported legs",
+        "ex": [
+          "mount",
+          "pknee",
+          "phinge",
+          "cbal",
+          "cext",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Standing and seated",
+        "ex": [
+          "mount",
+          "wl",
+          "we",
+          "cbal",
+          "ccat",
+          "shortmed"
+        ]
+      }
+    ],
+    "tip": "Keep a hand on stable support during all standing movements. Remain seated if balance is uncertain; do not practice unsupported."
+  },
+  {
+    "slug": "gym-log-yoga-short-morning-mobility",
+    "name": "Short Morning Yoga Mobility",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Brief morning movement with comfortable transitions",
+    "equipment": "Mat; optional blocks and wall",
+    "sessions": [
+      {
+        "focus": "Morning spine",
+        "ex": [
+          "mount",
+          "shoulder",
+          "cat",
+          "bend",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Morning hips",
+        "ex": [
+          "mount",
+          "lunge",
+          "split",
+          "fig",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Morning standing",
+        "ex": [
+          "mount",
+          "shortchair",
+          "w2",
+          "standside",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Morning reset",
+        "ex": [
+          "cat",
+          "knee",
+          "twist",
+          "shortchild",
+          "shortrest"
+        ]
+      }
+    ],
+    "tip": "Four short weekly practices; begin gently and never force flexibility immediately after waking."
+  },
+  {
+    "slug": "gym-log-yoga-short-bedtime",
+    "name": "Short Bedtime Yoga",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Quiet low-effort mobility and relaxation before bed",
+    "equipment": "Mat and cushions",
+    "sessions": [
+      {
+        "focus": "Evening hips",
+        "ex": [
+          "recline",
+          "fig",
+          "rtwist",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Evening back",
+        "ex": [
+          "cat",
+          "bend",
+          "schild",
+          "srest"
+        ]
+      },
+      {
+        "focus": "Evening grounding",
+        "ex": [
+          "recline",
+          "sbound",
+          "knee",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Quiet reset",
+        "ex": [
+          "recline",
+          "asweep",
+          "rtwist",
+          "srest"
+        ]
+      }
+    ],
+    "tip": "Keep the practice quiet and low-effort. Breathe naturally and use side-lying rest if preferred."
+  },
+  {
+    "slug": "gym-log-yoga-short-lunch-break",
+    "name": "Lunchtime Yoga Mobility Break",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Short seated and standing movement breaks",
+    "equipment": "Stable chair, wall and optional blocks",
+    "sessions": [
+      {
+        "focus": "Desk break",
+        "ex": [
+          "cm",
+          "shoulder",
+          "cside",
+          "ytwist",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Standing break",
+        "ex": [
+          "mount",
+          "opener",
+          "standside",
+          "sfold",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Leg break",
+        "ex": [
+          "mount",
+          "calfstretch",
+          "cext",
+          "cfig",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Full body break",
+        "ex": [
+          "cm",
+          "ccat",
+          "creach",
+          "chinge",
+          "shortmed"
+        ]
+      }
+    ],
+    "tip": "Do not force stretches in work clothes; use stable supports and return slowly to upright."
+  },
+  {
+    "slug": "gym-log-yoga-restorative-full-body",
+    "name": "Full Body Restorative Yoga",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Supported stillness and relaxation with longer comfortable holds",
+    "equipment": "Mat, bolster, cushions and wall",
+    "sessions": [
+      {
+        "focus": "Supported front body",
+        "ex": [
+          "recline",
+          "longfish",
+          "longbound",
+          "longrest"
+        ]
+      },
+      {
+        "focus": "Supported back body",
+        "ex": [
+          "longchild",
+          "longtwist",
+          "longwall",
+          "longrest"
+        ]
+      },
+      {
+        "focus": "Quiet recovery",
+        "ex": [
+          "srest",
+          "rrest",
+          "longbound",
+          "longrest"
+        ]
+      }
+    ],
+    "tip": "Use enough props that muscles can relax. Shorten any hold that causes discomfort, tingling or numbness; do not chase stretch intensity."
+  },
+  {
+    "slug": "gym-log-yoga-restorative-hips",
+    "name": "Restorative Yoga Hip and Pelvic Relaxation",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Supported hip positions and gentle resting transitions",
+    "equipment": "Mat, cushions, bolster and stable chair",
+    "sessions": [
+      {
+        "focus": "Supported hips",
+        "ex": [
+          "recline",
+          "longbound",
+          "rrest",
+          "srest"
+        ]
+      },
+      {
+        "focus": "Gentle rotation",
+        "ex": [
+          "recline",
+          "longtwist",
+          "butter",
+          "longrest"
+        ]
+      },
+      {
+        "focus": "Quiet hip rest",
+        "ex": [
+          "recline",
+          "yinfig",
+          "sbound",
+          "rrest"
+        ]
+      }
+    ],
+    "tip": "Keep hips and knees fully supported; this is general relaxation rather than pelvic-floor treatment."
+  },
+  {
+    "slug": "gym-log-yoga-restorative-wrist-free",
+    "name": "Wrist-Friendly Restorative Yoga",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Supported floor relaxation without hand-weight-bearing poses",
+    "equipment": "Mat, cushions, bolster and wall",
+    "sessions": [
+      {
+        "focus": "Reclined rest",
+        "ex": [
+          "recline",
+          "longfish",
+          "longbound",
+          "longrest"
+        ]
+      },
+      {
+        "focus": "Side and back rest",
+        "ex": [
+          "srest",
+          "longtwist",
+          "rrest",
+          "longrest"
+        ]
+      },
+      {
+        "focus": "Quiet legs",
+        "ex": [
+          "recline",
+          "longwall",
+          "yinham",
+          "srest"
+        ]
+      }
+    ],
+    "tip": "No hand-supported plank or downward dog is required. Adjust supports so wrists and shoulders remain comfortable."
+  },
+  {
+    "slug": "gym-log-yoga-yin-shoulders",
+    "name": "Supported Yin Yoga for Chest and Upper Back",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Mild longer holds for the chest and upper back",
+    "equipment": "Mat, bolster and cushions",
+    "sessions": [
+      {
+        "focus": "Chest and sides",
+        "ex": [
+          "med",
+          "longfish",
+          "bend",
+          "longtwist",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Upper back",
+        "ex": [
+          "recline",
+          "yinchild",
+          "wsreach",
+          "fish",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Supported stillness",
+        "ex": [
+          "asweep",
+          "longfish",
+          "longtwist",
+          "srest"
+        ]
+      }
+    ],
+    "tip": "Stay well below maximal range and support the head and arms. Leave poses slowly and stop for tingling or joint pain."
+  },
+  {
+    "slug": "gym-log-yoga-yin-lower-body",
+    "name": "Supported Yin Yoga Lower Body",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Mild sustained hip, hamstring and inner-thigh holds",
+    "equipment": "Mat, blocks, strap and cushions",
+    "sessions": [
+      {
+        "focus": "Posterior mobility",
+        "ex": [
+          "med",
+          "yinham",
+          "yinfold",
+          "wide",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Hip mobility",
+        "ex": [
+          "butter",
+          "dragon",
+          "yinfig",
+          "rtwist",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Quiet lower body",
+        "ex": [
+          "recline",
+          "longbound",
+          "yinham",
+          "wide",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Keep stretch sensation mild; bend the knees or shorten the holds rather than forcing range."
+  },
+  {
+    "slug": "gym-log-yoga-flexibility-hips-spine",
+    "name": "Yoga Flexibility for Hips and Spine",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Gradual hip mobility and comfortable upper-trunk movement",
+    "equipment": "Mat, blocks and cushions",
+    "sessions": [
+      {
+        "focus": "Hip movement",
+        "ex": [
+          "cat",
+          "rock",
+          "lunge",
+          "split",
+          "fig",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Rotation",
+        "ex": [
+          "cat",
+          "lrot",
+          "thread",
+          "ytwist",
+          "twist",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Integrated mobility",
+        "ex": [
+          "rock",
+          "bound",
+          "wsreach",
+          "bend",
+          "knee",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Use padded knees and blocks. Rotate gently from the chest without forcing the lower back."
+  },
+  {
+    "slug": "gym-log-yoga-standing-flexibility",
+    "name": "Standing Yoga Flexibility and Mobility",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Upright stretching without floor transitions",
+    "equipment": "Stable chair, wall and yoga blocks",
+    "sessions": [
+      {
+        "focus": "Standing sides",
+        "ex": [
+          "mount",
+          "standside",
+          "tri",
+          "angle",
+          "sfold",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Leg mobility",
+        "ex": [
+          "mount",
+          "calfstretch",
+          "bentcalf",
+          "quadstretch",
+          "pyramid",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Supported mobility",
+        "ex": [
+          "mount",
+          "opener",
+          "ysquat",
+          "w2",
+          "phinge",
+          "shortmed"
+        ]
+      }
+    ],
+    "tip": "Use blocks, a chair or wall for support. For meditation, sit on the chair; no floor work is necessary."
+  },
+  {
+    "slug": "gym-log-yoga-gentle-hatha-short",
+    "name": "Gentle Hatha Yoga Express",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Compact steady-pose sessions for a regular practice",
+    "equipment": "Mat; optional blocks and wall",
+    "sessions": [
+      {
+        "focus": "Standing essentials",
+        "ex": [
+          "mount",
+          "shortchair",
+          "w1",
+          "tree",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Grounded essentials",
+        "ex": [
+          "cat",
+          "lunge",
+          "cobra",
+          "bound",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Mixed essentials",
+        "ex": [
+          "mount",
+          "w2",
+          "tri",
+          "fig",
+          "shortrest"
+        ]
+      }
+    ],
+    "tip": "Hold poses comfortably and rest between them; treat the practice as low intensity."
+  },
+  {
+    "slug": "gym-log-yoga-vinyasa-express",
+    "name": "Vinyasa Yoga Express",
+    "category": "Yoga",
+    "level": "Intermediate",
+    "goal": "Short flowing sessions with controlled transitions",
+    "equipment": "Mat; optional blocks and wall",
+    "sessions": [
+      {
+        "focus": "Sun flow",
+        "ex": [
+          "mount",
+          "sunA",
+          "high",
+          "w2",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Balance flow",
+        "ex": [
+          "mount",
+          "sunB",
+          "tree",
+          "w3",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Grounded flow",
+        "ex": [
+          "cat",
+          "sunA",
+          "lowplank",
+          "dog",
+          "shortrest"
+        ]
+      }
+    ],
+    "tip": "Use slow step-back transitions and knees down for low plank. Pause whenever breath or alignment becomes strained."
+  },
+  {
+    "slug": "gym-log-yoga-gentle-return-to-practice",
+    "name": "Gentle Yoga Return to Practice",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Rebuild regular low-effort movement after a break",
+    "equipment": "Mat, wall and cushions",
+    "sessions": [
+      {
+        "focus": "Floor foundations",
+        "ex": [
+          "recline",
+          "cat",
+          "rock",
+          "knee",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Standing foundations",
+        "ex": [
+          "mount",
+          "shortchair",
+          "w2",
+          "tree",
+          "shortrest"
+        ]
+      },
+      {
+        "focus": "Gentle integration",
+        "ex": [
+          "cat",
+          "lunge",
+          "bound",
+          "twist",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "For otherwise healthy people returning after a routine break; not a rehabilitation plan. Use easy ranges, short holds and ample rest."
+  },
+  {
+    "slug": "gym-log-yoga-pilates-chair-hybrid",
+    "name": "Chair Yoga and Standing Pilates Hybrid",
+    "category": "Yoga & Pilates",
+    "level": "Beginner",
+    "goal": "Seated mobility paired with supported standing coordination",
+    "equipment": "Stable nonrolling chair and wall",
+    "sessions": [
+      {
+        "focus": "Seated preparation",
+        "ex": [
+          "cm",
+          "ccat",
+          "creach",
+          "cext",
+          "cside",
+          "shortmed"
+        ]
+      },
+      {
+        "focus": "Standing Pilates",
+        "ex": [
+          "mount",
+          "pshift",
+          "pknee",
+          "phinge",
+          "cbal",
+          "psweep"
+        ]
+      },
+      {
+        "focus": "Mixed supported practice",
+        "ex": [
+          "cm",
+          "cheel",
+          "ctoe",
+          "wl",
+          "we",
+          "ytwist",
+          "shortmed"
+        ]
+      }
+    ],
+    "tip": "Retain stable hand support while standing and use seated alternatives if balance is uncertain."
+  },
+  {
+    "slug": "gym-log-yoga-pilates-evening-hybrid",
+    "name": "Evening Yoga and Pilates Recovery",
+    "category": "Yoga & Pilates",
+    "level": "Beginner",
+    "goal": "Gentle mat coordination followed by supported relaxation",
+    "equipment": "Mat, cushions and bolster",
+    "sessions": [
+      {
+        "focus": "Gentle trunk and release",
+        "ex": [
+          "breath",
+          "pelvis",
+          "tap",
+          "bridge",
+          "rtwist",
+          "srest"
+        ]
+      },
+      {
+        "focus": "Hip and spine reset",
+        "ex": [
+          "cat",
+          "clam",
+          "circle",
+          "spine",
+          "fig",
+          "sbound"
+        ]
+      },
+      {
+        "focus": "Quiet integration",
+        "ex": [
+          "breath",
+          "rollback",
+          "pslide",
+          "bend",
+          "recline",
+          "longrest"
+        ]
+      }
+    ],
+    "tip": "Keep the Pilates work easy and finish with relaxed breathing. No intense abdominal effort or forced stretching is needed."
   }
 ];
 export const MIND_BODY_PROGRAMS:Program[]=definitions.map(d=>({slug:d.slug,name:d.name,category:d.category,days:d.sessions.length,level:d.level,goal:d.goal,equipment:d.equipment,description:`${d.name} is a free four-week ${d.category.toLowerCase()} program with ${d.sessions.length} sessions per week, focused on ${d.goal.toLowerCase()}. Follow the individual movement prescriptions and progress at a comfortable pace.`,bestFor:`${d.level} participants looking for ${d.goal.toLowerCase()}.`,structure:d.sessions.map(s=>s.focus),notes:d.tip+" Stop if you experience sharp pain, dizziness or unusual symptoms."}));

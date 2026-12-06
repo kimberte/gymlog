@@ -790,7 +790,7 @@ const moves:Record<string,Movement>={
     "One set per side; split directions."
   ],
   "crescent": [
-    "Yoga crescent side bend",
+    "Yoga standing side stretch",
     2,
     "20-35 sec",
     15,
@@ -3528,7 +3528,7 @@ const definitions:Definition[]=[
     "category": "Yoga",
     "level": "Intermediate",
     "goal": "Trunk and shoulder endurance with controlled floor transitions",
-    "equipment": "Mat",
+    "equipment": "Mat; optional blocks",
     "sessions": [
       {
         "focus": "Core and shoulder practice",
@@ -3668,7 +3668,7 @@ const definitions:Definition[]=[
     "category": "Yoga",
     "level": "Intermediate",
     "goal": "Standing hip control and floor-based mobility",
-    "equipment": "Mat, blocks and cushions",
+    "equipment": "Mat, blocks, cushions and stable chair",
     "sessions": [
       {
         "focus": "Standing hips",
@@ -3759,7 +3759,7 @@ const definitions:Definition[]=[
     "category": "Yoga",
     "level": "Beginner",
     "goal": "Comfortable rib cage rotation, hip mobility and balance",
-    "equipment": "Mat, blocks and wall",
+    "equipment": "Mat, blocks, wall and optional strap",
     "sessions": [
       {
         "focus": "Rotation practice",
@@ -3803,7 +3803,7 @@ const definitions:Definition[]=[
     "category": "Yoga",
     "level": "Beginner",
     "goal": "Gentle shoulder, thoracic and hip mobility",
-    "equipment": "Mat, bolster and wall",
+    "equipment": "Mat, bolster, cushions and wall",
     "sessions": [
       {
         "focus": "Shoulder release",
@@ -3847,7 +3847,7 @@ const definitions:Definition[]=[
     "category": "Yoga",
     "level": "Beginner",
     "goal": "Controlled ankle movement and calf flexibility",
-    "equipment": "Mat, sturdy wall and stable chair",
+    "equipment": "Mat, sturdy wall, stable chair and optional strap",
     "sessions": [
       {
         "focus": "Ankle and calf",
@@ -3891,7 +3891,7 @@ const definitions:Definition[]=[
     "category": "Yoga",
     "level": "Beginner",
     "goal": "Balanced hamstring, quadriceps, hip and calf mobility",
-    "equipment": "Mat, strap, blocks and wall",
+    "equipment": "Mat, strap, blocks, cushions, wall and stable chair",
     "sessions": [
       {
         "focus": "Front body",
@@ -3983,7 +3983,7 @@ const definitions:Definition[]=[
     "category": "Yoga & Pilates",
     "level": "Beginner",
     "goal": "Gentle morning activation, coordination and mobility",
-    "equipment": "Mat",
+    "equipment": "Mat; optional blocks and wall",
     "sessions": [
       {
         "focus": "Morning activation",

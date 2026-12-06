@@ -621,6 +621,247 @@ const moves:Record<string,Movement>={
     "1-2 min",
     15,
     "Use support and soften knees."
+  ],
+  "roll": [
+    "Pilates roll up",
+    2,
+    "5-8",
+    40,
+    "Use half roll back if momentum is needed."
+  ],
+  "cross": [
+    "Pilates criss cross",
+    2,
+    "8-12",
+    35,
+    "Alternate sides; count total repetitions."
+  ],
+  "scissors": [
+    "Pilates scissors",
+    2,
+    "8-12",
+    35,
+    "Alternate legs; count total repetitions."
+  ],
+  "teaseprep": [
+    "Pilates teaser prep",
+    2,
+    "5-8",
+    35
+  ],
+  "teaser": [
+    "Pilates teaser",
+    2,
+    "5-8",
+    45,
+    "Use bent knees or teaser prep if needed."
+  ],
+  "kneelkick": [
+    "Pilates kneeling side kick",
+    2,
+    "6-10",
+    40,
+    "One set per side; side lying is an alternative."
+  ],
+  "sidereach": [
+    "Pilates side plank reach",
+    2,
+    "6-8",
+    35,
+    "One set per side; knees down if needed."
+  ],
+  "swimming": [
+    "Pilates swimming",
+    2,
+    "20-35 sec",
+    35,
+    "Small alternating lifts; keep breathing."
+  ],
+  "spinetwist": [
+    "Pilates seated spine twist",
+    2,
+    "8-12",
+    25,
+    "Alternate sides; count total repetitions."
+  ],
+  "rolling": [
+    "Pilates rolling like a ball prep",
+    2,
+    "5-8",
+    30,
+    "Rock only slightly; avoid pressure on neck."
+  ],
+  "rsh": [
+    "Reformer single leg heel footwork",
+    2,
+    "8-10",
+    45,
+    "One set per side; instructor sets springs and support."
+  ],
+  "rst": [
+    "Reformer single leg toe footwork",
+    2,
+    "8-10",
+    45,
+    "One set per side; instructor sets springs and support."
+  ],
+  "rrun": [
+    "Reformer running footwork",
+    2,
+    "10-16",
+    40,
+    "Alternate sides; count total repetitions."
+  ],
+  "ropen": [
+    "Reformer supine arm opening",
+    2,
+    "8-10",
+    40,
+    "Instructor-fitted straps and supported feet."
+  ],
+  "rrow": [
+    "Reformer seated row",
+    2,
+    "8-12",
+    45,
+    "Instructor sets straps, springs and seated position."
+  ],
+  "rbic": [
+    "Reformer supine biceps curl",
+    2,
+    "8-12",
+    40,
+    "Feet supported; instructor fits straps."
+  ],
+  "boat": [
+    "Boat pose (bent knees)",
+    2,
+    "15-30 sec",
+    30,
+    "Hands behind thighs or feet down if needed."
+  ],
+  "moon": [
+    "Half moon pose (supported)",
+    2,
+    "20-30 sec",
+    20,
+    "One set per side; maintain stable hand support."
+  ],
+  "dolphin": [
+    "Dolphin pose",
+    2,
+    "15-25 sec",
+    25,
+    "Knees bent; lower to knees if needed."
+  ],
+  "highplank": [
+    "Yoga high plank",
+    2,
+    "20-35 sec",
+    30,
+    "Use knees down if needed."
+  ],
+  "lowplank": [
+    "Yoga low plank (knees down)",
+    2,
+    "4-6",
+    30,
+    "Small controlled lowering; skip if shoulders are uncomfortable."
+  ],
+  "calfstretch": [
+    "Yoga standing calf stretch",
+    2,
+    "30-45 sec",
+    15,
+    "One set per side."
+  ],
+  "bentcalf": [
+    "Yoga bent knee calf stretch",
+    2,
+    "30-45 sec",
+    15,
+    "One set per side."
+  ],
+  "ankle": [
+    "Yoga seated ankle circles",
+    2,
+    "8-12",
+    15,
+    "One set per side; split directions."
+  ],
+  "crescent": [
+    "Yoga crescent side bend",
+    2,
+    "20-35 sec",
+    15,
+    "One set per side."
+  ],
+  "ysquat": [
+    "Yoga supported squat pose",
+    2,
+    "20-30 sec",
+    20,
+    "Use stable support; comfortable depth."
+  ],
+  "ytwist": [
+    "Yoga seated twist",
+    2,
+    "30-45 sec",
+    15,
+    "One set per side."
+  ],
+  "quadstretch": [
+    "Yoga standing quadriceps stretch",
+    2,
+    "30-45 sec",
+    15,
+    "One set per side; use wall."
+  ],
+  "longplank": [
+    "Plank",
+    2,
+    "35-50 sec",
+    45
+  ],
+  "longside": [
+    "Side plank",
+    2,
+    "25-40 sec",
+    40,
+    "One set per side."
+  ],
+  "flowA": [
+    "Sun salutation A (modified)",
+    3,
+    "2-3",
+    35,
+    "One repetition is a complete flow; step rather than jump."
+  ],
+  "flowB": [
+    "Sun salutation B (modified)",
+    3,
+    "1-2",
+    35,
+    "One repetition includes both Warrior I sides."
+  ],
+  "longw2": [
+    "Warrior II pose",
+    2,
+    "40-60 sec",
+    20,
+    "One set per side."
+  ],
+  "longchair": [
+    "Chair pose",
+    2,
+    "30-45 sec",
+    30
+  ],
+  "longrest": [
+    "Supported savasana",
+    1,
+    "5-7 min",
+    0
   ]
 };
 const definitions:Definition[]=[
@@ -2681,6 +2922,1107 @@ const definitions:Definition[]=[
       }
     ],
     "tip": "Breathe normally without breath retention; use a chair or side-lying rest if preferred."
+  },
+  {
+    "slug": "gym-log-pilates-advanced-mat-classical",
+    "name": "Advanced Mat Pilates Control",
+    "category": "Pilates",
+    "level": "Advanced",
+    "goal": "Classical-inspired abdominal control and precise mat transitions",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Articulation and core",
+        "ex": [
+          "breath",
+          "roll",
+          "hundred",
+          "scissors",
+          "cross",
+          "teaser",
+          "spine"
+        ]
+      },
+      {
+        "focus": "Lateral and posterior",
+        "ex": [
+          "cat",
+          "swimming",
+          "kneelkick",
+          "sidereach",
+          "saw",
+          "heel",
+          "child"
+        ]
+      },
+      {
+        "focus": "Integrated advanced mat",
+        "ex": [
+          "breath",
+          "roll",
+          "double",
+          "scissors",
+          "teaser",
+          "longplank",
+          "spine"
+        ]
+      }
+    ],
+    "tip": "Requires prior mat Pilates experience. Replace any difficult exercise with its preparation version; never force spinal range or work to failure."
+  },
+  {
+    "slug": "gym-log-pilates-teaser-progression",
+    "name": "Pilates Teaser Progression",
+    "category": "Pilates",
+    "level": "Advanced",
+    "goal": "Seated balance and controlled abdominal coordination",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Foundation control",
+        "ex": [
+          "breath",
+          "rollback",
+          "teaseprep",
+          "tap",
+          "single",
+          "spine"
+        ]
+      },
+      {
+        "focus": "Balance practice",
+        "ex": [
+          "breath",
+          "roll",
+          "teaseprep",
+          "teaser",
+          "cross",
+          "child"
+        ]
+      },
+      {
+        "focus": "Integrated balance",
+        "ex": [
+          "pelvis",
+          "scissors",
+          "double",
+          "teaseprep",
+          "teaser",
+          "saw"
+        ]
+      }
+    ],
+    "tip": "Only progress to teaser when preparation is comfortable; bend knees and reduce lever length before increasing repetitions."
+  },
+  {
+    "slug": "gym-log-pilates-advanced-oblique",
+    "name": "Advanced Pilates Oblique and Side Control",
+    "category": "Pilates",
+    "level": "Advanced",
+    "goal": "Lateral stability and controlled rib cage rotation",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Side stability",
+        "ex": [
+          "breath",
+          "longside",
+          "sidereach",
+          "kick",
+          "inner",
+          "bend"
+        ]
+      },
+      {
+        "focus": "Rotational control",
+        "ex": [
+          "cat",
+          "cross",
+          "saw",
+          "spinetwist",
+          "kneelkick",
+          "child"
+        ]
+      },
+      {
+        "focus": "Integrated side body",
+        "ex": [
+          "breath",
+          "scissors",
+          "sidereach",
+          "lift",
+          "cross",
+          "twist"
+        ]
+      }
+    ],
+    "tip": "Requires comfortable side plank and rotational practice. Use bent-knee supports and side-lying variations as needed."
+  },
+  {
+    "slug": "gym-log-pilates-advanced-posterior",
+    "name": "Advanced Pilates Posterior Chain",
+    "category": "Pilates",
+    "level": "Advanced",
+    "goal": "Posterior endurance and controlled hip extension",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Posterior endurance",
+        "ex": [
+          "cat",
+          "swan",
+          "swimming",
+          "heel",
+          "bridge",
+          "spine"
+        ]
+      },
+      {
+        "focus": "Hip stability",
+        "ex": [
+          "breath",
+          "march",
+          "kneelkick",
+          "bird",
+          "side",
+          "fig"
+        ]
+      },
+      {
+        "focus": "Integrated posterior",
+        "ex": [
+          "cat",
+          "swim",
+          "swimming",
+          "heel",
+          "kick",
+          "longplank",
+          "child"
+        ]
+      }
+    ],
+    "tip": "Keep spinal extension small; use swimming prep if the rhythm compromises control. Avoid pressure in the lower back."
+  },
+  {
+    "slug": "gym-log-pilates-classical-preparations",
+    "name": "Classical Mat Pilates Preparations",
+    "category": "Pilates",
+    "level": "Intermediate",
+    "goal": "Preparatory movement skills for more demanding classical exercises",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Articulation",
+        "ex": [
+          "breath",
+          "rollback",
+          "rolling",
+          "spine",
+          "circle",
+          "child"
+        ]
+      },
+      {
+        "focus": "Core and balance",
+        "ex": [
+          "breath",
+          "hundred",
+          "single",
+          "teaseprep",
+          "tap",
+          "saw"
+        ]
+      },
+      {
+        "focus": "Rotation and extension",
+        "ex": [
+          "cat",
+          "spinetwist",
+          "swan",
+          "swim",
+          "kick",
+          "bend"
+        ]
+      }
+    ],
+    "tip": "This is an original preparation routine, not an official classical sequence. Rock gently without rolling onto the neck."
+  },
+  {
+    "slug": "gym-log-pilates-advanced-core-flow",
+    "name": "Advanced Pilates Core Flow",
+    "category": "Pilates",
+    "level": "Advanced",
+    "goal": "Sustained trunk control and coordinated leg patterns",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Anterior flow",
+        "ex": [
+          "breath",
+          "hundred",
+          "scissors",
+          "cross",
+          "double",
+          "roll",
+          "spine"
+        ]
+      },
+      {
+        "focus": "Lateral flow",
+        "ex": [
+          "cat",
+          "sidereach",
+          "kneelkick",
+          "side",
+          "saw",
+          "inner",
+          "child"
+        ]
+      },
+      {
+        "focus": "Mixed flow",
+        "ex": [
+          "breath",
+          "teaser",
+          "roll",
+          "longplank",
+          "scissors",
+          "swimming",
+          "twist"
+        ]
+      }
+    ],
+    "tip": "Use controlled transitions but rest whenever breathing becomes strained. Scale advanced movements to preparation versions."
+  },
+  {
+    "slug": "gym-log-pilates-mat-athlete-endurance",
+    "name": "Mat Pilates Endurance for Athletes",
+    "category": "Pilates",
+    "level": "Intermediate",
+    "goal": "Trunk and hip endurance alongside sport training",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Anterior control",
+        "ex": [
+          "breath",
+          "hundred",
+          "scissors",
+          "tap",
+          "longplank",
+          "spine"
+        ]
+      },
+      {
+        "focus": "Posterior control",
+        "ex": [
+          "cat",
+          "swimming",
+          "march",
+          "heel",
+          "bird",
+          "fig"
+        ]
+      },
+      {
+        "focus": "Lateral endurance",
+        "ex": [
+          "breath",
+          "longside",
+          "kick",
+          "inner",
+          "saw",
+          "spinetwist"
+        ]
+      }
+    ],
+    "tip": "Keep the sessions supplemental; reduce sets or duration during demanding sport weeks."
+  },
+  {
+    "slug": "gym-log-pilates-mat-mobility-control",
+    "name": "Pilates Mobility and Movement Control",
+    "category": "Pilates",
+    "level": "Intermediate",
+    "goal": "Active spinal and hip mobility with deliberate repetitions",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Spinal articulation",
+        "ex": [
+          "breath",
+          "rollback",
+          "roll",
+          "spine",
+          "spinetwist",
+          "cat"
+        ]
+      },
+      {
+        "focus": "Hip mobility",
+        "ex": [
+          "pelvis",
+          "circle",
+          "kick",
+          "inner",
+          "bridge",
+          "fig"
+        ]
+      },
+      {
+        "focus": "Integrated mobility",
+        "ex": [
+          "cat",
+          "saw",
+          "swimming",
+          "reach",
+          "bend",
+          "child"
+        ]
+      }
+    ],
+    "tip": "Use the half roll back instead of roll up unless it is already comfortable; prioritize active control over stretch depth."
+  },
+  {
+    "slug": "gym-log-pilates-reformer-single-leg",
+    "name": "Reformer Pilates Single-Leg Control",
+    "category": "Pilates",
+    "level": "Intermediate",
+    "goal": "Unilateral footwork and pelvic alignment",
+    "equipment": "Pilates reformer; qualified instructor",
+    "sessions": [
+      {
+        "focus": "Heel and hip control",
+        "ex": [
+          "rh",
+          "rsh",
+          "rw",
+          "rf"
+        ]
+      },
+      {
+        "focus": "Toe and ankle control",
+        "ex": [
+          "rt",
+          "rst",
+          "rrun",
+          "rfo"
+        ]
+      },
+      {
+        "focus": "Balanced single-leg practice",
+        "ex": [
+          "rh",
+          "rsh",
+          "rst",
+          "rfc"
+        ]
+      }
+    ],
+    "tip": "Supervised practice only; instructor selects spring resistance and the nonworking leg position. Keep the carriage stable before transitions."
+  },
+  {
+    "slug": "gym-log-pilates-reformer-footwork-endurance",
+    "name": "Reformer Pilates Footwork and Ankle Endurance",
+    "category": "Pilates",
+    "level": "Intermediate",
+    "goal": "Controlled footwork across parallel and wide stances",
+    "equipment": "Pilates reformer; qualified instructor",
+    "sessions": [
+      {
+        "focus": "Parallel foundations",
+        "ex": [
+          "rh",
+          "rt",
+          "rc",
+          "rrun"
+        ]
+      },
+      {
+        "focus": "Wide and unilateral",
+        "ex": [
+          "rw",
+          "rsh",
+          "rst",
+          "rh"
+        ]
+      },
+      {
+        "focus": "Ankle and leg control",
+        "ex": [
+          "rt",
+          "rc",
+          "rrun",
+          "rw"
+        ]
+      }
+    ],
+    "tip": "Instructor confirms footbar setup and springs. Keep the heel position comfortable and never lock the knees."
+  },
+  {
+    "slug": "gym-log-pilates-reformer-arm-pull",
+    "name": "Reformer Pilates Pull and Arm Control",
+    "category": "Pilates",
+    "level": "Intermediate",
+    "goal": "Upper back, shoulder and elbow control with straps",
+    "equipment": "Pilates reformer; qualified instructor",
+    "sessions": [
+      {
+        "focus": "Seated pull and supine press",
+        "ex": [
+          "rh",
+          "rrow",
+          "ra",
+          "rbic"
+        ]
+      },
+      {
+        "focus": "Shoulder control",
+        "ex": [
+          "rt",
+          "ropen",
+          "rac",
+          "rtr"
+        ]
+      },
+      {
+        "focus": "Balanced arm practice",
+        "ex": [
+          "rw",
+          "rrow",
+          "rbic",
+          "ra"
+        ]
+      }
+    ],
+    "tip": "Instructor fits straps, selects springs and demonstrates the seated setup. Keep feet supported and return carriage smoothly."
+  },
+  {
+    "slug": "gym-log-pilates-reformer-hip-mobility",
+    "name": "Reformer Pilates Hip Mobility and Coordination",
+    "category": "Pilates",
+    "level": "Intermediate",
+    "goal": "Supported hip movement using instructor-fitted foot straps",
+    "equipment": "Pilates reformer; qualified instructor",
+    "sessions": [
+      {
+        "focus": "Frog and circles",
+        "ex": [
+          "rh",
+          "rf",
+          "rfc",
+          "rfo"
+        ]
+      },
+      {
+        "focus": "Hip and unilateral coordination",
+        "ex": [
+          "rw",
+          "rsh",
+          "rf",
+          "rfo"
+        ]
+      },
+      {
+        "focus": "Controlled range",
+        "ex": [
+          "rt",
+          "rrun",
+          "rfc",
+          "rf"
+        ]
+      }
+    ],
+    "tip": "Requires prior feet-in-straps practice. Instructor assists entry and exit; keep movements small and never let straps slacken."
+  },
+  {
+    "slug": "gym-log-pilates-reformer-integrated-intermediate",
+    "name": "Integrated Intermediate Reformer Pilates",
+    "category": "Pilates",
+    "level": "Intermediate",
+    "goal": "Balanced unilateral footwork, arm pulling and hip control",
+    "equipment": "Pilates reformer; qualified instructor",
+    "sessions": [
+      {
+        "focus": "Footwork and arms",
+        "ex": [
+          "rh",
+          "rsh",
+          "rrow",
+          "rtr",
+          "ra"
+        ]
+      },
+      {
+        "focus": "Hip and ankle practice",
+        "ex": [
+          "rt",
+          "rst",
+          "rrun",
+          "rf",
+          "rfc"
+        ]
+      },
+      {
+        "focus": "Full-body coordination",
+        "ex": [
+          "rw",
+          "rsh",
+          "ropen",
+          "rbic",
+          "rfo"
+        ]
+      }
+    ],
+    "tip": "Use a qualified instructor throughout, including all model-specific spring selections and transitions. No fixed spring loads."
+  },
+  {
+    "slug": "gym-log-yoga-vinyasa-standing-flow",
+    "name": "Intermediate Vinyasa Standing Flow",
+    "category": "Yoga",
+    "level": "Intermediate",
+    "goal": "Smooth standing transitions and sustained leg control",
+    "equipment": "Mat, blocks and wall",
+    "sessions": [
+      {
+        "focus": "Sun and warriors",
+        "ex": [
+          "mount",
+          "flowA",
+          "high",
+          "w2",
+          "rev",
+          "angle",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Balance flow",
+        "ex": [
+          "mount",
+          "flowB",
+          "tree",
+          "w3",
+          "moon",
+          "pyramid",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Standing integration",
+        "ex": [
+          "mount",
+          "flowA",
+          "longchair",
+          "goddess",
+          "longw2",
+          "tri",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Use step-back transitions, pause between sequences and maintain support for balance poses."
+  },
+  {
+    "slug": "gym-log-yoga-power-core",
+    "name": "Power Yoga Core and Upper Body",
+    "category": "Yoga",
+    "level": "Intermediate",
+    "goal": "Trunk and shoulder endurance with controlled floor transitions",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Core and shoulder practice",
+        "ex": [
+          "cat",
+          "flowA",
+          "highplank",
+          "lowplank",
+          "boat",
+          "child",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Forearm and trunk control",
+        "ex": [
+          "cat",
+          "dolphin",
+          "longplank",
+          "longside",
+          "boat",
+          "sphinx",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Integrated power",
+        "ex": [
+          "mount",
+          "flowB",
+          "highplank",
+          "boat",
+          "lowplank",
+          "dog",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Keep knees down in low plank and skip any painful shoulder movement. Avoid breath holding and maximal effort."
+  },
+  {
+    "slug": "gym-log-yoga-power-intermediate-flow",
+    "name": "Intermediate Full Body Power Yoga",
+    "category": "Yoga",
+    "level": "Intermediate",
+    "goal": "Whole-body endurance through standing and floor sequences",
+    "equipment": "Mat, blocks and wall",
+    "sessions": [
+      {
+        "focus": "Standing power",
+        "ex": [
+          "mount",
+          "flowB",
+          "longchair",
+          "high",
+          "longw2",
+          "angle",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Floor power",
+        "ex": [
+          "cat",
+          "flowA",
+          "highplank",
+          "lowplank",
+          "boat",
+          "dolphin",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Balance and strength",
+        "ex": [
+          "mount",
+          "flowB",
+          "goddess",
+          "w3",
+          "moon",
+          "longside",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Requires basic Vinyasa experience. Rest between rounds and shorten holds to maintain comfortable breathing."
+  },
+  {
+    "slug": "gym-log-yoga-advanced-balance",
+    "name": "Advanced Yoga Balance and Control",
+    "category": "Yoga",
+    "level": "Advanced",
+    "goal": "Longer standing transitions and controlled supported single-leg balance",
+    "equipment": "Mat, stable wall, chair and blocks",
+    "sessions": [
+      {
+        "focus": "Single-leg control",
+        "ex": [
+          "mount",
+          "tree",
+          "w3",
+          "moon",
+          "pyramid",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Standing transitions",
+        "ex": [
+          "mount",
+          "flowB",
+          "high",
+          "w3",
+          "moon",
+          "rev",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Balance endurance",
+        "ex": [
+          "mount",
+          "longchair",
+          "longw2",
+          "tree",
+          "moon",
+          "angle",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "For experienced practitioners; retain support even when balance improves. No unsupported inversions or extreme positions are required."
+  },
+  {
+    "slug": "gym-log-yoga-vinyasa-hip-flow",
+    "name": "Vinyasa Yoga Hip Mobility Flow",
+    "category": "Yoga",
+    "level": "Intermediate",
+    "goal": "Standing hip control and floor-based mobility",
+    "equipment": "Mat, blocks and cushions",
+    "sessions": [
+      {
+        "focus": "Standing hips",
+        "ex": [
+          "mount",
+          "flowA",
+          "high",
+          "w2",
+          "goddess",
+          "angle",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Hip hinge and rotation",
+        "ex": [
+          "mount",
+          "flowA",
+          "pyramid",
+          "lunge",
+          "split",
+          "fig",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Integrated hips",
+        "ex": [
+          "mount",
+          "flowB",
+          "ysquat",
+          "bound",
+          "twist",
+          "baby",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Use a stable chair for supported squat; keep hip positions within comfortable ranges and step through transitions."
+  },
+  {
+    "slug": "gym-log-yoga-cyclist-mobility",
+    "name": "Yoga Mobility for Cyclists",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Gentle hip flexor, chest and calf mobility around cycling",
+    "equipment": "Mat, wall, strap and cushions",
+    "sessions": [
+      {
+        "focus": "Hips and legs",
+        "ex": [
+          "cat",
+          "lunge",
+          "quadstretch",
+          "ham",
+          "calfstretch",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Upper body release",
+        "ex": [
+          "shoulder",
+          "thread",
+          "fish",
+          "bend",
+          "twist",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Ankles and hips",
+        "ex": [
+          "ankle",
+          "bentcalf",
+          "split",
+          "fig",
+          "wall",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Use gentle recovery intensity and avoid forcing stretches after hard rides; support the standing leg."
+  },
+  {
+    "slug": "gym-log-yoga-golf-rotation",
+    "name": "Yoga Mobility and Rotation for Golf",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Comfortable rib cage rotation, hip mobility and balance",
+    "equipment": "Mat, blocks and wall",
+    "sessions": [
+      {
+        "focus": "Rotation practice",
+        "ex": [
+          "cat",
+          "thread",
+          "ytwist",
+          "twist",
+          "standside",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Hip and stance control",
+        "ex": [
+          "mount",
+          "w2",
+          "tri",
+          "tree",
+          "fig",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Integrated mobility",
+        "ex": [
+          "mount",
+          "crescent",
+          "lunge",
+          "pyramid",
+          "ham",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Rotate from the upper trunk within comfortable range; do not force lumbar rotation or use ballistic movements."
+  },
+  {
+    "slug": "gym-log-yoga-swimmer-mobility",
+    "name": "Yoga Mobility for Swimmers",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Gentle shoulder, thoracic and hip mobility",
+    "equipment": "Mat, bolster and wall",
+    "sessions": [
+      {
+        "focus": "Shoulder release",
+        "ex": [
+          "shoulder",
+          "thread",
+          "fish",
+          "cat",
+          "bend",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Thoracic mobility",
+        "ex": [
+          "cat",
+          "sphinx",
+          "cobra",
+          "ytwist",
+          "twist",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Hips and trunk",
+        "ex": [
+          "mount",
+          "crescent",
+          "lunge",
+          "fig",
+          "wall",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Keep shoulder movements pain-free and avoid aggressive stretching in already mobile joints."
+  },
+  {
+    "slug": "gym-log-yoga-ankle-calf-mobility",
+    "name": "Yoga Ankle and Calf Mobility",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Controlled ankle movement and calf flexibility",
+    "equipment": "Mat, sturdy wall and stable chair",
+    "sessions": [
+      {
+        "focus": "Ankle and calf",
+        "ex": [
+          "ankle",
+          "calfstretch",
+          "bentcalf",
+          "mount",
+          "dog",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Standing mobility",
+        "ex": [
+          "mount",
+          "calfstretch",
+          "ysquat",
+          "split",
+          "bentcalf",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Balance and recovery",
+        "ex": [
+          "ankle",
+          "tree",
+          "calfstretch",
+          "ham",
+          "wall",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Use a stable wall or chair and keep heel pressure gentle; avoid forcing ankle dorsiflexion."
+  },
+  {
+    "slug": "gym-log-yoga-lower-body-flexibility",
+    "name": "Yoga Lower Body Flexibility Progression",
+    "category": "Yoga",
+    "level": "Beginner",
+    "goal": "Balanced hamstring, quadriceps, hip and calf mobility",
+    "equipment": "Mat, strap, blocks and wall",
+    "sessions": [
+      {
+        "focus": "Front body",
+        "ex": [
+          "mount",
+          "quadstretch",
+          "lunge",
+          "dragon",
+          "bentcalf",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Posterior body",
+        "ex": [
+          "cat",
+          "pyramid",
+          "split",
+          "ham",
+          "calfstretch",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Hip mobility",
+        "ex": [
+          "bound",
+          "fig",
+          "wide",
+          "ysquat",
+          "twist",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Progress hold time rather than stretch intensity. Use support and soften knees wherever needed."
+  },
+  {
+    "slug": "gym-log-yoga-pilates-athletic-hybrid",
+    "name": "Athletic Yoga and Pilates Stability",
+    "category": "Yoga & Pilates",
+    "level": "Intermediate",
+    "goal": "Trunk endurance and standing mobility for active people",
+    "equipment": "Mat, wall and blocks",
+    "sessions": [
+      {
+        "focus": "Core and balance",
+        "ex": [
+          "breath",
+          "hundred",
+          "scissors",
+          "longplank",
+          "tree",
+          "w3",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Hip and rotation",
+        "ex": [
+          "cat",
+          "kick",
+          "inner",
+          "bird",
+          "w2",
+          "tri",
+          "fig",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Posterior and recovery",
+        "ex": [
+          "swimming",
+          "march",
+          "side",
+          "lunge",
+          "ham",
+          "twist",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Use Pilates work as controlled supplemental exercise, then keep yoga mobility gentle; avoid adding fatigue before sport."
+  },
+  {
+    "slug": "gym-log-yoga-pilates-morning-hybrid",
+    "name": "Morning Yoga and Pilates Flow",
+    "category": "Yoga & Pilates",
+    "level": "Beginner",
+    "goal": "Gentle morning activation, coordination and mobility",
+    "equipment": "Mat",
+    "sessions": [
+      {
+        "focus": "Morning activation",
+        "ex": [
+          "breath",
+          "pelvis",
+          "bridge",
+          "tap",
+          "cat",
+          "mount",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Standing and trunk",
+        "ex": [
+          "mount",
+          "sunA",
+          "chair",
+          "bird",
+          "spine",
+          "bend",
+          "rest"
+        ]
+      },
+      {
+        "focus": "Gentle integration",
+        "ex": [
+          "breath",
+          "rollback",
+          "circle",
+          "clam",
+          "lunge",
+          "twist",
+          "rest"
+        ]
+      }
+    ],
+    "tip": "Start at easy ranges and allow time for transitions. Do not rush or force flexibility first thing in the morning."
   }
 ];
 export const MIND_BODY_PROGRAMS:Program[]=definitions.map(d=>({slug:d.slug,name:d.name,category:d.category,days:d.sessions.length,level:d.level,goal:d.goal,equipment:d.equipment,description:`${d.name} is a free four-week ${d.category.toLowerCase()} program with ${d.sessions.length} sessions per week, focused on ${d.goal.toLowerCase()}. Follow the individual movement prescriptions and progress at a comfortable pace.`,bestFor:`${d.level} participants looking for ${d.goal.toLowerCase()}.`,structure:d.sessions.map(s=>s.focus),notes:d.tip+" Stop if you experience sharp pain, dizziness or unusual symptoms."}));

@@ -28,12 +28,16 @@ function equipmentTags(equipment: string) {
   if (value.includes("bodyweight")) tags.push("bodyweight");
   if (value.includes("kettlebell")) tags.push("kettlebell");
   if (value.includes("minimal")) tags.push("minimal-equipment");
+  if (/\bmat\b|\bwall\b|\bchair\b/.test(value) && !value.includes("reformer")) tags.push("bodyweight", "home");
+  if (value.includes("reformer")) tags.push("reformer");
   return Array.from(new Set(tags));
 }
 
 function goalTags(program: Program) {
   const text = `${program.goal} ${program.category} ${program.name}`.toLowerCase();
   const tags: string[] = [];
+  if (/pilates/i.test(program.category)) tags.push("pilates");
+  if (/yoga/i.test(program.category)) tags.push("yoga");
   if (/muscle|hypertrophy|bodybuilding|size/.test(text)) tags.push("muscle");
   if (/strength|powerlifting|powerbuilding|squat|bench|deadlift/.test(text)) tags.push("strength");
   if (/fitness|conditioning|endurance|athletic|recomposition/.test(text)) tags.push("fitness");
@@ -46,6 +50,8 @@ function goalTags(program: Program) {
 function styleTags(program: Program) {
   const text = `${program.name} ${program.category}`.toLowerCase();
   const tags: string[] = [];
+  if (/pilates/i.test(program.category)) tags.push("pilates");
+  if (/yoga/i.test(program.category)) tags.push("yoga");
   if (/push pull legs|ppl/.test(text)) tags.push("ppl");
   if (/upper.*lower|lower.*upper/.test(text)) tags.push("upper-lower");
   if (/full body|full-body/.test(text)) tags.push("full-body");
@@ -58,6 +64,7 @@ function styleTags(program: Program) {
 }
 
 function durationMinutes(program: Program) {
+  if (/pilates|yoga/i.test(program.category)) return /short|express|lunchtime/i.test(program.name) ? 15 : /restorative|yin/i.test(program.name) ? 30 : 25;
   if (program.category === "Conditioning" || /30-minute/.test(program.slug)) return 45;
   if (program.category === "Powerlifting" || program.category === "Strength") return 65;
   if (program.category === "Bodybuilding" || program.category === "Hypertrophy") return 60;
@@ -65,6 +72,7 @@ function durationMinutes(program: Program) {
 }
 
 function programLength(program: Program) {
+  if (/pilates|yoga/i.test(program.category)) return "4 weeks";
   if (/6-week|candito|smolov|russian|meet-prep/.test(program.slug)) return "6–12 weeks";
   if (/531|texas|madcow|starting-strength|stronglifts|greyskull|fierce|juggernaut/.test(program.slug)) return "Ongoing / cycle-based";
   return "Flexible / ongoing";

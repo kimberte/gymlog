@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { trackMetaConversion } from "./metaPixel";
+
 export const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-ZH7HXDVP1X";
 
 type GtagEventParams = Record<string, any>;
@@ -13,7 +15,11 @@ export function pageview(url: string) {
 }
 
 export function event(action: string, params: GtagEventParams = {}) {
-  if (typeof window === "undefined" || !GA_ID) return false;
+  if (typeof window === "undefined") return false;
+  if (action === "signup_submitted") trackMetaConversion("Lead");
+  if (action === "sign_up") trackMetaConversion("CompleteRegistration");
+  if (action === "trainer_trial_started") trackMetaConversion("StartTrial");
+  if (!GA_ID) return false;
   const gtag = (window as any).gtag as undefined | ((...args: any[]) => void);
   if (!gtag) return false;
   gtag("event", action, params);

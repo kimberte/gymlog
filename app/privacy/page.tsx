@@ -1,6 +1,7 @@
 // app/privacy/page.tsx
+import MetaAdsConsent from "../components/MetaAdsConsent";
 export default function PrivacyPolicyPage() {
-  const effectiveDate = "February 25, 2026";
+  const effectiveDate = "December 7, 2026";
 
   return (
     <main
@@ -124,6 +125,9 @@ export default function PrivacyPolicyPage() {
           visits to this and other websites in accordance with their own privacy policies.
         </p>
 
+        <h2 id="advertising-preferences" style={{ fontSize: 16, margin: "18px 0 8px" }}>Optional Meta advertising measurement</h2>
+        <p>With your permission, we use Meta Pixel to measure generic marketing visits, registration submissions, verified registrations and trainer trial activations. Meta may receive browser, device and cookie identifiers and advertising attribution information. We do not intentionally send workout records, health or fitness journal details, coaching messages, email addresses or authentication credentials to Meta. You can decline or change your choice below without affecting your access to Gym Log.</p>
+        <MetaAdsConsent preferencesOnly />
         <h2 style={{ fontSize: 16, margin: "18px 0 8px" }}>Analytics</h2>
         <p style={{ margin: 0, opacity: 0.95 }}>
           We may use analytics tools (for example, Google Analytics) to understand how the Service is used and to improve

@@ -1,0 +1,9 @@
+# Meta website acquisition tracking
+
+Dataset: Gym Log Website — 578414650822845.
+
+Browser events: PageView (public home and trainer landing only), Lead (successful signup submission), CompleteRegistration (existing confirmed signup hook), StartTrial (successful trainer trial RPC). GA4 events remain unchanged. Purchase is not included; paid trainer invoices are server-side and require a separate consent-aware Conversions API design.
+
+Before production rollout: check the dataset category and Diagnostics in Events Manager; confirm these generic acquisition events are permitted. Turn OFF automatic advanced matching and automatic event detection in Events Manager; do not use Event Setup Tool rules on this application. Confirm dataset is shared with ad account 2936158289847507. No automatic configuration, private workout URLs, user parameters, or free-form event payloads are intentionally sent. Opt-in is required; privacy page offers persistent preference. Authentication/unknown URL parameters and unsafe referrers cause measurement to be skipped, so some confirmation events will not appear. Browser-local GA4 signup deduplication is unchanged and does not guarantee cross-device deduplication.
+
+Test on preview and again after approved production deployment: allow measurement on tagged landing; expect one PageView. Decline, reload, and verify no Meta events. Submit invalid signup, expect no Lead; submit valid new account, expect Lead; confirm email on a safe callback, expect CompleteRegistration when available; activate trainer trial, expect StartTrial. Check no events from signed-in calendar, progress, journals, messages or URLs with auth tokens. Confirm GA4 sign_up and signup_submitted still fire. Test Events may require browser Pixel Helper and disabling ad blockers; do not treat this as a test of paid attribution. Keep traffic campaigns until event eligibility and receipt are verified.

@@ -5,6 +5,7 @@ import Link from "next/link";
 import {supabase} from "../lib/supabaseClient";
 import {PROGRAMS} from "../lib/programs";
 import "./consumer-access.css";
+import MetaAdsConsent from "./MetaAdsConsent";
 import {HeroPreview,JournalPreview,PhonePreview,ProductIcon} from "./ProductPreview";
 
 const count=new Set(PROGRAMS.map(p=>p.slug)).size;
@@ -55,10 +56,10 @@ export default function ConsumerAccess({children}:{children:ReactNode}){
   if(intent==="signin"||intent==="signup"||intent==="reset")window.location.replace("/account?mode="+intent+"&next="+encodeURIComponent(safeReturn(q.get("returnTo"))));
  },[path]);
  const locked=protectedPath(path);
- if(!locked)return <>{children}</>;
+ if(!locked)return <>{children}{["/trainers","/account","/trainers/start"].includes(path)&&<MetaAdsConsent key={path}/>}</>;
  if(storageError)return <main className="consumer-access-error"><h1>Unable to open your workout history</h1><p>Your browser did not allow us to safely switch local workout data. No workouts were intentionally deleted. Free up storage or allow local storage, then try again.</p><button onClick={()=>window.location.reload()}>Try again</button></main>;
  if(session.ready&&session.id)return <div key={session.id} style={{display:"contents"}}>{children}</div>;
- return <ConsumerLanding key={path} checking={!session.ready||refreshing} path={path} onRefresh={()=>{setRefreshing(true);window.location.reload()}}/>;
+ return <><ConsumerLanding key={path} checking={!session.ready||refreshing} path={path} onRefresh={()=>{setRefreshing(true);window.location.reload()}}/>{path==="/"&&session.ready&&!refreshing&&<MetaAdsConsent key="marketing-home"/>}</>;
 }
 
 function ConsumerLanding({checking,path,onRefresh}:{checking:boolean;path:string;onRefresh:()=>void}){

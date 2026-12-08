@@ -2,7 +2,7 @@ import {MASTER_EXERCISES} from "./exerciseRegistry";
 import {writePrescription,readPrescription,validatePrescriptionLines,validTargetRange,isTimedTarget} from "./structuredCoaching";
 export type AiMode="trainer"|"individual";
 export type AiSession={offset:number;title:string;exercises:string[]};
-export type AiProgram={name:string;weeks:number;sessions:AiSession[];review?:{warnings:string[];progression:string;requirements:string[]}};
+export type AiProgram={name:string;weeks:number;sessions:AiSession[];review?:{warnings:string[];progression:string;requirements:string[];movementVolume?:Partial<Record<Movement,number>>}};
 export type AiInput={goal:string;level:string;equipment:string;weeks:number;days:number;minutes:number;instructions:string;source:string};
 export const goals=["Strength","Hypertrophy","General fitness","Endurance","Mobility","Pilates","Yoga"];
 export const levels=["Beginner","Intermediate","Advanced"];
@@ -66,10 +66,56 @@ export function validateWeeklyRequirements(a:AiInput,week:AiSession[]){
  }
  }
 }
+type Movement="horizontal push"|"vertical push"|"horizontal pull"|"vertical pull"|"knee dominant"|"hip dominant"|"hamstring curl"|"shoulder isolation"|"biceps"|"triceps"|"calves"|"core"|"other";
+type Master=typeof MASTER_EXERCISES[number];
+const masterByName=new Map(MASTER_EXERCISES.map(e=>[normalized(e.name),e]));
+export function movementGroup(e:Master):Movement{
+ const p=(e.details?.movementPattern||"").toLowerCase(),n=normalized(e.name);
+ if(/^(horizontal pull|vertical pull)$/.test(p))return p as Movement;
+ if(/^(horizontal push|vertical push|horizontal adduction)$/.test(p))return p==="horizontal adduction"?"horizontal push":p as Movement;
+ if(/^(squat|single-leg squat|lunge|knee extension|single-leg press|lateral squat)$/.test(p)||/leg press/.test(n))return "knee dominant";
+ if(/^(hinge|hip extension|loaded hinge|spinal extension|isometric hinge|isometric extension)$/.test(p))return "hip dominant";
+ if(p==="knee flexion")return "hamstring curl";
+ if(p==="elbow flexion")return "biceps";
+ if(p==="elbow extension")return "triceps";
+ if(/shoulder abduction|horizontal abduction|external rotation/.test(p))return "shoulder isolation";
+ if(p==="ankle plantarflexion"||/calf raise/.test(n))return "calves";
+ if(e.details?.category==="Core")return "core";
+ return "other";
+}
+const resistanceGoal=(a:AiInput)=>a.goal==="Strength"||a.goal==="Hypertrophy";
+const mindBody=(e:Master)=>/^(pilates|yoga)-/.test(e.details?.slug||"")||/reformer|pilates|yoga|cadillac|wunda chair|springboard|ladder barrel/i.test([e.name,...e.equipment].join(" "));
+const balancedRequested=(a:AiInput)=>resistanceGoal(a)&&a.days>=3&&/\b(?:balanced|powerbuilding|full.body)\b/i.test(a.instructions)&&!/\b(?:only|no upper body|no lower body|no back|avoid back|no arms|avoid arms|no shoulders|avoid shoulders|no pull|avoid pull|no biceps|no triceps)\b/i.test(a.instructions);
+const movementPriority:Movement[]=["horizontal pull","vertical pull","horizontal push","vertical push","knee dominant","hip dominant","hamstring curl","shoulder isolation","biceps","triceps","calves","core"];
+const conventionalNames:Partial<Record<Movement,string[]>>={
+ "horizontal pull":["chest supported dumbbell row","cable row seated","barbell row","single arm dumbbell row","cable row"],
+ "vertical pull":["cable lat pulldown","lat pulldown neutral grip","pull up","chin up","pull up assisted"],
+ "horizontal push":["barbell bench press","dumbbell bench press","incline dumbbell bench press","machine chest press","push up"],
+ "vertical push":["seated dumbbell press","barbell overhead press","machine shoulder press","dumbbell shoulder press standing"],
+ "knee dominant":["back squat","front squat","bulgarian split squat","leg extension machine","goblet squat"],
+ "hip dominant":["romanian deadlift","barbell hip thrust","barbell deadlift","glute bridge","back extension"],
+ "hamstring curl":["seated leg curl","hamstring curl lying machine","cable leg curl"],
+ "shoulder isolation":["dumbbell lateral raise","cable lateral raise","cable rear delt fly","dumbbell rear delt fly"],
+ "biceps":["bicep curl dumbbell","ez bar curl","dumbbell hammer curl","bayesian cable curl"],
+ "triceps":["cable triceps pushdown","triceps pushdown rope","cable overhead triceps extension"],
+ "calves":["calf raise seated","standing calf raise","bodyweight calf raise"],
+ "core":["ab wheel rollout","plank","cable crunch","pallof press"]
+};
+function standardRank(e:Master){const i=conventionalNames[movementGroup(e)]?.indexOf(normalized(e.name))??-1;return i<0?0:20-i;}
 export function candidates(a:AiInput,source:string){
  const words=(a.instructions+" "+source+" "+a.goal).toLowerCase().split(/[^a-z]+/).filter(x=>x.length>3).map(x=>x.replace(/s$/,""));const rules=weeklyRequirements(a.instructions);
  const isMind=["Pilates","Yoga","Mobility"].includes(a.goal);
- return MASTER_EXERCISES.filter(e=>e.details&&e.equipment.length&& (a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).filter(e=>!rules.some(r=>r.excluded&&liftMatches(e.name,r.family))).map(e=>({e,score:rules.reduce((n,r)=>n+(!r.excluded&&liftMatches(e.name,r.family)?(r.split&&conventionalDeadlift(e.name)?10000:1000):0),0)+words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score).slice(0,125).map(({e})=>({id:e.id,name:e.name,muscles:e.primaryMuscles,equipment:e.equipment}));
+ const ranked=MASTER_EXERCISES.filter(e=>e.details&&e.equipment.length&& (a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).filter(e=>!resistanceGoal(a)||!mindBody(e)||/\b(?:pilates|yoga|reformer)\b/i.test(a.instructions)).filter(e=>!rules.some(r=>r.excluded&&liftMatches(e.name,r.family))).map(e=>({e,score:(resistanceGoal(a)?standardRank(e):0)+rules.reduce((n,r)=>n+(!r.excluded&&liftMatches(e.name,r.family)?(r.split&&conventionalDeadlift(e.name)?10000:1000):0),0)+words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score);
+ const result:Master[]=[];const seen=new Set<string>();
+ const add=(e:Master)=>{if(!seen.has(e.id)&&result.length<125){seen.add(e.id);result.push(e);}};
+ // Preserve required lift families first, then round-robin across movement patterns.
+ if(resistanceGoal(a)){
+ for(const r of rules.filter(r=>!r.excluded)){const pool=ranked.filter(({e})=>liftMatches(e.name,r.family));if(r.split){pool.filter(({e})=>conventionalDeadlift(e.name)).slice(0,2).forEach(({e})=>add(e));pool.filter(({e})=>!conventionalDeadlift(e.name)).slice(0,8).forEach(({e})=>add(e));}else pool.slice(0,8).forEach(({e})=>add(e));}
+ const buckets=movementPriority.map(g=>ranked.filter(({e})=>movementGroup(e)===g).map(({e})=>e));
+ for(let i=0;i<8;i++)for(const b of buckets)if(b[i])add(b[i]);
+ }
+ ranked.forEach(({e})=>add(e));
+ return result.map(e=>({id:e.id,name:e.name,muscles:e.primaryMuscles,equipment:e.equipment,movement:movementGroup(e),kind:e.details?.exerciseType||"Compound"}));
 }
 export const outputSchema={type:"object",additionalProperties:false,required:["name","workouts"],properties:{name:{type:"string"},workouts:{type:"array",items:{type:"object",additionalProperties:false,required:["day","title","exercises"],properties:{day:{type:"integer"},title:{type:"string"},exercises:{type:"array",items:{type:"string"}}}}}}} as const;
 export class AiValidationError extends Error {
@@ -168,6 +214,72 @@ function estimatedSeconds(lines:string[]){
  const work=isTimedTarget(e.reps)?count*(/min$/i.test(e.reps)?60:1):Math.max(20,count*3);
  return seconds+n*work+Math.max(0,n-1)*(parseInt(e.rest,10)||0)+60;},8*60);
 }
+const groupOfLine=(line:string)=>{const e=masterByName.get(normalized(readPrescription(line).name));return e?movementGroup(e):"other";};
+const setsOf=(line:string)=>Number(readPrescription(line).sets);
+const upperPull=(g:Movement)=>g==="horizontal pull"||g==="vertical pull";
+const upperPush=(g:Movement)=>g==="horizontal push"||g==="vertical push";
+const lowerBody=(g:Movement)=>g==="knee dominant"||g==="hip dominant"||g==="hamstring curl";
+export function weeklyMovementVolume(week:AiSession[]){
+ const counts:Partial<Record<Movement,number>>={};
+ for(const w of week)for(const l of w.exercises){const group=groupOfLine(l);counts[group]=(counts[group]||0)+setsOf(l);}
+ return counts;
+}
+export function balanceStrengthWeek(a:AiInput,week:AiSession[],allowed:ReturnType<typeof candidates>,planned:PlannedSlot[]|null){
+ if(!balancedRequested(a))return [] as string[];
+ const rules=weeklyRequirements(a.instructions),notes:string[]=[];
+ const fixedCount=(w:AiSession)=>planned?.find(p=>p.day===w.offset)?.main.length||0;
+ const isLocked=(w:AiSession,i:number)=>i<fixedCount(w)||rules.some(r=>!r.excluded&&liftMatches(readPrescription(w.exercises[i]).name,r.family));
+ const pools=(g:Movement)=>allowed.filter(e=>e.movement===g&&!rules.some(r=>liftMatches(e.name,r.family))).filter(e=>!mindBody(masterByName.get(normalized(e.name))!)).sort((x,y)=>standardRank(masterByName.get(normalized(y.name))!)-standardRank(masterByName.get(normalized(x.name))!));
+ const count=(g:Movement)=>weeklyMovementVolume(week)[g]||0;
+ const desired:Partial<Record<Movement,number>>={"horizontal pull":a.minutes>=45?6:3,"vertical pull":a.minutes>=45?6:3,"shoulder isolation":3,"biceps":3,"triceps":3,"hamstring curl":3};
+ const explicit=(g:Movement)=>g==="biceps"||g==="triceps"?/\b(?:arms?|biceps|triceps)\b/i.test(a.instructions):g==="shoulder isolation"?/\bshoulders?\b/i.test(a.instructions):true;
+ const volumeGoals=movementPriority.filter(g=>desired[g]&&explicit(g));
+ const totalPush=()=>count("horizontal push")+count("vertical push");
+ const totalPull=()=>count("horizontal pull")+count("vertical pull");
+ const groupCeiling=(g:Movement)=>g==="hip dominant"?12:g==="horizontal push"||g==="vertical push"?Math.max(9,totalPull()+3):g==="other"?3:12;
+ let edits=0;
+ // Correct missing movements by replacing redundant, unlocked accessories; otherwise add when time permits.
+ function addMovement(g:Movement){
+ const candidates=pools(g);if(!candidates.length)return false;
+ const options=week.flatMap(w=>{
+ const lower=w.exercises.some(l=>lowerBody(groupOfLine(l))&&setsOf(l)>=3);
+ const upper=w.exercises.some(l=>upperPush(groupOfLine(l))||upperPull(groupOfLine(l)));
+ const affinity=g==="hamstring curl"?(lower?0:8):(upper&&!lower?0:lower?8:2);
+ const used=new Set(w.exercises.map(l=>normalized(readPrescription(l).name)));
+ const picked=candidates.find(e=>!used.has(normalized(e.name))&&!week.some(v=>v.exercises.some(l=>normalized(readPrescription(l).name)===normalized(e.name))))||candidates.find(e=>!used.has(normalized(e.name)));
+ if(!picked)return [];
+ const l=prescriptionWithRpe(picked.name,3,upperPull(g)?"8-12":"10-15",upperPull(g)?90:60,7);
+ const result:{w:AiSession;lines:string[];score:number}[]=[];
+ const consider=(lines:string[],score:number)=>{if(lines.length<=10&&lines.reduce((n,x)=>n+setsOf(x),0)<=40&&estimatedSeconds(lines)<=a.minutes*60)result.push({w,lines,score:score+affinity});};
+ for(let i=fixedCount(w);i<w.exercises.length;i++){
+ if(isLocked(w,i))continue;
+ const old=groupOfLine(w.exercises[i]);if(old===g)continue;
+ const minimum=desired[old]||0;
+ if(count(old)-setsOf(w.exercises[i])<minimum)continue;
+ const same=w.exercises.filter(x=>groupOfLine(x)===old).length;
+ const excess=count(old)>groupCeiling(old)||same>1||upperPush(old)&&totalPush()>totalPull()+3;
+ if(!excess&&old!=="other")continue;
+ const lines=w.exercises.slice();lines[i]=l;consider(lines,excess?0:5);
+ }
+ consider([...w.exercises,l],10+w.exercises.length);
+ return result;
+ }).sort((x,y)=>x.score-y.score);
+ if(!options.length)return false;
+ options[0].w.exercises=options[0].lines;edits++;return true;
+ }
+ for(const g of volumeGoals){let loops=0;while(count(g)<(desired[g]||0)&&loops++<3)if(!addMovement(g))break;}
+ // If pressing volume remains excessive, exchange redundant pressing for actual pulls.
+ for(let i=0;i<4&&totalPush()>totalPull()+6;i++)if(!addMovement(count("horizontal pull")<=count("vertical pull")?"horizontal pull":"vertical pull"))break;
+ for(const w of week){
+ const lock=fixedCount(w),base=w.exercises.slice(0,lock),support=w.exercises.slice(lock);
+ const rank=(l:string)=>{const m=masterByName.get(normalized(readPrescription(l).name));return m?.details?.exerciseType==="Compound"&&groupOfLine(l)!=="core"?0:1;};
+ w.exercises=[...base,...support.sort((x,y)=>rank(x)-rank(y))];
+ }
+ if(edits)notes.push("Gym Log adjusted "+edits+" supporting exercise selections to improve movement balance and session fit.");
+ for(const g of volumeGoals)if(count(g)<(desired[g]||0))notes.push("Review "+g+" volume: "+count(g)+" sets; the available time, equipment or exercise restrictions limited the balance adjustment.");
+ if(totalPush()>totalPull()+6)notes.push("Review upper-body push/pull balance: "+totalPush()+" pressing sets versus "+totalPull()+" pulling sets.");
+ return notes;
+}
 export function progressionPhase(a:AiInput,week:number){
  const active=(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3;
  if(!active)return {label:"Base week",deload:false,rpeDelta:0};
@@ -209,7 +321,7 @@ export function qualityReview(a:AiInput,week:AiSession[]){
  const muscles=new Map<string,number>();
  for(const w of ordered)for(const line of w.exercises){const e=readPrescription(line);const master=MASTER_EXERCISES.find(x=>x.name===e.name);for(const muscle of master?.primaryMuscles||[]){const k=muscle.toLowerCase();muscles.set(k,(muscles.get(k)||0)+Number(e.sets));}}
  if(a.goal==="Strength"||a.goal==="Hypertrophy"){const high=[...muscles].filter(([m,n])=>n>22&&!["core","back"].includes(m)).map(([m,n])=>m+" ("+n+" sets)");if(high.length)warnings.push("Review high weekly primary-muscle volume: "+high.join(", ")+". Compound sets can overlap.");}
- return {warnings,progression:(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3?"Gym Log applies a conservative four-week effort cycle, with reduced sets and RPE every fourth week. No fixed load increases.":"Repeating base week; adjust targets to the trainee's needs.",requirements:weeklyRequirements(a.instructions).map(r=>r.excluded?"Exclude "+r.family:r.days+" "+r.family+" training days/week"+(r.split?" (one conventional, one variation)":""))};
+ return {warnings,movementVolume:weeklyMovementVolume(week),progression:(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3?"Gym Log applies a conservative four-week effort cycle, with reduced sets and RPE every fourth week. No fixed load increases.":"Repeating base week; adjust targets to the trainee's needs.",requirements:weeklyRequirements(a.instructions).map(r=>r.excluded?"Exclude "+r.family:r.days+" "+r.family+" training days/week"+(r.split?" (one conventional, one variation)":""))};
 }
 export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof candidates>,planned:PlannedSlot[]|null=null):AiProgram{
  const v=normalizeProgramEnvelope(raw,a);
@@ -246,9 +358,11 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  week.push({offset:slot.day,title,exercises:lines});
  }else week.push({offset:w.day,title:w.title.trim(),exercises:lines});
  }
+ const balanceNotes=balanceStrengthWeek(a,week,allowed,planned);
  validateWeeklyRequirements(a,week);
+ if(week.some(w=>!validatePrescriptionLines(w.exercises)))return reject("balance_format");
  const sessions=expandAiWeek(a,week);
  if(sessions.some(w=>!validatePrescriptionLines(w.exercises)))return reject("progression_format");
  if(new TextEncoder().encode(JSON.stringify(sessions)).length>60000)return reject("program_size");
- const review=qualityReview(a,week);if(planned)review.warnings.unshift("Required lifts were scheduled by Gym Log; the AI supplied the supporting exercises."+(adjusted?" "+adjusted+" duplicate, conflicting or over-budget accessory selections were omitted from the base week.":""));return {name:String(v.name).trim(),weeks:a.weeks,sessions,review};
+ const review=qualityReview(a,week);review.warnings.push(...balanceNotes);if(planned)review.warnings.unshift("Required lifts were scheduled by Gym Log; the AI supplied the supporting exercises."+(adjusted?" "+adjusted+" duplicate, conflicting or over-budget accessory selections were omitted from the base week.":""));return {name:String(v.name).trim(),weeks:a.weeks,sessions,review};
 }

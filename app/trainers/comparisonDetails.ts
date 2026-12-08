@@ -1,4 +1,78 @@
 export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];example:string;faq:string[][]}>={
+  "hevy-coach":{
+  "reviewed": "December 8, 2026",
+  "rows": [
+    [
+      "Starting price",
+      "$9 USD/month for up to 20 clients",
+      "From $25 USD/month; select roster size for quote"
+    ],
+    [
+      "50-client plan",
+      "$25 USD/month",
+      "Check current roster quote"
+    ],
+    [
+      "Trial",
+      "30 days, no card",
+      "30 days, no card"
+    ],
+    [
+      "Program builder",
+      "Editable templates, sets, reps, duration, effort and rest",
+      "Reusable plans, custom exercises and workout builder"
+    ],
+    [
+      "Delivery",
+      "Date-based client calendar with approvals and revisions",
+      "Assign plans through Hevy"
+    ],
+    [
+      "Client logging",
+      "Responsive browser app",
+      "Native Hevy client app; Hevy Pro included"
+    ],
+    [
+      "Exercise guidance",
+      "Shared exercise identities and written guidance where available",
+      "Exercise demonstration library"
+    ],
+    [
+      "Progress",
+      "Actual sets, timed results, completion and measurements",
+      "Performance, adherence, measurements and visual progress tools"
+    ],
+    [
+      "Teams and lead forms",
+      "Independent coach workspace; no equivalent team or lead-form suite claimed",
+      "Team features and Grow contact forms"
+    ],
+    [
+      "Messaging",
+      "Private messages and notifications",
+      "Client chat and notifications"
+    ]
+  ],
+  "example": "For 20 strength clients, compare the roster quote and actual workflows. In Gym Log, import a block, adjust the targets, assign dates and have your client approve it. Review results before revising the plan. Hevy Coach may be a better fit if its native apps, included Hevy Pro, video guidance or team tools are important.",
+  "faq": [
+    [
+      "Are the platforms identical?",
+      "No. Gym Log is calendar-first and browser-based with client-approved assignments. Hevy Coach has a broader native app ecosystem."
+    ],
+    [
+      "Does my client need Gym Log Pro?",
+      "No. Core tracking and coaching access are free for the client; private media and backup tools are optional."
+    ],
+    [
+      "Can I prescribe a timed exercise?",
+      "Yes. Set a duration target and have your client enter actual minutes and seconds."
+    ],
+    [
+      "Can all my Hevy Coach history move automatically?",
+      "No automatic cross-platform migration is claimed. Preserve your existing records and review a test program import first."
+    ]
+  ]
+},
   "trainerize": {
     "reviewed": "December 7, 2026",
     "rows": [

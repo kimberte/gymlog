@@ -34,6 +34,21 @@ export const WORKOUT_COMPARISONS=[
         "Personal cloud history",
         "Pro backup and restore; free history is device-local",
         "Multi-device syncing"
+      ],
+      [
+        "Timed exercises",
+        "Minutes and seconds alongside lifting sets",
+        "Duration tracking in supported exercises"
+      ],
+      [
+        "Exercise guidance",
+        "Shared searchable exercise registry and written guidance where available",
+        "Exercise guidance and demonstrations"
+      ],
+      [
+        "Coaching",
+        "Client-approved trainer assignments",
+        "Hevy Coach integration"
       ]
     ],
     "sections": [
@@ -72,6 +87,14 @@ export const WORKOUT_COMPARISONS=[
       [
         "Hevy website",
         "https://www.hevyapp.com/"
+      ],
+      [
+        "Hevy workout tracking",
+        "https://www.hevyapp.com/features/track-workouts/"
+      ],
+      [
+        "Hevy exercise library",
+        "https://www.hevyapp.com/features/exercise-library/"
       ]
     ]
   },
@@ -148,6 +171,166 @@ export const WORKOUT_COMPARISONS=[
       [
         "Strong official App Store listing",
         "https://apps.apple.com/ca/app/strong-workout-tracker-gym-log/id464254577"
+      ]
+    ]
+  },
+  {
+    "slug": "boostcamp",
+    "brand": "Boostcamp",
+    "description": "Compare Boostcamp and Gym Log for free programs, strength tracking and calendar planning.",
+    "intro": "Boostcamp offers a large library of community and coach-designed strength programs. Gym Log focuses on calendar-based planning and browser logging with editable training routines.",
+    "rows": [
+      [
+        "Free logging",
+        "Unlimited workout logs",
+        "Free workout tracker"
+      ],
+      [
+        "Programs",
+        "Free public library with editable routines and labeled adaptations",
+        "Large free library; additional exclusive coach programs in Pro"
+      ],
+      [
+        "Planning",
+        "Import a training block into dated calendar slots",
+        "Follow structured programs or create your own"
+      ],
+      [
+        "Customization",
+        "Sets, reps, durations, effort and rest targets",
+        "Custom program builder and exercise substitutions"
+      ],
+      [
+        "Progress",
+        "All-time structured exercise history",
+        "Free weekly reports; advanced analytics in Pro"
+      ],
+      [
+        "Devices",
+        "Responsive browser app with optional home-screen install",
+        "Native workout apps and web program tools"
+      ]
+    ],
+    "sections": [
+      [
+        "Choose the right program",
+        "Boostcamp is worth exploring if you want a particular coach-designed strength plan. Gym Log lets you filter plans by experience, equipment and frequency, then put sessions on dates that fit your schedule."
+      ],
+      [
+        "Make the calendar work for you",
+        "Import a plan, review its instructions and change the exercise selection or timing when needed. Log the actual results on each training day rather than treating prescribed targets as completed work."
+      ],
+      [
+        "Keep your previous records",
+        "Archive your current history before switching. Test a new block in Gym Log; optional Pro includes reviewed CSV tools and backup. Automatic transfer from Boostcamp is not promised."
+      ]
+    ],
+    "faq": [
+      [
+        "Are Boostcamp programs free?",
+        "Many are free; Pro offers additional coach programs and advanced tools. Check the current official library."
+      ],
+      [
+        "Are named Gym Log programs official versions?",
+        "Some listings are independent alternatives and are labeled accordingly. Consult the original source for official loading rules."
+      ],
+      [
+        "Can I use Gym Log without installing an app?",
+        "Yes. Create a free account in a supported browser. Free personal history stays on the device."
+      ]
+    ],
+    "sources": [
+      [
+        "Boostcamp features",
+        "https://www.boostcamp.app/features"
+      ],
+      [
+        "Boostcamp program library",
+        "https://www.boostcamp.app/features/program-library"
+      ],
+      [
+        "Boostcamp homepage",
+        "https://www.boostcamp.app/"
+      ]
+    ]
+  },
+  {
+    "slug": "fitbod",
+    "brand": "Fitbod",
+    "description": "Compare Fitbod with Gym Log for personalized training, free tracking and calendar scheduling.",
+    "intro": "Fitbod generates personalized workouts. Gym Log lets you select or build a training plan, schedule it and log your actual performance. Choose according to how much control you want over program selection.",
+    "rows": [
+      [
+        "Recommendations",
+        "Choose an existing routine or build your own",
+        "Personalized workout generation"
+      ],
+      [
+        "Free access",
+        "Free core logging and programs",
+        "Subscription with new-user trial"
+      ],
+      [
+        "Schedule",
+        "Dated workout calendar and reminders",
+        "Personalized plan and adjustable workout settings"
+      ],
+      [
+        "Logging",
+        "Sets, reps, weights, durations and notes",
+        "Exercise tracking and progress insights"
+      ],
+      [
+        "Equipment",
+        "Filter programs by equipment and customize exercises",
+        "Equipment preferences influence generated sessions"
+      ],
+      [
+        "Access",
+        "Browser-first; optional Pro backup and restore",
+        "Native fitness apps and paid membership"
+      ]
+    ],
+    "sections": [
+      [
+        "Generated sessions or a repeatable block",
+        "Fitbod may suit you if you want software to select movements and adapt workouts. Gym Log does not offer an equivalent automated recovery-based generator; choose your own progression or work with a coach."
+      ],
+      [
+        "Plan around your real week",
+        "Schedule workouts for the days you can train, move an incomplete session when plans change, and combine strength and timed cardio in the same calendar."
+      ],
+      [
+        "Compare the ongoing cost",
+        "Gym Log core personal logging is free. Fitbod lists monthly and annual subscriptions with a trial. Prices and conditions can differ by region and platform. Test the actual logging experience."
+      ]
+    ],
+    "faq": [
+      [
+        "Is Gym Log a free Fitbod alternative?",
+        "Yes for workout logging and planning, not as an equivalent personalized workout generator."
+      ],
+      [
+        "Does Gym Log automatically choose workouts based on recovery?",
+        "No. You choose a program and adjust it based on your goals and results."
+      ],
+      [
+        "Can I log a duration-only exercise?",
+        "Yes. Timed exercises can be completed without weight or repetitions."
+      ]
+    ],
+    "sources": [
+      [
+        "Fitbod subscriptions",
+        "https://help.fitbod.me/hc/en-us/sections/1500000506081-Subscriptions"
+      ],
+      [
+        "How Fitbod works",
+        "https://help.fitbod.me/hc/en-us/sections/360001078993-Understanding-Fitbod-How-It-Works"
+      ],
+      [
+        "Fitbod plan settings",
+        "https://help.fitbod.me/hc/en-us/articles/34336407191191-My-Plan"
       ]
     ]
   }

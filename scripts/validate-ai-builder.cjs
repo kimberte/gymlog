@@ -1,6 +1,6 @@
 const fs=require("node:fs"),assert=require("node:assert/strict"),ts=require("typescript");
 require.extensions[".ts"]=(mod,filename)=>mod._compile(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,filename);
-const {parseInput,creditsFor,candidates,validateProgram,normalizeAiTarget,MAX_INPUT_BYTES,MAX_OUTPUT_TOKENS,MODEL_INPUT_MICROUSD,MODEL_OUTPUT_MICROUSD}=require("../app/lib/aiBuilder.ts");
+const {parseInput,creditsFor,candidates,validateProgram,normalizeAiTarget,decodeAiExercise,MAX_INPUT_BYTES,MAX_OUTPUT_TOKENS,MODEL_INPUT_MICROUSD,MODEL_OUTPUT_MICROUSD}=require("../app/lib/aiBuilder.ts");
 const {prepare}=require("../app/lib/aiBuilderServer.ts");
 const {prescriptionDraft}=require("../app/lib/structuredCoaching.ts");
 const input={goal:"Strength",level:"Intermediate",equipment:"Full gym",weeks:4,days:3,minutes:60,instructions:"Glutes and back",source:""};
@@ -18,7 +18,7 @@ const body=candidates({...input,equipment:"Bodyweight"},"");assert.ok(body.lengt
 console.log("AI builder tests passed: bounded inputs, credit tiers, candidate allowlist, model output rejection, weekly expansion, no fabricated actuals and cost reservation calculation.");
 
 const gatewaySource=fs.readFileSync(require("node:path").join(__dirname,"../app/lib/aiBuilderServer.ts"),"utf8");
-assert.ok(gatewaySource.includes('reasoning:{effort:"low"}'),"Gateway must use portable reasoning effort, not native instant");
+assert.ok(gatewaySource.includes('reasoning:{effort:"none"}'),"Gateway must use portable reasoning effort, not native instant");
 assert.ok(gatewaySource.includes("max_tokens:MAX_OUTPUT_TOKENS"),"Provider output cap required");
 
 for(const [raw,expected] of [["8 – 12 reps","8-12"],["30 seconds","30 sec"],["2 minutes","2 min"]])assert.equal(normalizeAiTarget(raw),expected);
@@ -31,3 +31,5 @@ const invalidWrapped=structuredClone(sample);invalidWrapped.workouts[0].exercise
 
 const longInput={...input,weeks:12};const longContext=prepare(longInput,"");assert.ok(!Object.hasOwn(JSON.parse(longContext.body).request,"weeks"),"Do not request repeated weeks from AI");assert.equal(validateProgram(sample,longInput,ctx.allowed).sessions.length,36);assert.ok(MAX_OUTPUT_TOKENS===6500);assert.ok(Buffer.byteLength(longContext.body+longContext.system)<=MAX_INPUT_BYTES);
 const studioSource=fs.readFileSync(require("node:path").join(__dirname,"../app/trainers/live/CoachProgramBuilder.tsx"),"utf8");assert.ok(studioSource.includes('isolated&&tab==="ai"'));assert.ok(studioSource.includes('if(isolated)return;'));assert.ok(studioSource.includes('setEditingId(null);changeDraft(list)'));
+
+const fiveDay={...input,days:5,weeks:12};const fiveCtx=prepare(fiveDay,"");const compact={name:"Five day training",workouts:[0,1,2,4,5].map(day=>({day,title:"Day "+day,exercises:Array.from({length:5},(_,i)=>(i+1)+"|3|8-12|90|7")}))};const longPlan=validateProgram(compact,fiveDay,fiveCtx.allowed);assert.equal(longPlan.sessions.length,60);assert.ok(longPlan.sessions.every(w=>w.exercises.length===5&&prescriptionDraft(w.title,w.exercises).rows.length===15));assert.ok(JSON.stringify(compact).length<1200);assert.equal(decodeAiExercise("1|3|30 sec|60|7",fiveCtx.allowed).id,fiveCtx.allowed[0].id);for(const bad of ["0|3|8|90|7","999|3|8|90|7","1|3|8|90|7|x","1|3|8|a|7","1|99|8|90|7","1|3|AMRAP|90|7","1|3|8|999|7","1|3|8|90|10"]){const invalid=structuredClone(compact);invalid.workouts[0].exercises[0]=bad;assert.throws(()=>validateProgram(invalid,fiveDay,fiveCtx.allowed));}assert.equal(JSON.parse(fiveCtx.body).exercises[0].ref,1);

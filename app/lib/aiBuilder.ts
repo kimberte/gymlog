@@ -25,7 +25,7 @@ export function candidates(a:AiInput,source:string){
  const isMind=["Pilates","Yoga","Mobility"].includes(a.goal);
  return MASTER_EXERCISES.filter(e=>e.details&&e.equipment.length&& (a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).map(e=>({e,score:words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score).slice(0,125).map(({e})=>({id:e.id,name:e.name,muscles:e.primaryMuscles,equipment:e.equipment}));
 }
-export const outputSchema={type:"object",additionalProperties:false,required:["name","workouts"],properties:{name:{type:"string"},workouts:{type:"array",items:{type:"object",additionalProperties:false,required:["day","title","exercises"],properties:{day:{type:"integer"},title:{type:"string"},exercises:{type:"array",items:{type:"object",additionalProperties:false,required:["id","sets","target","rest","rpe"],properties:{id:{type:"string"},sets:{type:"integer"},target:{type:"string"},rest:{type:"integer"},rpe:{type:"integer"}}}}}}}}} as const;
+export const outputSchema={type:"object",additionalProperties:false,required:["name","workouts"],properties:{name:{type:"string"},workouts:{type:"array",items:{type:"object",additionalProperties:false,required:["day","title","exercises"],properties:{day:{type:"integer"},title:{type:"string"},exercises:{type:"array",items:{type:"string"}}}}}}} as const;
 export class AiValidationError extends Error {
  constructor(public readonly code:string){super(code);this.name="AiValidationError";}
 }
@@ -67,6 +67,18 @@ export function describeProgramShape(raw:unknown){
  const root=object(raw);
  return {root:info(raw),nested:root?wrapperKeys.filter(k=>own(root,k)!==undefined).map(k=>({key:k,shape:info(own(root,k))})):[]};
 }
+/** Compact wire format: one-based candidate index | sets | reps/time | rest seconds | RPE. */
+export function decodeAiExercise(value:unknown,allowed:ReturnType<typeof candidates>):{id:string;sets:number;target:string;rest:number;rpe:number}{
+ if(typeof value==="string"){
+ if(value.length>65)return reject("exercise_format");
+ const parts=value.split("|").map(x=>x.trim());
+ if(parts.length!==5||![parts[0],parts[1],parts[3],parts[4]].every(x=>/^\d{1,3}$/.test(x)))return reject("exercise_format");
+ const ref=Number(parts[0]);if(ref<1||ref>allowed.length)return reject("exercise_id");
+ return {id:allowed[ref-1].id,sets:Number(parts[1]),target:parts[2],rest:Number(parts[3]),rpe:Number(parts[4])};
+ }
+ // Compatibility with the previously validated, verbose format. The same checks below still apply.
+ if(!object(value))return reject("exercise_format");return value as {id:string;sets:number;target:string;rest:number;rpe:number};
+}
 export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof candidates>):AiProgram{
  const v=normalizeProgramEnvelope(raw,a);
  if(!text(v.name,100))return reject("program_name");
@@ -77,7 +89,8 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  if(!w||!Number.isInteger(w.day)||w.day<0||w.day>6||offsets.has(w.day))return reject("day_offset");
  if(!text(w.title,100)||!Array.isArray(w.exercises)||w.exercises.length<1||w.exercises.length>10)return reject("workout_shape");
  offsets.add(w.day);let sets=0;
- const lines=w.exercises.map(e=>{
+ const lines=w.exercises.map(rawExercise=>{
+ const e=decodeAiExercise(rawExercise,allowed);
  if(!e||typeof e.id!=="string")return reject("exercise_id");
  const name=ids.get(e.id.trim());if(!name)return reject("exercise_id");
  if(!Number.isInteger(e.sets)||e.sets<1||e.sets>8)return reject("set_count");

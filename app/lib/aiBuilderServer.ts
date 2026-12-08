@@ -3,7 +3,7 @@ import {PROGRAMS} from "./programs";
 import {readPrescription} from "./structuredCoaching";
 import {getMasterExercise} from "./exerciseRegistry";
 import {getProgramWorkouts} from "../workout-programs/programWorkouts";
-import {model,MAX_INPUT_BYTES,MAX_OUTPUT_TOKENS,outputSchema,candidates,validateProgram,type AiInput,type AiMode} from "./aiBuilder";
+import {model,MODEL_INPUT_MICROUSD,MODEL_OUTPUT_MICROUSD,MAX_INPUT_BYTES,MAX_OUTPUT_TOKENS,outputSchema,candidates,validateProgram,type AiInput,type AiMode} from "./aiBuilder";
 export function testDb(){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL, key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  // Owner-approved shared DB: only isolated gl_ai_* writes from this preview branch.
@@ -34,7 +34,7 @@ export function prepare(a:AiInput,source:string){
 export async function generate(a:AiInput,p:ReturnType<typeof prepare>){
  const key=process.env.GYMLOG_AI_TEST_GATEWAY_KEY;if(!key)throw Error("Dedicated test gateway key not configured.");
  // One bounded request, no client retries or alternate models, no tools.
- const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,reasoning:{effort:"none"},max_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema:outputSchema}},providerOptions:{gateway:{only:["azure"],order:["azure"]}}})});
+ const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,reasoning:{effort:"instant"},max_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema:outputSchema}},providerOptions:{gateway:{only:["inception"],order:["inception"]}}})});
  if(!response.ok){
  const raw=await response.json().catch(()=>null);
  const kind=String(raw?.error?.type||raw?.error?.code||"").slice(0,80);
@@ -47,6 +47,6 @@ export async function generate(a:AiInput,p:ReturnType<typeof prepare>){
  }
  const data=await response.json();const input=Number(data.usage?.prompt_tokens),output=Number(data.usage?.completion_tokens);
  const known=Number.isInteger(input)&&input>=0&&Number.isInteger(output)&&output>=0;
- const usage=known?{input_tokens:input,output_tokens:output,estimated_microusd:Math.ceil(input*0.75+output*4.5)}:{};
+ const usage=known?{input_tokens:input,output_tokens:output,estimated_microusd:Math.ceil(input*MODEL_INPUT_MICROUSD+output*MODEL_OUTPUT_MICROUSD)}:{};
  try{if(data.choices?.[0]?.finish_reason!=="stop"||typeof data.choices[0].message?.content!=="string")throw Error("Incomplete model output.");return {program:validateProgram(JSON.parse(data.choices[0].message.content),a,p.allowed),usage};}catch{return {program:null,usage};}
 }

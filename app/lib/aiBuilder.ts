@@ -8,7 +8,10 @@ export const goals=["Strength","Hypertrophy","General fitness","Endurance","Mobi
 export const levels=["Beginner","Intermediate","Advanced"];
 export const equipmentOptions=["Full gym","Dumbbells","Bodyweight","Resistance bands"];
 export const creditsFor=(weeks:number)=>weeks===1?1:weeks<=4?2:weeks<=8?3:4;
-export const model="openai/gpt-5.4-mini";
+// Test-only free-credit candidate; do not merge as production model.
+export const model="inception/mercury-3";
+export const MODEL_INPUT_MICROUSD=0.1;
+export const MODEL_OUTPUT_MICROUSD=0.35;
 export const MAX_INPUT_BYTES=12000,MAX_OUTPUT_TOKENS=3500;
 const text=(x:unknown,max:number)=>typeof x==="string"&&x.length<=max&&!/[\r\n·]/.test(x)&&x.trim().length>0;
 export function parseInput(x:unknown):AiInput{

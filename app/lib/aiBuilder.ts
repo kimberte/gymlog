@@ -20,10 +20,57 @@ export function parseInput(x:unknown):AiInput{
  if(!goals.includes(a.goal)||!levels.includes(a.level)||!equipmentOptions.includes(a.equipment)||!Number.isInteger(a.weeks)||a.weeks<1||a.weeks>12||!Number.isInteger(a.days)||a.days<1||a.days>7||![20,30,45,60,75,90].includes(a.minutes)||typeof a.instructions!=="string"||a.instructions.length>600||typeof a.source!=="string"||a.source.length>150)throw Error("Review your program choices.");
  return {goal:a.goal,level:a.level,equipment:a.equipment,weeks:a.weeks,days:a.days,minutes:a.minutes,instructions:a.instructions,source:a.source};
 }
+// Deterministic checks for supported explicit exercise-frequency instructions.
+type LiftFamily="deadlift"|"squat"|"bench";
+type WeeklyRequirement={family:LiftFamily;days:number;split:boolean;excluded:boolean};
+const liftNames:Record<LiftFamily,string>={deadlift:"deadlift",squat:"squat",bench:"bench press"};
+const counts:Record<string,number>={one:1,once:1,two:2,twice:2,three:3,four:4,five:5,six:6,seven:7};
+const countOf=(s:string)=>counts[s]||Number(s);
+export function weeklyRequirements(instructions:string):WeeklyRequirement[]{
+ const q=instructions.toLowerCase().replace(/[–—]/g,"-");
+ const results:WeeklyRequirement[]=[];
+ for(const family of ["deadlift","squat","bench"] as const){
+ const term=family==="bench"?"bench(?:\\s+press(?:es)?)?":family+"s?";
+ const excluded=new RegExp("\\b(?:no|avoid|exclude|without|do not include|don't include)\\s+(?:any\\s+)?"+term+"\\b").test(q);
+ const prefix=q.match(new RegExp("\\b(one|two|three|four|five|six|seven|[1-7])\\s+"+term+"(?:\\s+(?:sessions?|days?))?\\s*(?:a week|per week|weekly|each week)\\b"));
+ const suffix=q.match(new RegExp("\\b"+term+"\\s+(once|twice|one|two|three|four|five|six|seven|[1-7])(?:\\s+times?)?\\s*(?:a week|per week|weekly|each week)\\b"));
+ const count=prefix?.[1]||suffix?.[1];
+ const split=family==="deadlift"&&Boolean(count)&&countOf(count!)===2&&/\\b(?:traditional|conventional|standard)\\b/.test(q)&&/\\b(?:variation|variant)\\b/.test(q);
+ if(excluded&&!count)results.push({family,days:0,split:false,excluded:true});
+ else if(count&&!excluded)results.push({family,days:countOf(count),split,excluded:false});
+ // Conflicting text is left for user clarification rather than silently inventing a rule.
+ }
+ return results;
+}
+const normalized=(name:string)=>name.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+function liftMatches(name:string,family:LiftFamily){
+ const n=normalized(name);
+ return family==="deadlift"?/\\bdeadlift\\b/.test(n)||n==="rack pull":family==="squat"?/\\bsquat\\b/.test(n)&&!/\\bsplit squat\\b/.test(n):/\\bbench press\\b/.test(n);
+}
+function conventionalDeadlift(name:string){return /^(?:deadlift|barbell deadlift|conventional deadlift|deadlift conventional|barbell conventional deadlift|conventional barbell deadlift)$/.test(normalized(name));}
+export function requirementRefs(a:AiInput,allowed:ReturnType<typeof candidates>){
+ return weeklyRequirements(a.instructions).map(r=>{
+ const refs=allowed.flatMap((e,i)=>liftMatches(e.name,r.family)?[i+1]:[]);
+ const conventional=r.split?allowed.flatMap((e,i)=>conventionalDeadlift(e.name)?[i+1]:[]):[];
+ return {...r,refs,conventional,variants:r.split?refs.filter(n=>!conventional.includes(n)):[]};
+ });
+}
+export function validateWeeklyRequirements(a:AiInput,week:AiSession[]){
+ for(const rule of weeklyRequirements(a.instructions)){
+ const names=week.map(w=>w.exercises.map(line=>line.split(" · ")[0]));
+ const days=names.filter(items=>items.some(n=>liftMatches(n,rule.family)));
+ if(days.length!==rule.days)throw new AiValidationError(rule.excluded?"excluded_"+rule.family:"required_"+rule.family+"_frequency");
+ if(rule.split){
+ const conventionalDays=names.map((items,i)=>items.some(conventionalDeadlift)?i:-1).filter(i=>i>=0);
+ const variationDays=names.map((items,i)=>items.some(n=>liftMatches(n,"deadlift")&&!conventionalDeadlift(n))?i:-1).filter(i=>i>=0);
+ if(conventionalDays.length!==1||variationDays.length!==1||conventionalDays[0]===variationDays[0])throw new AiValidationError("required_deadlift_split");
+ }
+ }
+}
 export function candidates(a:AiInput,source:string){
- const words=(a.instructions+" "+source+" "+a.goal).toLowerCase().split(/[^a-z]+/).filter(x=>x.length>3);
+ const words=(a.instructions+" "+source+" "+a.goal).toLowerCase().split(/[^a-z]+/).filter(x=>x.length>3).map(x=>x.replace(/s$/,""));const rules=weeklyRequirements(a.instructions);
  const isMind=["Pilates","Yoga","Mobility"].includes(a.goal);
- return MASTER_EXERCISES.filter(e=>e.details&&e.equipment.length&& (a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).map(e=>({e,score:words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score).slice(0,125).map(({e})=>({id:e.id,name:e.name,muscles:e.primaryMuscles,equipment:e.equipment}));
+ return MASTER_EXERCISES.filter(e=>e.details&&e.equipment.length&& (a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).filter(e=>!rules.some(r=>r.excluded&&liftMatches(e.name,r.family))).map(e=>({e,score:rules.reduce((n,r)=>n+(!r.excluded&&liftMatches(e.name,r.family)?(r.split&&conventionalDeadlift(e.name)?10000:1000):0),0)+words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score).slice(0,125).map(({e})=>({id:e.id,name:e.name,muscles:e.primaryMuscles,equipment:e.equipment}));
 }
 export const outputSchema={type:"object",additionalProperties:false,required:["name","workouts"],properties:{name:{type:"string"},workouts:{type:"array",items:{type:"object",additionalProperties:false,required:["day","title","exercises"],properties:{day:{type:"integer"},title:{type:"string"},exercises:{type:"array",items:{type:"string"}}}}}}} as const;
 export class AiValidationError extends Error {
@@ -103,6 +150,7 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  if(!validatePrescriptionLines(lines))return reject("prescription_format");
  week.push({offset:w.day,title:w.title.trim(),exercises:lines});
  }
+ validateWeeklyRequirements(a,week);
  const sessions=Array.from({length:a.weeks},(_,i)=>week.map(w=>({...w,offset:w.offset+i*7,exercises:[...w.exercises]}))).flat().sort((x,y)=>x.offset-y.offset);
  if(new TextEncoder().encode(JSON.stringify(sessions)).length>60000)return reject("program_size");
  return {name:String(v.name).trim(),weeks:a.weeks,sessions};

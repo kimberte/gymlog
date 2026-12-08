@@ -1,8 +1,8 @@
 import {MASTER_EXERCISES} from "./exerciseRegistry";
-import {writePrescription,validatePrescriptionLines,validTargetRange} from "./structuredCoaching";
+import {writePrescription,readPrescription,validatePrescriptionLines,validTargetRange,isTimedTarget} from "./structuredCoaching";
 export type AiMode="trainer"|"individual";
 export type AiSession={offset:number;title:string;exercises:string[]};
-export type AiProgram={name:string;weeks:number;sessions:AiSession[]};
+export type AiProgram={name:string;weeks:number;sessions:AiSession[];review?:{warnings:string[];progression:string;requirements:string[]}};
 export type AiInput={goal:string;level:string;equipment:string;weeks:number;days:number;minutes:number;instructions:string;source:string};
 export const goals=["Strength","Hypertrophy","General fitness","Endurance","Mobility","Pilates","Yoga"];
 export const levels=["Beginner","Intermediate","Advanced"];
@@ -31,7 +31,7 @@ export function weeklyRequirements(instructions:string):WeeklyRequirement[]{
  for(const family of ["deadlift","squat","bench"] as const){
  const term=family==="bench"?"bench(?:\\s+press(?:es)?)?":family+"s?";
  const excluded=new RegExp("\\b(?:no|avoid|exclude|without|do not include|don't include)\\s+(?:any\\s+)?"+term+"\\b").test(q);
- const prefix=q.match(new RegExp("\\b(one|two|three|four|five|six|seven|[1-7])\\s+"+term+"(?:\\s+(?:sessions?|days?))?\\s*(?:a week|per week|weekly|each week)\\b"));
+ const prefix=q.match(new RegExp("\\b(one|two|three|four|five|six|seven|[1-7])\\s+"+term+"(?:\\s+(?:variations?|variants?|sessions?|days?))?\\s*(?:a week|per week|weekly|each week)\\b"));
  const suffix=q.match(new RegExp("\\b"+term+"\\s+(once|twice|one|two|three|four|five|six|seven|[1-7])(?:\\s+times?)?\\s*(?:a week|per week|weekly|each week)\\b"));
  const count=prefix?.[1]||suffix?.[1];
  const split=family==="deadlift"&&Boolean(count)&&countOf(count!)===2&&/\b(?:traditional|conventional|standard)\b/.test(q)&&/\b(?:variation|variant)\b/.test(q);
@@ -62,7 +62,7 @@ export function validateWeeklyRequirements(a:AiInput,week:AiSession[]){
  if(rule.split){
  const conventionalDays=names.map((items,i)=>items.some(conventionalDeadlift)?i:-1).filter(i=>i>=0);
  const variationDays=names.map((items,i)=>items.some(n=>liftMatches(n,"deadlift")&&!conventionalDeadlift(n))?i:-1).filter(i=>i>=0);
- if(conventionalDays.length!==1||variationDays.length!==1||conventionalDays[0]===variationDays[0])throw new AiValidationError("required_deadlift_split");
+ if(conventionalDays.length!==1||variationDays.length!==1||conventionalDays[0]===variationDays[0]||names.flat().filter(n=>conventionalDeadlift(n)).length!==1||names.flat().filter(n=>liftMatches(n,"deadlift")&&!conventionalDeadlift(n)).length!==1)throw new AiValidationError("required_deadlift_split");
  }
  }
 }
@@ -125,6 +125,49 @@ export function decodeAiExercise(value:unknown,allowed:ReturnType<typeof candida
  // Compatibility with the previously validated, verbose format. The same checks below still apply.
  if(!object(value))return reject("exercise_format");return value as {id:string;sets:number;target:string;rest:number;rpe:number};
 }
+export function progressionPhase(a:AiInput,week:number){
+ const active=(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3;
+ if(!active)return {label:"Base week",deload:false,rpeDelta:0};
+ const phase=week%4;
+ if(phase===3)return {label:"Recovery week",deload:true,rpeDelta:-2};
+ return {label:phase===0?"Foundation":phase===1?"Build":"Build intensity",deload:false,rpeDelta:phase*0.5};
+}
+function prescriptionWithRpe(name:string,sets:number,reps:string,rest:number,rpe:number){
+ const restText=rest+" sec";
+ return writePrescription({name,sets:String(sets),reps,load:"",rest:restText,notes:"",targets:Array.from({length:sets},()=>({type:"normal" as const,reps,load:"",rest:restText,rpe:String(rpe)}))});
+}
+export function expandAiWeek(a:AiInput,week:AiSession[]){
+ return Array.from({length:a.weeks},(_,i)=>{
+ const phase=progressionPhase(a,i);
+ return week.map(w=>({...w,offset:w.offset+i*7,exercises:w.exercises.map(line=>{
+ const e=readPrescription(line),base=Number(e.targets?.[0]?.rpe||7);
+ const cap=a.level==="Beginner"?7:8;
+ const rpe=Math.max(1,Math.min(cap,base+phase.rpeDelta));
+ const sets=phase.deload?Math.max(1,Math.ceil(Number(e.sets)*0.6)):Number(e.sets);
+ return prescriptionWithRpe(e.name,sets,e.reps,parseInt(e.rest,10)||0,rpe);
+ })}));
+ }).flat().sort((x,y)=>x.offset-y.offset);
+}
+export function qualityReview(a:AiInput,week:AiSession[]){
+ const warnings:string[]=[];
+ const ordered=[...week].sort((x,y)=>x.offset-y.offset);
+ const heavyLower=ordered.filter(w=>w.exercises.some(line=>{const e=readPrescription(line);return (liftMatches(e.name,"deadlift")||liftMatches(e.name,"squat"))&&Number(e.targets?.[0]?.rpe||0)>=7&&Number(e.sets)>=3;}));
+ if(heavyLower.some((w,i)=>heavyLower.some((v,j)=>i!==j&&((v.offset-w.offset+7)%7===1))))warnings.push("Heavy squat or deadlift sessions fall on consecutive days. Review lower-body recovery and rest-day placement.");
+ const deadliftDays=ordered.filter(w=>w.exercises.some(l=>liftMatches(readPrescription(l).name,"deadlift")));
+ if(deadliftDays.some((w,i)=>deadliftDays.some((v,j)=>i!==j&&((v.offset-w.offset+7)%7===1))))warnings.push("Deadlift sessions are adjacent across the repeating week; consider an intervening recovery day.");
+ for(const w of ordered){
+ let seconds=8*60;
+ for(const line of w.exercises){const e=readPrescription(line),n=Number(e.sets),m=e.reps.match(/^(\\d+)(?:\\s*[-–]\\s*(\\d+))?/);const count=Number(m?.[2]||m?.[1]||10);
+ const work=isTimedTarget(e.reps)?count*(/min$/i.test(e.reps)?60:1):Math.max(20,count*3);
+ seconds+=n*work+Math.max(0,n-1)*(parseInt(e.rest,10)||0)+60;
+ }
+ if(seconds>a.minutes*60)warnings.push("Day "+(w.offset+1)+" may exceed "+a.minutes+" minutes including warm-up, work, rest and transitions (estimated "+Math.ceil(seconds/60)+" min).");
+ }
+ const muscles=new Map<string,number>();
+ for(const w of ordered)for(const line of w.exercises){const e=readPrescription(line);const master=MASTER_EXERCISES.find(x=>x.name===e.name);for(const muscle of master?.primaryMuscles||[]){const k=muscle.toLowerCase();muscles.set(k,(muscles.get(k)||0)+Number(e.sets));}}
+ if(a.goal==="Strength"||a.goal==="Hypertrophy"){const high=[...muscles].filter(([m,n])=>n>22&&!["core","back"].includes(m)).map(([m,n])=>m+" ("+n+" sets)");if(high.length)warnings.push("Review high weekly primary-muscle volume: "+high.join(", ")+". Compound sets can overlap.");}
+ return {warnings,progression:(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3?"Gym Log applies a conservative four-week effort cycle, with reduced sets and RPE every fourth week. No fixed load increases.":"Repeating base week; adjust targets to the trainee's needs.",requirements:weeklyRequirements(a.instructions).map(r=>r.excluded?"Exclude "+r.family:r.days+" "+r.family+" training days/week"+(r.split?" (one conventional, one variation)":""))};
+}
 export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof candidates>):AiProgram{
  const v=normalizeProgramEnvelope(raw,a);
  if(!text(v.name,100))return reject("program_name");
@@ -143,14 +186,15 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  const target=normalizeAiTarget(e.target);
  if(!Number.isInteger(e.rest)||e.rest<0||e.rest>300)return reject("rest_range");
  if(!Number.isInteger(e.rpe)||e.rpe<1||e.rpe>9)return reject("rpe_range");
- sets+=e.sets;return writePrescription({name,sets:String(e.sets),reps:target,load:"RPE "+e.rpe,rest:e.rest+" sec",notes:""});
+ sets+=e.sets;return prescriptionWithRpe(name,e.sets,target,e.rest,Math.min(a.level==="Beginner"?7:8,e.rpe));
  });
  if(sets>40)return reject("session_volume");
  if(!validatePrescriptionLines(lines))return reject("prescription_format");
  week.push({offset:w.day,title:w.title.trim(),exercises:lines});
  }
  validateWeeklyRequirements(a,week);
- const sessions=Array.from({length:a.weeks},(_,i)=>week.map(w=>({...w,offset:w.offset+i*7,exercises:[...w.exercises]}))).flat().sort((x,y)=>x.offset-y.offset);
+ const sessions=expandAiWeek(a,week);
+ if(sessions.some(w=>!validatePrescriptionLines(w.exercises)))return reject("progression_format");
  if(new TextEncoder().encode(JSON.stringify(sessions)).length>60000)return reject("program_size");
- return {name:String(v.name).trim(),weeks:a.weeks,sessions};
+ return {name:String(v.name).trim(),weeks:a.weeks,sessions,review:qualityReview(a,week)};
 }

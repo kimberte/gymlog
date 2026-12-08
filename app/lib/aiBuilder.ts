@@ -22,12 +22,14 @@ export function parseInput(x:unknown):AiInput{
 }
 // Deterministic checks for supported explicit exercise-frequency instructions.
 type LiftFamily="deadlift"|"squat"|"bench"|"leg press";
-type WeeklyRequirement={family:LiftFamily;days:number;split:boolean;excluded:boolean};
+type WeeklyRequirement={family:LiftFamily;days:number;split:boolean;excluded:boolean;focus?:boolean};
 const counts:Record<string,number>={one:1,once:1,two:2,twice:2,three:3,four:4,five:5,six:6,seven:7};
 const countOf=(s:string)=>counts[s]||Number(s);
 export function weeklyRequirements(instructions:string):WeeklyRequirement[]{
  const q=instructions.toLowerCase().replace(/[–—]/g,"-");
  const results:WeeklyRequirement[]=[];
+ // Recognize affirmative strength-focus clauses without pretending a frequency was specified.
+ const focus=q.match(/\b(?:focus(?:ed)? on|prioritiz(?:e|ing))\s+(?:improving|building|developing|increasing)\s+([^.!?;]{1,180})/i)?.[1]||"";
  for(const family of ["deadlift","squat","bench","leg press"] as const){
  const term=family==="bench"?"bench(?:\\s+press(?:es)?)?":family+"s?";
  const excluded=new RegExp("\\b(?:no|avoid|exclude|without|do not include|don't include)\\s+(?:any\\s+)?"+term+"\\b").test(q);
@@ -37,6 +39,7 @@ export function weeklyRequirements(instructions:string):WeeklyRequirement[]{
  const split=family==="deadlift"&&Boolean(count)&&countOf(count!)===2&&/\b(?:traditional|conventional|standard)\b/.test(q)&&/\b(?:variation|variant)\b/.test(q);
  if(excluded&&!count)results.push({family,days:0,split:false,excluded:true});
  else if(count&&!excluded)results.push({family,days:countOf(count),split,excluded:false});
+ else if(!excluded&&family!=="leg press"&&focus&&!/\b(?:avoid|no|without|except|rather than|instead of|not)\b/.test(focus)&&new RegExp("\\b"+term+"\\b").test(focus))results.push({family,days:1,split:false,excluded:false,focus:true});
  // Conflicting text is left for user clarification rather than silently inventing a rule.
  }
  return results;
@@ -321,7 +324,7 @@ export function qualityReview(a:AiInput,week:AiSession[]){
  const muscles=new Map<string,number>();
  for(const w of ordered)for(const line of w.exercises){const e=readPrescription(line);const master=MASTER_EXERCISES.find(x=>x.name===e.name);for(const muscle of master?.primaryMuscles||[]){const k=muscle.toLowerCase();muscles.set(k,(muscles.get(k)||0)+Number(e.sets));}}
  if(a.goal==="Strength"||a.goal==="Hypertrophy"){const high=[...muscles].filter(([m,n])=>n>22&&!["core","back"].includes(m)).map(([m,n])=>m+" ("+n+" sets)");if(high.length)warnings.push("Review high weekly primary-muscle volume: "+high.join(", ")+". Compound sets can overlap.");}
- return {warnings,movementVolume:weeklyMovementVolume(week),progression:(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3?"Gym Log applies a conservative four-week effort cycle, with reduced sets and RPE every fourth week. No fixed load increases.":"Repeating base week; adjust targets to the trainee's needs.",requirements:weeklyRequirements(a.instructions).map(r=>r.excluded?"Exclude "+r.family:r.days+" "+r.family+" training days/week"+(r.split?" (one conventional, one variation)":""))};
+ return {warnings,movementVolume:weeklyMovementVolume(week),progression:(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3?"Gym Log applies a conservative four-week effort cycle, with reduced sets and RPE every fourth week. No fixed load increases.":"Repeating base week; adjust targets to the trainee's needs.",requirements:weeklyRequirements(a.instructions).map(r=>r.excluded?"Exclude "+r.family:r.focus?"Include "+r.family+" (one planned training day/week)":r.days+" "+r.family+" training days/week"+(r.split?" (one conventional, one variation)":""))};
 }
 export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof candidates>,planned:PlannedSlot[]|null=null):AiProgram{
  const v=normalizeProgramEnvelope(raw,a);
@@ -359,6 +362,16 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  }else week.push({offset:w.day,title:w.title.trim(),exercises:lines});
  }
  const balanceNotes=balanceStrengthWeek(a,week,allowed,planned);
+ // Titles are never proof of lift inclusion. Repair misleading titles after all exercise adjustments.
+ let titleCorrections=0;
+ for(const w of week){
+ const names=w.exercises.map(l=>readPrescription(l).name);
+ const mismatched=(["deadlift","squat","bench","leg press"] as const).some(f=>liftMatches(w.title,f)&&!names.some(n=>liftMatches(n,f)));
+ const verticalMismatch=/\bvertical pull\b/i.test(w.title)&&!w.exercises.some(l=>groupOfLine(l)==="vertical pull");
+ const horizontalMismatch=/\bhorizontal pull\b/i.test(w.title)&&!w.exercises.some(l=>groupOfLine(l)==="horizontal pull");
+ if(mismatched||verticalMismatch||horizontalMismatch){w.title=names.slice(0,2).join(" + ").slice(0,100);titleCorrections++;}
+ }
+ if(titleCorrections)balanceNotes.push("Gym Log corrected "+titleCorrections+" workout titles to match the actual exercises.");
  validateWeeklyRequirements(a,week);
  if(week.some(w=>!validatePrescriptionLines(w.exercises)))return reject("balance_format");
  const sessions=expandAiWeek(a,week);

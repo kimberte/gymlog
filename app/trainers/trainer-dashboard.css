@@ -314,10 +314,10 @@ html[data-theme="light"] .trainer-product .trainer-tabs button.active{color:#a63
 .coach-prescription-compact .coach-movement-top{gap:8px}
 .coach-prescription-compact .coach-movement-top>.trainer-outline-button{min-height:40px}
 .coach-movement-menu{position:relative;flex:none}
-.coach-movement-menu>summary{display:grid;place-items:center;list-style:none;cursor:pointer;border:1px solid var(--border);border-radius:8px;min-width:44px;min-height:44px;font-size:22px;line-height:1}
-.coach-movement-menu>summary::-webkit-details-marker{display:none}
-.coach-movement-menu>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.coach-movement-menu[open]>summary{border-color:var(--accent)}
+.coach-movement-menu>.coach-movement-menu-trigger{display:grid;place-items:center;list-style:none;cursor:pointer;border:1px solid var(--border);border-radius:8px;min-width:44px;min-height:44px;font-size:22px;line-height:1}
+.coach-movement-menu>.coach-movement-menu-trigger::-webkit-details-marker{display:none}
+.coach-movement-menu>.coach-movement-menu-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.coach-movement-menu>.coach-movement-menu-trigger[aria-expanded=true]{border-color:var(--accent)}
 .coach-movement-menu-panel{position:absolute;right:0;top:calc(100% + 5px);z-index:20;width:190px;display:grid;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px;box-shadow:0 8px 24px #0003}
 .coach-movement-menu-panel .trainer-outline-button{margin:0;width:100%;min-height:44px;text-align:left}
 .coach-movement-menu-panel .coach-inline-field{margin:0!important}
@@ -428,3 +428,5 @@ html[data-theme="light"] .trainer-product .trainer-action{background:#ff6a00!imp
 @media(min-width:1000px){.studio-ux-nav{position:sticky;top:70px;z-index:5}}
 @media(max-width:800px){.studio-ux-v1 .coach-builder-days button{min-height:48px}.studio-ux-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.studio-ux-nav button{flex:none}.studio-ux-planner,.studio-ux-v1 .coach-builder-session{padding:10px}.studio-ux-v1 .studio-ux-actions .studio-ux-action-copy{flex-basis:100%}.studio-ux-v1 .studio-ux-actions button{flex:1 1 auto;min-height:44px}.studio-ux-draft-metrics{gap:10px}}
 @media(max-width:520px){.studio-ux-heading p{font-size:12px}.studio-ux-heading>.trainer-outline-button{font-size:12px;white-space:nowrap}.studio-ux-filters{grid-template-columns:1fr 1fr}.studio-ux-filters label:first-child{grid-column:1/-1}.studio-ux-library article{flex-wrap:wrap}.studio-ux-library article>div:nth-child(2){flex-basis:calc(100% - 60px)}.studio-ux-library article>.trainer-action{flex:1}.studio-ux-draft{padding:10px}.studio-ux-assign{padding:12px}}
+
+.coach-movement-menu>.coach-movement-menu-trigger{background:var(--surface);color:var(--text);padding:0}.coach-movement-menu:has(.coach-movement-menu-trigger[aria-expanded=true]){z-index:21}.coach-movement-card:has(.coach-movement-menu-trigger[aria-expanded=true]){position:relative;z-index:21}

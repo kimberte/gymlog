@@ -1,5 +1,7 @@
 import {createClient} from "@supabase/supabase-js";
 import {PROGRAMS} from "./programs";
+import {readPrescription} from "./structuredCoaching";
+import {getMasterExercise} from "./exerciseRegistry";
 import {getProgramWorkouts} from "../workout-programs/programWorkouts";
 import {model,MAX_INPUT_BYTES,MAX_OUTPUT_TOKENS,outputSchema,candidates,validateProgram,type AiInput,type AiMode} from "./aiBuilder";
 export function testDb(){
@@ -18,7 +20,7 @@ export async function session(req:Request){
 export async function sourceFor(s:NonNullable<Awaited<ReturnType<typeof session>>>,a:AiInput,mode:AiMode){
  if(!a.source)return "";
  if(a.source.startsWith("catalog:")){const p=PROGRAMS.find(x=>x.slug===a.source.slice(8));if(!p)throw Error("Program not found.");return JSON.stringify({name:p.name,goal:p.goal,workouts:getProgramWorkouts(p).slice(0,7).map(w=>({focus:w.focus,exercises:w.exercises.slice(0,10)}))}).slice(0,2500);}
- if(mode==="trainer"&&a.source.startsWith("saved:")){const id=a.source.slice(6);if(!/^[0-9a-f-]{36}$/i.test(id))throw Error("Invalid saved program.");const {data,error}=await s.db.from("trainer_program_templates").select("name,sessions").eq("id",id).eq("trainer_id",s.user.id).maybeSingle();if(error||!data)throw Error("Saved program not found.");return JSON.stringify({name:data.name,sessions:Array.isArray(data.sessions)?data.sessions.slice(0,7):[]}).slice(0,2500);}
+ if(mode==="trainer"&&a.source.startsWith("saved:")){const id=a.source.slice(6);if(!/^[0-9a-f-]{36}$/i.test(id))throw Error("Invalid saved program.");const {data,error}=await s.db.from("trainer_program_templates").select("name,sessions").eq("id",id).eq("trainer_id",s.user.id).maybeSingle();if(error||!data)throw Error("Saved program not found.");return JSON.stringify({sessions:(Array.isArray(data.sessions)?data.sessions.slice(0,7):[]).map((w:unknown)=>{const row=w as {offset?:number;exercises?:unknown[]};return {day:Number.isInteger(row?.offset)?Number(row.offset)%7:0,exercises:(Array.isArray(row?.exercises)?row.exercises.slice(0,10):[]).flatMap(l=>{if(typeof l!=="string")return [];const e=readPrescription(l),master=getMasterExercise(e.name);return master?[{id:master.id,sets:e.sets,reps:e.reps}]:[];})};})}).slice(0,2500);}
  throw Error("Invalid program source.");
 }
 export function prepare(a:AiInput,source:string){

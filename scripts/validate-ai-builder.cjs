@@ -1,0 +1,18 @@
+const fs=require("node:fs"),assert=require("node:assert/strict"),ts=require("typescript");
+require.extensions[".ts"]=(mod,filename)=>mod._compile(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,filename);
+const {parseInput,creditsFor,candidates,validateProgram,MAX_INPUT_BYTES,MAX_OUTPUT_TOKENS}=require("../app/lib/aiBuilder.ts");
+const {prepare}=require("../app/lib/aiBuilderServer.ts");
+const {prescriptionDraft}=require("../app/lib/structuredCoaching.ts");
+const input={goal:"Strength",level:"Intermediate",equipment:"Full gym",weeks:4,days:3,minutes:60,instructions:"Glutes and back",source:""};
+assert.deepEqual(parseInput(input),input);
+for(const patch of [{weeks:13},{weeks:0},{days:8},{minutes:1000},{instructions:"x".repeat(601)},{equipment:"anything"},{source:"x".repeat(151)}])assert.throws(()=>parseInput({...input,...patch}));
+assert.deepEqual([1,2,4,5,8,9,12].map(creditsFor),[1,2,2,3,3,4,4]);
+const ctx=prepare(input,"");assert.ok(ctx.allowed.length>10);assert.ok(Buffer.byteLength(ctx.body+ctx.system)<=MAX_INPUT_BYTES);
+assert.ok((MAX_INPUT_BYTES+1500)*0.75+MAX_OUTPUT_TOKENS*4.5<50000,"price reserve exceeded");
+const id=ctx.allowed[0].id;const sample={name:"Test plan",workouts:[0,2,4].map(day=>({day,title:"Workout "+day,exercises:[{id,sets:3,target:"8-10",rest:90,rpe:7}]}))};
+const p=validateProgram(sample,input,ctx.allowed);assert.equal(p.sessions.length,12);assert.equal(new Set(p.sessions.map(w=>w.offset)).size,12);
+assert.ok(p.sessions.every(w=>prescriptionDraft(w.title,w.exercises).rows.every(r=>!r.completed&&!r.reps&&!r.weight)));
+for(const patch of [{id:"invented movement"},{sets:99},{target:"do anything"},{rest:9999},{rpe:10}]){const bad=structuredClone(sample);Object.assign(bad.workouts[0].exercises[0],patch);assert.throws(()=>validateProgram(bad,input,ctx.allowed));}
+for(const mutate of [v=>v.workouts.pop(),v=>v.workouts[1].day=0,v=>v.workouts[0].day=7,v=>v.name="",v=>v.workouts[0].exercises=[]]){const bad=structuredClone(sample);mutate(bad);assert.throws(()=>validateProgram(bad,input,ctx.allowed));}
+const body=candidates({...input,equipment:"Bodyweight"},"");assert.ok(body.length>0&&body.every(e=>e.equipment.every(x=>/bodyweight|mat|none/i.test(x))));
+console.log("AI builder tests passed: bounded inputs, credit tiers, candidate allowlist, model output rejection, weekly expansion, no fabricated actuals and cost reservation calculation.");

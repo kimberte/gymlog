@@ -34,14 +34,16 @@ export function prepare(a:AiInput,source:string){
 export async function generate(a:AiInput,p:ReturnType<typeof prepare>){
  const key=process.env.GYMLOG_AI_TEST_GATEWAY_KEY;if(!key)throw Error("Dedicated test gateway key not configured.");
  // One bounded request, no client retries or alternate models, no tools.
- const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,reasoning:{effort:"none"},max_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema:outputSchema}},providerOptions:{gateway:{only:["openai"],order:["openai"]}}})});
+ const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,reasoning:{effort:"none"},max_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema:outputSchema}},providerOptions:{gateway:{only:["azure"],order:["azure"]}}})});
  if(!response.ok){
  const raw=await response.json().catch(()=>null);
  const kind=String(raw?.error?.type||raw?.error?.code||"").slice(0,80);
  const safeKind=/^[a-zA-Z0-9_\-]+$/.test(kind)?kind:"unknown";
  console.warn("Gym Log AI gateway rejected request",{status:response.status,type:safeKind});
+ const detail=typeof raw?.error?.message==="string"?raw.error.message.toLowerCase():"";
+ const eligibility=/free (tier|credits)|restrictedmodels|free.credit/.test(detail)?" This model or provider may be restricted on free credits.":/payment|verification|credit card/.test(detail)?" Check the team's payment verification.":/token pass/.test(detail)?" Check whether the key is restricted to Token Pass.":"";
  const msg=response.status===401?"AI gateway authentication failed. Check the test API key.":response.status===402?"AI gateway reports insufficient credits or exhausted provider budget.":response.status===403?"AI gateway access denied. Check payment verification or model access.":response.status===429?"AI gateway rate limit reached. Try again later.":response.status===400?"AI gateway rejected request parameters.":response.status>=500?"AI gateway unavailable.":"AI gateway request failed.";
- throw new Error(msg+" (HTTP "+response.status+", "+safeKind+")");
+ throw new Error(msg+eligibility+" (HTTP "+response.status+", "+safeKind+")");
  }
  const data=await response.json();const input=Number(data.usage?.prompt_tokens),output=Number(data.usage?.completion_tokens);
  const known=Number.isInteger(input)&&input>=0&&Number.isInteger(output)&&output>=0;

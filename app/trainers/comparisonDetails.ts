@@ -121,5 +121,129 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
         "No automatic photo or account migration is provided. Preserve your existing records independently."
       ]
     ]
+  },
+
+  "pt-distinction": {
+    "reviewed": "December 7, 2026",
+    "rows": [
+      [
+        "50-client monthly plan",
+        "$25 USD",
+        "Master $89.90 USD"
+      ],
+      [
+        "Trial",
+        "30 days, no card",
+        "One month"
+      ],
+      [
+        "Workout coaching",
+        "Structured programming, progress, approvals and messaging",
+        "Program building, assessments and messaging"
+      ],
+      [
+        "Nutrition and automation",
+        "Not integrated",
+        "Nutrition tools and automated workflows"
+      ],
+      [
+        "Branding",
+        "Standard Gym Log web app",
+        "Custom branded apps on eligible plans"
+      ]
+    ],
+    "example": "With 50 clients, Gym Log's monthly subscription is $25 compared with PT Distinction Master's listed $89.90, a $64.90 difference before taxes. A coach who relies on automated check-ins or nutrition services should account for those features when comparing the total software cost.",
+    "faq": [
+      [
+        "Is Gym Log a lower-cost alternative at 50 clients?",
+        "Its listed 50-client plan costs less, but the packages have different features. Compare your own coaching requirements."
+      ],
+      [
+        "Can Gym Log replace PT Distinction's nutrition tools?",
+        "No. Gym Log focuses on workouts, scheduling, results and communication, not integrated nutrition coaching."
+      ]
+    ]
+  },
+  "kahunas": {
+    "reviewed": "December 7, 2026",
+    "rows": [
+      [
+        "20 seats / clients",
+        "$9 USD for up to 20 clients",
+        "$62.50 USD using 25-seat tier and lower-price policy"
+      ],
+      [
+        "50 seats / clients",
+        "$25 USD for up to 50 clients",
+        "$100 USD at 50 seats"
+      ],
+      [
+        "Trial",
+        "30 days, no card",
+        "14 days, card required"
+      ],
+      [
+        "Core coaching",
+        "Programs, calendar approvals, results and messages",
+        "Workouts, nutrition, habits, check-ins and messaging"
+      ],
+      [
+        "Seat structure",
+        "Two fixed client-capacity plans",
+        "Active and paused clients plus non-archived team members; tier upgrades may reduce cost"
+      ]
+    ],
+    "example": "At 20 seats the raw Kahunas rate is $100, but its 25-seat tier is $62.50 and its policy applies the lower eligible price. Compare $62.50 with Gym Log's $9 monthly 20-client plan, noting the different seat definitions and feature scope. The Kahunas owner is excluded from its seat count.",
+    "faq": [
+      [
+        "How does Kahunas seat pricing differ?",
+        "Kahunas bills by seat and may automatically apply a larger, less expensive tier. Gym Log charges a fixed monthly price based on client capacity."
+      ],
+      [
+        "Does Gym Log have a white-label app?",
+        "No. Coaches and clients access the standard Gym Log browser-based app."
+      ]
+    ]
+  },
+  "coachway": {
+    "reviewed": "December 7, 2026",
+    "rows": [
+      [
+        "5 clients",
+        "$9 USD/month",
+        "$39 USD/month"
+      ],
+      [
+        "20 clients",
+        "$9 USD/month",
+        "$113.85 USD/month"
+      ],
+      [
+        "50 clients",
+        "$25 USD/month",
+        "$263.55 USD/month"
+      ],
+      [
+        "Trial",
+        "30 days, no card",
+        "14 days"
+      ],
+      [
+        "Business services",
+        "Workout programming, calendars, progress, messaging",
+        "Workouts, nutrition, check-ins, chat and integrated payments"
+      ]
+    ],
+    "example": "A 20-client roster costs $113.85 under Coachway's advertised base-plus-extra-client formula ($39 + 15 × $4.99), compared with $9 for Gym Log. Coachway's broader features may replace other tools; payment transaction fees and taxes are excluded from this calculation.",
+    "faq": [
+      [
+        "Does Gym Log include client billing?",
+        "No. A trainer subscribes to Gym Log separately; coaches manage their client payments outside Gym Log."
+      ],
+      [
+        "Can clients use Gym Log without paying for a trainer subscription?",
+        "Yes. Approved clients can log their assigned training and communicate with their coach without buying a trainer membership."
+      ]
+    ]
   }
 };

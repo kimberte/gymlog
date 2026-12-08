@@ -372,6 +372,34 @@ export const TRAINER_COMPARISONS=[
     "strength": "My PT Hub offers a wider business toolkit including nutrition, payment processing, bookings, check-ins and branded-app options on applicable plans.",
     "fit": "A larger business needing unlimited clients or integrated booking and payments may prefer that scope. Gym Log is designed for independent workout-focused coaches with up to 50 clients.",
     "migration": "Separate scheduling, billing and nutrition records from workout prescriptions. Trial the coaching workspace alongside your current service before deciding whether a switch makes sense."
+  },
+
+  {
+    "slug": "pt-distinction",
+    "brand": "PT Distinction",
+    "source": "https://www.ptdistinction.com/pricing",
+    "price": "The Master plan lists $89.90 USD monthly for 50 clients, with additional clients charged separately. A one-month trial is advertised.",
+    "strength": "PT Distinction combines workouts, nutrition, automated workflows, assessments, messaging, payments and custom branded apps on eligible plans.",
+    "fit": "Choose PT Distinction if your services rely on extensive client automations, nutrition or branded apps. Gym Log focuses on independent workout coaches who need structured training, approval-based scheduling and affordable roster capacity.",
+    "migration": "Archive historical assessments, nutrition records, messages and billing separately. Test one recurring training block in Gym Log before switching the rest of the roster."
+  },
+  {
+    "slug": "kahunas",
+    "brand": "Kahunas",
+    "source": "https://kahunas.io/pricing",
+    "price": "Kahunas uses tiered seat pricing. Its monthly rates are $5 per seat for 3–24 seats, $2.50 for 25–49, and $2 for 50–99. It advertises a 14-day trial with a card.",
+    "strength": "Kahunas offers workout and nutrition coaching, check-ins, habits, client messaging, payments and additional automation or branding capabilities at larger seat tiers.",
+    "fit": "Consider Kahunas if nutrition coaching, check-ins, client packages or automation are central to your offer. Gym Log has fixed prices for up to 20 or 50 clients and is intended for workout programming and tracking.",
+    "migration": "Separate workout prescriptions from nutrition, payment and check-in records. Review client consent and try a new program assignment with a small group before moving."
+  },
+  {
+    "slug": "coachway",
+    "brand": "Coachway",
+    "source": "https://coachway.io/pricing/",
+    "price": "Coachway advertises $39 USD/month for up to five active clients plus $4.99 for each additional active client, with a 14-day trial. Its integrated payment system has a separate transaction fee.",
+    "strength": "Coachway combines training, nutrition, check-ins, chat and client billing in a broader coaching workflow.",
+    "fit": "For a coach who sells integrated nutrition and workout packages, Coachway may replace multiple systems. Gym Log is a simpler workout-focused option with fixed roster pricing and client-approved training assignments.",
+    "migration": "Keep existing payment subscriptions and nutrition records separate. Test program creation, client approval and actual-result logging before migrating workout prescriptions."
   }
 ];
 export const TRAINER_SEO_PATHS=[...TRAINER_TOPICS.map(t=>"/trainers/"+t.slug),...TRAINER_COMPARISONS.map(t=>"/trainers/compare/"+t.slug)];

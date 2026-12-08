@@ -8,7 +8,7 @@ import "./playground.css";
 type Scenario="personal"|"trainer"|"empty";
 const DATE="2026-12-07",PREVIOUS="2026-11-30";
 const title="Upper body + cardio";
-const lines=[writePrescription({name:"Barbell bench press",sets:"3",reps:"8-10",load:"",rest:"90 sec"}),writePrescription({name:"Cable row (seated)",sets:"3",reps:"10-12",load:"",rest:"60 sec"}),writePrescription({name:"Treadmill walk",sets:"1",reps:"20 min",load:"",rest:""}),writePrescription({name:"Plank",sets:"2",reps:"30 sec",load:"",rest:"45 sec"})];
+const lines=[writePrescription({name:"Barbell bench press",sets:"3",reps:"8-10",load:"",rest:"90 sec",notes:""}),writePrescription({name:"Cable row (seated)",sets:"3",reps:"10-12",load:"",rest:"60 sec",notes:""}),writePrescription({name:"Treadmill walk",sets:"1",reps:"20 min",load:"",rest:"",notes:""}),writePrescription({name:"Plank",sets:"2",reps:"30 sec",load:"",rest:"45 sec",notes:""})];
 function initial(scenario:Scenario):WorkoutMap{
  const old=prescriptionDraft(title,lines);const history:StructuredWorkout={...old,rows:old.rows.map((r,i):StructuredExerciseRow=>({...r,reps:i===6?"1320":i>6?"35":i<3?["10","9","8"][i]:"12",weight:i<3?"135":i<6?"90":"",unit:i<6?"lb":"",completed:true,skipped:false,repsEdited:true,weightEdited:i<6,unitEdited:i<6}))};
  const previous:WorkoutEntry={id:"sample-previous",title,notes:"Sample completed session",mode:"structured",structured:history,completedAt:PREVIOUS+"T18:00:00Z"};

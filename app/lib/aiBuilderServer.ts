@@ -34,8 +34,15 @@ export function prepare(a:AiInput,source:string){
 export async function generate(a:AiInput,p:ReturnType<typeof prepare>){
  const key=process.env.GYMLOG_AI_TEST_GATEWAY_KEY;if(!key)throw Error("Dedicated test gateway key not configured.");
  // One bounded request, no client retries or alternate models, no tools.
- const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,reasoning_effort:"low",max_completion_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema:outputSchema}},providerOptions:{gateway:{only:["openai"],order:["openai"],models:[]}}})});
- if(!response.ok)throw Error("Provider request failed.");
+ const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,reasoning:{effort:"none"},max_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema:outputSchema}},providerOptions:{gateway:{only:["openai"],order:["openai"]}}})});
+ if(!response.ok){
+ const raw=await response.json().catch(()=>null);
+ const kind=String(raw?.error?.type||raw?.error?.code||"").slice(0,80);
+ const safeKind=/^[a-zA-Z0-9_\-]+$/.test(kind)?kind:"unknown";
+ console.warn("Gym Log AI gateway rejected request",{status:response.status,type:safeKind});
+ const msg=response.status===401?"AI gateway authentication failed. Check the test API key.":response.status===402?"AI gateway reports insufficient credits or exhausted provider budget.":response.status===403?"AI gateway access denied. Check payment verification or model access.":response.status===429?"AI gateway rate limit reached. Try again later.":response.status===400?"AI gateway rejected request parameters.":response.status>=500?"AI gateway unavailable.":"AI gateway request failed.";
+ throw new Error(msg+" (HTTP "+response.status+", "+safeKind+")");
+ }
  const data=await response.json();const input=Number(data.usage?.prompt_tokens),output=Number(data.usage?.completion_tokens);
  const known=Number.isInteger(input)&&input>=0&&Number.isInteger(output)&&output>=0;
  const usage=known?{input_tokens:input,output_tokens:output,estimated_microusd:Math.ceil(input*0.75+output*4.5)}:{};

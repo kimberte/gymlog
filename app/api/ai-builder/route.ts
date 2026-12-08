@@ -27,11 +27,11 @@ export async function POST(req:Request){
  let a,p;try{a=parseInput(data.input);p=prepare(a,await sourceFor(s,a,mode));}catch{return json({error:"Review your choices and program source."},400);}
  const {data:r,error}=await s.db.rpc("gl_ai_reserve",{p_user:s.user.id,p_mode:mode,p_id:id,p_weeks:a.weeks});
  if(error||!r)return json({error:"Budget unavailable; no model request made."},503);
- if(!r.ok)return json({error:"Generation stopped: "+r.reason,remaining:r.remaining},429);
+ if(!r.ok){const reasons:Record<string,string>={rate_limit:"Please allow 60 seconds between generation attempts, including failed attempts. No additional credits were used.",in_flight:"A generation is already in progress or awaiting confirmation. No additional credits were used.",global_cap:"The shared test budget has been reached. No additional credits were used.",monthly_cap:"Your monthly AI credits are exhausted.",daily_cap:"Your daily generation limit has been reached.",duplicate:"This request was already submitted. No additional credits were used.",disabled:"AI generation is paused.",not_entitled:"AI test access is required."};return json({error:reasons[r.reason]||"Generation stopped.",remaining:r.remaining},429);}
  // Reservation has committed before any provider traffic. Never release it automatically.
  try{const result=await generate(a,p);const {error:finishError}=await s.db.from("gl_ai_requests").update({status:result.program?"succeeded":"invalid",...result.usage,finished_at:new Date().toISOString()}).eq("id",id).eq("status","reserved");if(finishError)return json({error:"Usage recording failed; reservation retained.",remaining:r.remaining},503);
  if(!result.program)return json({error:"Program failed validation. Reservation retained; no workout was imported.",remaining:r.remaining},422);
  return json({program:result.program,remaining:r.remaining});
- }catch{await s.db.from("gl_ai_requests").update({status:"unknown",finished_at:new Date().toISOString()}).eq("id",id).eq("status","reserved");return json({error:"Generation failed or timed out. Reservation retained; no automatic retry.",remaining:r.remaining},502);}
+ }catch(e){await s.db.from("gl_ai_requests").update({status:"unknown",finished_at:new Date().toISOString()}).eq("id",id).eq("status","reserved");const message=e instanceof Error&&e.message.startsWith("AI gateway")?e.message:"Generation failed or timed out.";console.warn("Gym Log AI generation failed",{requestId:id,detail:message});return json({error:message+" Reservation retained; no automatic retry.",remaining:r.remaining},502);}
  }catch{return json({error:"AI test backend is disabled or unavailable."},503);}
 }

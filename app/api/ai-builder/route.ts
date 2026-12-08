@@ -10,7 +10,8 @@ export async function GET(req:Request){
  const month=new Date();month.setUTCDate(1);month.setUTCHours(0,0,0,0);
  const {data:rows,error:re}=await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode",mode).gte("created_at",month.toISOString());
  if(be||re||!budget)return json({error:"Usage unavailable."},503);
- const remaining=Math.max(0,(mode==="trainer"?50:20)-(rows||[]).reduce((sum,r)=>sum+r.credits,0));
+ const ownerOverride=mode==="trainer"&&s.access.admin&&s.user.id==="47906155-d195-4cb5-bc98-aa890e607c2a"&&Date.now()<Date.parse("2026-12-16T00:00:00Z");
+ const remaining=Math.max(0,(mode==="trainer"?(ownerOverride?100:50):20)-(rows||[]).reduce((sum,r)=>sum+r.credits,0));
  const saved=mode==="trainer"?await s.db.from("trainer_program_templates").select("id,name").eq("trainer_id",s.user.id).limit(100):null;
  return json({remaining,enabled:budget.enabled&&budget.funded_cents>budget.reserved_cents&&Boolean(process.env.GYMLOG_AI_TEST_GATEWAY_KEY),saved:saved?.data||[],admin:s.access.admin});
  }catch{return json({error:"Isolated AI test backend is disabled."},503);}

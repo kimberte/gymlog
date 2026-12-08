@@ -379,6 +379,7 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  week.push({offset:slot.day,title,exercises:lines});
  }else week.push({offset:w.day,title:w.title.trim(),exercises:lines});
  }
+ week.sort((x,y)=>x.offset-y.offset);
  const balanceNotes=balanceStrengthWeek(a,week,allowed,planned);
  // Titles are never proof of lift inclusion. Repair misleading titles after all exercise adjustments.
  let titleCorrections=0;

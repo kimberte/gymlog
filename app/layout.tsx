@@ -72,7 +72,8 @@ export const viewport: Viewport = { themeColor: "#FF6A00" };
 const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-ZH7HXDVP1X";
+  const isPreview=process.env.VERCEL_ENV==="preview";
+  const GA_ID = isPreview?"":(process.env.NEXT_PUBLIC_GA_ID || "G-ZH7HXDVP1X");
 
   return (
     <html lang="en">
@@ -82,7 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Script id="theme-init" strategy="beforeInteractive">
           {`try{var t=localStorage.getItem('gym-log-theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}catch(e){document.documentElement.dataset.theme='light'}`}
         </Script>
-        <Script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3165991934235457" crossOrigin="anonymous" />
+        {!isPreview&&<Script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3165991934235457" crossOrigin="anonymous" />}
         {GA_ID ? (
           <>
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
@@ -100,7 +101,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </ToolTimerProvider>
         </ConsumerAccess>
         <ThemeControl />
-        <Suspense fallback={null}><Analytics /></Suspense>
+        {!isPreview&&<Suspense fallback={null}><Analytics /></Suspense>}
       </body>
     </html>
   );

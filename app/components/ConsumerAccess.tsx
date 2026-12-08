@@ -24,6 +24,10 @@ function attachLocalHistory(uid:string){
 }
 export default function ConsumerAccess({children}:{children:ReactNode}){
  const path=usePathname()||"/";
+ if(path==="/ux-preview")return <>{children}</>;
+ return <ConsumerAccessGate path={path}>{children}</ConsumerAccessGate>;
+}
+function ConsumerAccessGate({children,path}:{children:ReactNode;path:string}){
  const [session,setSession]=useState<{ready:boolean;id:string|null;confirmedAt?:string|null}>({ready:false,id:null});
  const [storageError,setStorageError]=useState(false);
  const [refreshing,setRefreshing]=useState(false);

@@ -3,11 +3,12 @@ import {useState, type ReactNode} from "react";
 import AppNavIcon from "../components/AppNavIcon";
 export type CoachView="overview"|"calendar"|"programming"|"programs"|"clients"|"messages"|"settings";
 const tabs:[CoachView,string][]=[["overview","Overview"],["calendar","Calendar"],["programming","Assigned workouts"],["programs","Build workouts"],["clients","Clients"],["messages","Messages"],["settings","Settings"]];
-export function CoachWorkspaceTabs({view,onChange,unread=0}:{view:CoachView;onChange:(view:CoachView)=>void;unread?:number}){
+export function CoachWorkspaceTabs({view,onChange,unread=0,onAi,aiActive=false,isolated=false}:{view:CoachView;onChange:(view:CoachView)=>void;unread?:number;onAi?:()=>void;aiActive?:boolean;isolated?:boolean}){
+ const visibleTabs:(readonly [CoachView|"ai",string])[]=onAi?tabs.flatMap<readonly [CoachView|"ai",string]>(([key,label])=>key==="programs"?[[key,label],["ai","AI Builder"]]:[[key,label]]):tabs;
  const [collapsed,setCollapsed]=useState<boolean|null>(null);
  return <nav className="trainer-tabs coach-workspace-nav" data-collapsed={collapsed===null?"auto":String(collapsed)} aria-label="Coach workspace sections">
   <div className="coach-nav-heading"><span>Trainer Studio</span><button type="button" className="coach-nav-toggle" aria-label="Toggle sidebar width" title="Toggle sidebar width" onClick={()=>setCollapsed(current=>!(current??(window.innerWidth<1280)))}><span aria-hidden="true">↔</span></button></div>
-  {tabs.map(([key,label])=><button key={key} type="button" className={view===key?"active":""} aria-current={view===key?"page":undefined} aria-label={key==="messages"&&unread>0?label+", "+unread+" unread":label} title={label} onClick={()=>onChange(key)}><AppNavIcon view={key} className="coach-nav-icon"/><span className="coach-nav-label">{label}</span>{key==="messages"&&unread>0&&<span className="coach-unread-badge" aria-hidden="true">{unread>99?"99+":unread}</span>}</button>)}
+  {visibleTabs.map(([key,label])=><button key={key} type="button" className={(key==="ai"?view==="programs"&&aiActive:view===key&&!(key==="programs"&&aiActive))?"active":""} aria-current={(key==="ai"?view==="programs"&&aiActive:view===key&&!(key==="programs"&&aiActive))?"page":undefined} disabled={isolated&&key!=="programs"&&key!=="ai"} aria-label={key==="messages"&&unread>0?label+", "+unread+" unread":label} title={label} onClick={()=>key==="ai"?onAi?.():onChange(key)}><AppNavIcon view={key} className="coach-nav-icon"/><span className="coach-nav-label">{label}</span>{key==="messages"&&unread>0&&<span className="coach-unread-badge" aria-hidden="true">{unread>99?"99+":unread}</span>}</button>)}
  </nav>;
 }
 export function CoachWorkspaceStats({items}:{items:{label:string;value:ReactNode;detail:string}[]}){return <div className="trainer-stats">{items.map(item=><div key={item.label}><span>{item.label}</span><strong>{item.value}</strong><small>{item.detail}</small></div>)}</div>;}

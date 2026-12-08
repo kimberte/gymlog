@@ -1,7 +1,8 @@
 import type {ReactNode} from "react";
-export type AppNavIconName="overview"|"calendar"|"programming"|"programs"|"clients"|"messages"|"settings"|"progress"|"library"|"coaching"|"trainers"|"community"|"exercises"|"tools"|"blog"|"welcome"|"help";
+export type AppNavIconName="overview"|"calendar"|"programming"|"programs"|"clients"|"messages"|"settings"|"progress"|"library"|"coaching"|"trainers"|"community"|"exercises"|"tools"|"blog"|"welcome"|"help"|"ai";
 export default function AppNavIcon({view,className}:{view:AppNavIconName;className?:string}){
  const artwork:Record<AppNavIconName,ReactNode>={
+  ai:<><path d="M12 2 14.4 8.6 21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2zM19 2v5M16.5 4.5h5"/></>,
   overview:<><rect x="3" y="3" width="7" height="9" rx="1.4"/><rect x="14" y="3" width="7" height="5" rx="1.4"/><rect x="14" y="12" width="7" height="9" rx="1.4"/><rect x="3" y="16" width="7" height="5" rx="1.4"/></>,
   calendar:<><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2"/></>,
   programming:<><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8.5 14 2.5 2.5 5-5"/></>,

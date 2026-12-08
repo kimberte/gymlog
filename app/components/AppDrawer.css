@@ -36,3 +36,5 @@
 @media(prefers-reduced-motion:reduce){.gym-drawer-icon{transition:none}}
 
 .gym-drawer-settings[aria-current="page"]{background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 3px 0 var(--accent)}.gym-drawer-settings[aria-current="page"]>.gym-drawer-icon{color:var(--accent)}
+
+.gym-drawer-item{display:contents}.gym-drawer nav .gym-drawer-ai{display:flex;align-items:center;gap:14px;padding:13px 12px;min-height:46px;box-sizing:border-box;text-decoration:none;color:inherit;border:0;border-radius:11px;background:transparent;font-size:14px;font-weight:650;width:100%;text-align:left;cursor:pointer}.gym-drawer nav .gym-drawer-ai>b{margin-left:auto;font-size:18px;font-weight:400;color:var(--muted)}.gym-drawer nav .gym-drawer-ai:hover{background:rgba(255,107,34,.13)}.gym-drawer nav .gym-drawer-ai:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

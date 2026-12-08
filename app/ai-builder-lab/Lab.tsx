@@ -1,6 +1,8 @@
 "use client";
 import {useEffect,useState} from "react";
 import CoachProgramBuilder from "../trainers/live/CoachProgramBuilder";
+import {CoachWorkspaceTabs} from "../trainers/CoachWorkspaceUI";
+import AppDrawer from "../components/AppDrawer";
 import "../trainers/trainer-dashboard.css";
 import AiBuilder,{aiFetch} from "../components/AiBuilder";
 import type {AiMode,AiSession,AiProgram} from "../lib/aiBuilder";
@@ -15,11 +17,13 @@ const usd=(c:number)=>"$"+(c/100).toFixed(2);
 type TestTemplate={id:string;trainer_id:string;name:string;weeks:number;sessions:AiSession[];updated_at?:string};
 function IsolatedStudio(){
  const [allowed,setAllowed]=useState(false),[status,setStatus]=useState("Checking owner access…"),[templates,setTemplates]=useState<TestTemplate[]>([]);
+ const [aiActive,setAiActive]=useState(true),[aiNavigation,setAiNavigation]=useState<{tab:"builder"|"ai";request:number}|undefined>();
+ const openTab=(tab:"builder"|"ai")=>setAiNavigation(old=>({tab,request:(old?.request||0)+1}));
  const storageKey="gym-log-ai-test-studio-library-v1";
  useEffect(()=>{let mounted=true;aiFetch("/api/ai-builder?mode=trainer").then(r=>{if(!mounted)return;if(!r.admin){setStatus("Owner test access required.");return;}try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))setTemplates(saved);}catch{}setAllowed(true);setStatus("");}).catch(e=>{if(mounted)setStatus(e.message);});return()=>{mounted=false;};},[]);
  function save(next:TestTemplate[]){localStorage.setItem(storageKey,JSON.stringify(next));setTemplates(next);}
  if(!allowed)return <section className="gl-ai-panel"><p role="status">{status}</p></section>;
- return <section className="gl-ai-test-studio"><p className="gl-ai-isolation">PRIVATE TEST STUDIO · Saves stay in this browser on this preview URL. No live trainer programs or client assignments are changed.</p><CoachProgramBuilder userId="ai-owner-test-studio" clients={[]} templates={templates} onTemplates={save} onAssigned={()=>{}} initialClient="" demoAdapter={{workouts:[],onAssign:()=>false}} studioPreview isolatedAiTest/></section>;
+ return <section className="gl-ai-test-studio"><p className="gl-ai-isolation">PRIVATE TEST STUDIO · Saves stay in this browser on this preview URL. No live trainer programs or client assignments are changed.</p><div className="coach-workspace-shell"><CoachWorkspaceTabs view="programs" onChange={()=>openTab("builder")} onAi={()=>openTab("ai")} aiActive={aiActive} isolated/><div className="coach-workspace-content"><CoachProgramBuilder aiNavigation={aiNavigation} onAiActiveChange={setAiActive} aiTestFixture={importFixture} userId="ai-owner-test-studio" clients={[]} templates={templates} onTemplates={save} onAssigned={()=>{}} initialClient="" demoAdapter={{workouts:[],onAssign:()=>false}} studioPreview isolatedAiTest/></div></div></section>;
 }
 // Static reproduction of the successful two-week strength test, not a new AI request.
 const fixtureWeek:AiSession[]=[
@@ -41,7 +45,7 @@ function IsolatedIndividual(){
  }
  if(!allowed)return <section className="gl-ai-panel"><p role="status">{status}</p></section>;
  return <section className="gl-ai-individual-test"><p className="gl-ai-isolation">PRIVATE TEST CALENDAR · Uses the actual workout calendar and editor. Workouts are saved only in this browser on this preview URL. No live calendar, cloud backup, trainer assignments or billing.</p>
- {showBuilder?<AiBuilder mode="individual" onApply={apply} testFixture={importFixture}/>:<button type="button" className="trainer-action" onClick={()=>setShowBuilder(true)}>Open AI Builder</button>}
+ <div className="gl-ai-header"><strong>Personal calendar</strong><div className="gl-ai-tabs"><button type="button" className="trainer-action" onClick={()=>setShowBuilder(v=>!v)}>✦ AI Builder</button><AppDrawer isolatedAiTest onSettings={()=>{}} onAi={()=>setShowBuilder(true)} onCalendar={()=>setShowBuilder(false)}/></div></div>{showBuilder&&<AiBuilder mode="individual" onApply={apply} testFixture={importFixture} onClose={()=>setShowBuilder(false)}/>}
  <section className="gl-ai-panel" aria-label="Isolated personal calendar"><div className="gl-ai-header"><div><h2>Test calendar</h2><p>{Object.keys(workouts).reduce((n,d)=>n+getDayEntries(workouts,d).length,0)} saved workouts · local only</p></div><button type="button" className="trainer-outline-button" onClick={()=>setStacked(v=>!v)}>{stacked?"Month view":"List view"}</button></div>
  {status&&<p role="status">{status}</p>}
  <WorkoutCalendar workouts={workouts} onSelectDate={setSelected} stacked={stacked} weekStart="monday" selectedDate={selected} focusDate={focus}/>

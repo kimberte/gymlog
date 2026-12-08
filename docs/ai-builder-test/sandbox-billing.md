@@ -1,0 +1,7 @@
+# AI sandbox billing — preview only
+
+Sandbox products verified: Individual $5.99 USD/month, 20 credits; Trainer add-on $9.99 USD/month, 50 credits. Existing live subscriptions untouched.
+
+Set GYMLOG_AI_SANDBOX_STRIPE_KEY to a sandbox sk_test_ or suitably restricted rk_test_ key in Vercel Preview for branch preview/ai-builder-v1 only. Do not use STRIPE_SECRET_KEY or a live key. Checkout routes additionally require verified owner test access and exact sandbox prices. The separate gl_ai_sandbox_billing table stores only sandbox customer references; no existing billing/entitlement tables are updated. The preview verifies current Stripe status directly, not from the browser success URL. Tax is disabled in sandbox Checkout because sandbox Tax configuration is pending. Live taxes must be configured and verified separately.
+
+Test: owner signs in, opens each offer, pays with Stripe test card, returns and verifies status, opens customer portal, schedules cancellation, verifies status. Duplicate checkout is guarded by DB lease and existing subscriptions/open sessions. No production access activation yet. Before live release implement signed webhook/reconciliation, paid credit-period enforcement, real Pro+ entitlements and trainer membership eligibility, failed-generation credit restoration, concurrent hard budget verification and owner-controlled release flag. Never use sandbox data to grant live access.

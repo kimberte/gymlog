@@ -50,3 +50,18 @@ const balanced=validateProgram(badPower,powerInput,powerCtx.allowed,powerCtx.pla
 
 const individualFocus={...input,weeks:2,instructions:"Build a three-day strength program focused on improving bench press, squat and deadlift. Include appropriate accessory exercises for balanced muscle development. Keep workouts under 60 minutes and schedule recovery days between sessions."};
 const individualCtx=prepare(individualFocus,"");assert.equal(individualCtx.planned.length,3);assert.equal(individualCtx.planned.flatMap(p=>p.main).length,3);assert.ok(weeklyRequirements(individualFocus.instructions).every(r=>r.focus));const individualSupport=JSON.parse(individualCtx.body).exercises.find(e=>e.pattern==="horizontal pull").ref;const noMain={name:"Strength",workouts:individualCtx.planned.map(p=>({day:p.slot,title:"Incorrect title",exercises:[individualSupport+"|3|10|90|7"]}))};const individualResult=validateProgram(noMain,individualFocus,individualCtx.allowed,individualCtx.planned);assert.equal(individualResult.sessions.length,6);for(const name of [/deadlift/i,/squat/i,/bench press/i])assert.ok(individualResult.sessions.filter(w=>w.offset<7).some(w=>w.exercises.some(l=>name.test(l))));const falseTitle={...sample,workouts:sample.workouts.map(w=>({...w,title:"Bench Press & Deadlift"}))};const corrected=validateProgram(falseTitle,input,ctx.allowed);assert.ok(corrected.review.warnings.some(w=>w.includes("workout titles")));const menuSource=fs.readFileSync(require("node:path").join(__dirname,"../app/components/PrescriptionEditor.tsx"),"utf8");assert.ok(menuSource.includes('{menuIndex===i&&<div className="coach-movement-menu-panel">'));assert.ok(!menuSource.includes('<details className="coach-movement-menu">'));
+
+const {resolvePlannedDays}=require("../app/lib/aiBuilder.ts");
+const slotPlans=individualCtx.planned;
+for(const format of [p=>p.slot,p=>p.slot+1,p=>p.day,p=>p.day+1]){
+ const numbered={...noMain,workouts:slotPlans.map(p=>({day:format(p),title:"Support",exercises:[individualSupport+"|3|10|90|7"]})).reverse()};
+ const result=validateProgram(numbered,individualFocus,individualCtx.allowed,slotPlans);
+ assert.deepEqual(result.sessions.map(w=>w.offset),[0,2,4,7,9,11]);
+ assert.deepEqual(result.sessions.map(w=>w.exercises),individualResult.sessions.map(w=>w.exercises));
+}
+for(const invalid of [[0,0,2],[0,2,6],[0,2,8],[-1,1,2],[0,1.5,2],[0,"1",2]])assert.throws(()=>resolvePlannedDays(invalid.map(day=>({day})),slotPlans),e=>e.code==="day_offset");
+for(const format of [p=>p.slot,p=>p.slot+1,p=>p.day,p=>p.day+1]){
+ const slots=powerCtx.planned;
+ assert.deepEqual(slots.map(p=>resolvePlannedDays(slots.map(x=>({day:format(x)})),slots).get(format(p))),slots.map(p=>p.slot));
+}
+console.log("Locked schedule numbering regression checks passed: slot indices, weekday offsets, one-based numbering, shuffled response order and invalid numbering.");

@@ -326,14 +326,32 @@ export function qualityReview(a:AiInput,week:AiSession[]){
  if(a.goal==="Strength"||a.goal==="Hypertrophy"){const high=[...muscles].filter(([m,n])=>n>22&&!["core","back"].includes(m)).map(([m,n])=>m+" ("+n+" sets)");if(high.length)warnings.push("Review high weekly primary-muscle volume: "+high.join(", ")+". Compound sets can overlap.");}
  return {warnings,movementVolume:weeklyMovementVolume(week),progression:(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3?"Gym Log applies a conservative four-week effort cycle, with reduced sets and RPE every fourth week. No fixed load increases.":"Repeating base week; adjust targets to the trainee's needs.",requirements:weeklyRequirements(a.instructions).map(r=>r.excluded?"Exclude "+r.family:r.focus?"Include "+r.family+" (one planned training day/week)":r.days+" "+r.family+" training days/week"+(r.split?" (one conventional, one variation)":""))};
 }
+/** Accept only complete, unambiguous numbering conventions for a locked schedule.
+ * Map by the entire set, not by each individual number. Keep server-owned recovery days.
+ */
+export function resolvePlannedDays(workouts:unknown[],planned:PlannedSlot[]):Map<number,number>{
+ const days=workouts.map(w=>object(w)?.day);
+ if(days.length!==planned.length||days.some(d=>typeof d!=="number"||!Number.isInteger(d)||d<0||d>7))return reject("day_offset");
+ const nums=days as number[];
+ if(new Set(nums).size!==nums.length)return reject("day_offset");
+ const sorted=[...nums].sort((x,y)=>x-y);
+ const conventions=[planned.map(p=>p.slot),planned.map(p=>p.slot+1),planned.map(p=>p.day),planned.map(p=>p.day+1)];
+ const matches=conventions.filter(c=>c.length===sorted.length&&[...c].sort((x,y)=>x-y).every((n,i)=>n===sorted[i]));
+ if(!matches.length)return reject("day_offset");
+ const mappings=matches.map(c=>new Map(c.map((n,i)=>[n,i])));
+ const mapping=mappings[0];
+ if(mappings.some(m=>nums.some(n=>m.get(n)!==mapping.get(n))))return reject("day_offset");
+ return mapping;
+}
 export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof candidates>,planned:PlannedSlot[]|null=null):AiProgram{
  const v=normalizeProgramEnvelope(raw,a);
  if(!text(v.name,100))return reject("program_name");
  if(v.workouts.length!==a.days)return reject("day_count");
+ const plannedDays=planned?resolvePlannedDays(v.workouts,planned):null;
  const ids=new Map(allowed.map(e=>[e.id,e.name]));const offsets=new Set<number>();const week:AiSession[]=[];let adjusted=0;
  for(const w0 of v.workouts){
  const w=w0 as {day:number;title:string;exercises:{id:string;sets:number;target:string;rest:number;rpe:number}[]};
- if(!w||!Number.isInteger(w.day)||w.day<0||w.day>6||(planned&&w.day>=planned.length)||offsets.has(w.day))return reject("day_offset");
+ if(!w||!Number.isInteger(w.day)||w.day<0||(!planned&&w.day>6)||(plannedDays&&!plannedDays.has(w.day))||offsets.has(w.day))return reject("day_offset");
  if(!text(w.title,100)||!Array.isArray(w.exercises)||w.exercises.length<1||w.exercises.length>10)return reject("workout_shape");
  offsets.add(w.day);let sets=0;
  let lines=w.exercises.map(rawExercise=>{
@@ -349,7 +367,7 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  if(sets>40)return reject("session_volume");
  if(!validatePrescriptionLines(lines))return reject("prescription_format");
  if(planned){
- const slot=planned[w.day],rules=weeklyRequirements(a.instructions);
+ const slot=planned[plannedDays!.get(w.day)!],rules=weeklyRequirements(a.instructions);
  const fixed=slot.main.map(m=>prescriptionWithRpe(m.name,m.sets,m.target,m.rest,m.rpe));
  const seen=new Set(fixed.map(l=>readPrescription(l).name.toLowerCase()));
  const supporting=lines.filter(l=>{const n=readPrescription(l).name;const k=n.toLowerCase();if(rules.some(r=>liftMatches(n,r.family))||seen.has(k)){adjusted++;return false;}seen.add(k);return true;});

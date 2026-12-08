@@ -1,0 +1,37 @@
+import {NextResponse} from "next/server";
+import {session,sourceFor,prepare,generate} from "../../lib/aiBuilderServer";
+import {parseInput,type AiMode} from "../../lib/aiBuilder";
+export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
+const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});
+export async function GET(req:Request){
+ try{const s=await session(req);if(!s)return json({error:"Test access required."},403);
+ const mode=new URL(req.url).searchParams.get("mode")==="trainer"?"trainer":"individual";if(!s.access[mode])return json({error:"AI test entitlement required."},403);
+ const {data:budget,error:be}=await s.db.from("gl_ai_budget").select("enabled,funded_cents,reserved_cents").eq("id",true).single();
+ const month=new Date();month.setUTCDate(1);month.setUTCHours(0,0,0,0);
+ const {data:rows,error:re}=await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode",mode).gte("created_at",month.toISOString());
+ if(be||re||!budget)return json({error:"Usage unavailable."},503);
+ const remaining=Math.max(0,(mode==="trainer"?50:20)-(rows||[]).reduce((sum,r)=>sum+r.credits,0));
+ const saved=mode==="trainer"?await s.db.from("trainer_program_templates").select("id,name").eq("trainer_id",s.user.id).limit(100):null;
+ return json({remaining,enabled:budget.enabled&&budget.funded_cents>budget.reserved_cents&&Boolean(process.env.GYMLOG_AI_TEST_GATEWAY_KEY),saved:saved?.data||[],admin:s.access.admin});
+ }catch{return json({error:"Isolated AI test backend is disabled."},503);}
+}
+export async function POST(req:Request){
+ try{
+ const s=await session(req);if(!s)return json({error:"Test access required."},403);
+ if(!process.env.GYMLOG_AI_TEST_GATEWAY_KEY)return json({error:"AI provider disabled."},503);
+ // Bound body even when Content-Length is absent.
+ const reader=req.body?.getReader();if(!reader)return json({error:"Missing request."},400);let total=0;const chunks:Uint8Array[]=[];for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>4096){await reader.cancel();return json({error:"Request too large."},413);}chunks.push(value);}
+ let data;try{data=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return json({error:"Invalid JSON."},400);}
+ const mode=data?.mode as AiMode;if(mode!=="trainer"&&mode!=="individual")return json({error:"Invalid mode."},400);if(!s.access[mode])return json({error:"AI test entitlement required."},403);
+ const id=data?.requestId;if(typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return json({error:"Invalid request ID."},400);
+ let a,p;try{a=parseInput(data.input);p=prepare(a,await sourceFor(s,a,mode));}catch{return json({error:"Review your choices and program source."},400);}
+ const {data:r,error}=await s.db.rpc("gl_ai_reserve",{p_user:s.user.id,p_mode:mode,p_id:id,p_weeks:a.weeks});
+ if(error||!r)return json({error:"Budget unavailable; no model request made."},503);
+ if(!r.ok)return json({error:"Generation stopped: "+r.reason,remaining:r.remaining},429);
+ // Reservation has committed before any provider traffic. Never release it automatically.
+ try{const result=await generate(a,p);const {error:finishError}=await s.db.from("gl_ai_requests").update({status:result.program?"succeeded":"invalid",...result.usage,finished_at:new Date().toISOString()}).eq("id",id).eq("status","reserved");if(finishError)return json({error:"Usage recording failed; reservation retained.",remaining:r.remaining},503);
+ if(!result.program)return json({error:"Program failed validation. Reservation retained; no workout was imported.",remaining:r.remaining},422);
+ return json({program:result.program,remaining:r.remaining});
+ }catch{await s.db.from("gl_ai_requests").update({status:"unknown",finished_at:new Date().toISOString()}).eq("id",id).eq("status","reserved");return json({error:"Generation failed or timed out. Reservation retained; no automatic retry.",remaining:r.remaining},502);}
+ }catch{return json({error:"AI test backend is disabled or unavailable."},503);}
+}

@@ -12,7 +12,7 @@ export const creditsFor=(weeks:number)=>weeks===1?1:weeks<=4?2:weeks<=8?3:4;
 export const model="inception/mercury-3";
 export const MODEL_INPUT_MICROUSD=0.1;
 export const MODEL_OUTPUT_MICROUSD=0.35;
-export const MAX_INPUT_BYTES=12000,MAX_OUTPUT_TOKENS=3500;
+export const MAX_INPUT_BYTES=12000,MAX_OUTPUT_TOKENS=6500;
 const text=(x:unknown,max:number)=>typeof x==="string"&&x.length<=max&&!/[\r\n·]/.test(x)&&x.trim().length>0;
 export function parseInput(x:unknown):AiInput{
  if(!x||typeof x!=="object")throw Error("Invalid request");

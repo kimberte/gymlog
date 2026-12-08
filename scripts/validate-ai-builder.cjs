@@ -8,7 +8,7 @@ assert.deepEqual(parseInput(input),input);
 for(const patch of [{weeks:13},{weeks:0},{days:8},{minutes:1000},{instructions:"x".repeat(601)},{equipment:"anything"},{source:"x".repeat(151)}])assert.throws(()=>parseInput({...input,...patch}));
 assert.deepEqual([1,2,4,5,8,9,12].map(creditsFor),[1,2,2,3,3,4,4]);
 const ctx=prepare(input,"");assert.ok(ctx.allowed.length>10);assert.ok(Buffer.byteLength(ctx.body+ctx.system)<=MAX_INPUT_BYTES);
-assert.ok((MAX_INPUT_BYTES+1500)*MODEL_INPUT_MICROUSD+MAX_OUTPUT_TOKENS*MODEL_OUTPUT_MICROUSD<50000,"price reserve exceeded");
+assert.ok((MAX_INPUT_BYTES+12000)*MODEL_INPUT_MICROUSD+MAX_OUTPUT_TOKENS*MODEL_OUTPUT_MICROUSD<50000,"price reserve exceeded");
 const id=ctx.allowed[0].id;const sample={name:"Test plan",workouts:[0,2,4].map(day=>({day,title:"Workout "+day,exercises:[{id,sets:3,target:"8-10",rest:90,rpe:7}]}))};
 const p=validateProgram(sample,input,ctx.allowed);assert.equal(p.sessions.length,12);assert.equal(new Set(p.sessions.map(w=>w.offset)).size,12);
 assert.ok(p.sessions.every(w=>prescriptionDraft(w.title,w.exercises).rows.every(r=>!r.completed&&!r.reps&&!r.weight)));
@@ -28,3 +28,6 @@ for(const [patch,code] of [[{id:"invented movement"},"exercise_id"],[{target:"AM
 for(const wrapped of [{gym_log_program:sample},{program:{program_name:sample.name,days:sample.workouts}},{data:{title:sample.name,sessions:sample.workouts}},sample.workouts])assert.equal(validateProgram(wrapped,input,ctx.allowed).sessions.length,12);
 for(const invalid of [{type:"object",properties:{name:{type:"string"}}},{program:{name:"Example",days:[]}},{program:{name:"",days:sample.workouts}}])assert.throws(()=>validateProgram(invalid,input,ctx.allowed));
 const invalidWrapped=structuredClone(sample);invalidWrapped.workouts[0].exercises[0].id="not-an-exercise";assert.throws(()=>validateProgram({program:invalidWrapped},input,ctx.allowed),e=>e.code==="exercise_id");
+
+const longInput={...input,weeks:12};const longContext=prepare(longInput,"");assert.ok(!Object.hasOwn(JSON.parse(longContext.body).request,"weeks"),"Do not request repeated weeks from AI");assert.equal(validateProgram(sample,longInput,ctx.allowed).sessions.length,36);assert.ok(MAX_OUTPUT_TOKENS===6500);assert.ok(Buffer.byteLength(longContext.body+longContext.system)<=MAX_INPUT_BYTES);
+const studioSource=fs.readFileSync(require("node:path").join(__dirname,"../app/trainers/live/CoachProgramBuilder.tsx"),"utf8");assert.ok(studioSource.includes('isolated&&tab==="ai"'));assert.ok(studioSource.includes('if(isolated)return;'));assert.ok(studioSource.includes('setEditingId(null);changeDraft(list)'));

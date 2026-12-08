@@ -23,7 +23,6 @@ export function parseInput(x:unknown):AiInput{
 // Deterministic checks for supported explicit exercise-frequency instructions.
 type LiftFamily="deadlift"|"squat"|"bench";
 type WeeklyRequirement={family:LiftFamily;days:number;split:boolean;excluded:boolean};
-const liftNames:Record<LiftFamily,string>={deadlift:"deadlift",squat:"squat",bench:"bench press"};
 const counts:Record<string,number>={one:1,once:1,two:2,twice:2,three:3,four:4,five:5,six:6,seven:7};
 const countOf=(s:string)=>counts[s]||Number(s);
 export function weeklyRequirements(instructions:string):WeeklyRequirement[]{
@@ -35,7 +34,7 @@ export function weeklyRequirements(instructions:string):WeeklyRequirement[]{
  const prefix=q.match(new RegExp("\\b(one|two|three|four|five|six|seven|[1-7])\\s+"+term+"(?:\\s+(?:sessions?|days?))?\\s*(?:a week|per week|weekly|each week)\\b"));
  const suffix=q.match(new RegExp("\\b"+term+"\\s+(once|twice|one|two|three|four|five|six|seven|[1-7])(?:\\s+times?)?\\s*(?:a week|per week|weekly|each week)\\b"));
  const count=prefix?.[1]||suffix?.[1];
- const split=family==="deadlift"&&Boolean(count)&&countOf(count!)===2&&/\\b(?:traditional|conventional|standard)\\b/.test(q)&&/\\b(?:variation|variant)\\b/.test(q);
+ const split=family==="deadlift"&&Boolean(count)&&countOf(count!)===2&&/\b(?:traditional|conventional|standard)\b/.test(q)&&/\b(?:variation|variant)\b/.test(q);
  if(excluded&&!count)results.push({family,days:0,split:false,excluded:true});
  else if(count&&!excluded)results.push({family,days:countOf(count),split,excluded:false});
  // Conflicting text is left for user clarification rather than silently inventing a rule.
@@ -45,7 +44,7 @@ export function weeklyRequirements(instructions:string):WeeklyRequirement[]{
 const normalized=(name:string)=>name.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 function liftMatches(name:string,family:LiftFamily){
  const n=normalized(name);
- return family==="deadlift"?/\\bdeadlift\\b/.test(n)||n==="rack pull":family==="squat"?/\\bsquat\\b/.test(n)&&!/\\bsplit squat\\b/.test(n):/\\bbench press\\b/.test(n);
+ return family==="deadlift"?/\bdeadlift\b/.test(n)||n==="rack pull":family==="squat"?/\bsquat\b/.test(n)&&!/\bsplit squat\b/.test(n):/\bbench press\b/.test(n);
 }
 function conventionalDeadlift(name:string){return /^(?:deadlift|barbell deadlift|conventional deadlift|deadlift conventional|barbell conventional deadlift|conventional barbell deadlift)$/.test(normalized(name));}
 export function requirementRefs(a:AiInput,allowed:ReturnType<typeof candidates>){

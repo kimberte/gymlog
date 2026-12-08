@@ -26,11 +26,43 @@ export function candidates(a:AiInput,source:string){
  return MASTER_EXERCISES.filter(e=>e.details&&e.equipment.length&& (a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).map(e=>({e,score:words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score).slice(0,125).map(({e})=>({id:e.id,name:e.name,muscles:e.primaryMuscles,equipment:e.equipment}));
 }
 export const outputSchema={type:"object",additionalProperties:false,required:["name","workouts"],properties:{name:{type:"string"},workouts:{type:"array",items:{type:"object",additionalProperties:false,required:["day","title","exercises"],properties:{day:{type:"integer"},title:{type:"string"},exercises:{type:"array",items:{type:"object",additionalProperties:false,required:["id","sets","target","rest","rpe"],properties:{id:{type:"string"},sets:{type:"integer"},target:{type:"string"},rest:{type:"integer"},rpe:{type:"integer"}}}}}}}}} as const;
+export class AiValidationError extends Error {
+ constructor(public readonly code:string){super(code);this.name="AiValidationError";}
+}
+const reject=(code:string):never=>{throw new AiValidationError(code);};
+export function normalizeAiTarget(value:unknown):string{
+ if(typeof value!=="string"||value.length>32)return reject("target_format");
+ const target=value.trim().toLowerCase().replace(/[–—]/g,"-").replace(/\s*-\s*/g,"-").replace(/\s+(?:reps?|repetitions?)$/,"").replace(/\s*(?:seconds?|secs?)$/," sec").replace(/\s*(?:minutes?|mins?)$/," min");
+ if(!validTargetRange(target))return reject("target_format");
+ const m=target.match(/^(\d+)(?:-(\d+))?(?:\s*(sec|min))?$/);
+ if(!m)return reject("target_format");
+ const max=Number(m[2]||m[1]);
+ if(max>(m[3]==="sec"?600:m[3]==="min"?30:100))return reject("target_range");
+ return target;
+}
 export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof candidates>):AiProgram{
- const v=raw as {name?:unknown;workouts?:unknown[]};if(!v||!text(v.name,100)||!Array.isArray(v.workouts)||v.workouts.length!==a.days)throw Error("Invalid workout plan.");
+ const v=raw as {name?:unknown;workouts?:unknown[]};if(!v||!text(v.name,100)||!Array.isArray(v.workouts))return reject("program_shape");
+ if(v.workouts.length!==a.days)return reject("day_count");
  const ids=new Map(allowed.map(e=>[e.id,e.name]));const offsets=new Set<number>();const week:AiSession[]=[];
- for(const w0 of v.workouts){const w=w0 as {day:number;title:string;exercises:{id:string;sets:number;target:string;rest:number;rpe:number}[]};if(!w||!Number.isInteger(w.day)||w.day<0||w.day>6||offsets.has(w.day)||!text(w.title,100)||!Array.isArray(w.exercises)||w.exercises.length<1||w.exercises.length>10)throw Error("Invalid workout day.");offsets.add(w.day);let sets=0;const lines=w.exercises.map(e=>{const name=ids.get(e.id);if(!name||!Number.isInteger(e.sets)||e.sets<1||e.sets>8||typeof e.target!=="string"||e.target.length>18||!validTargetRange(e.target)||!Number.isInteger(e.rest)||e.rest<0||e.rest>300||!Number.isInteger(e.rpe)||e.rpe<1||e.rpe>9)throw Error("Exercise not allowed or invalid targets.");sets+=e.sets;return writePrescription({name,sets:String(e.sets),reps:e.target,load:"RPE "+e.rpe,rest:e.rest+" sec",notes:""});});if(sets>40||!validatePrescriptionLines(lines))throw Error("Invalid exercise volume.");week.push({offset:w.day,title:w.title.trim(),exercises:lines});}
+ for(const w0 of v.workouts){
+ const w=w0 as {day:number;title:string;exercises:{id:string;sets:number;target:string;rest:number;rpe:number}[]};
+ if(!w||!Number.isInteger(w.day)||w.day<0||w.day>6||offsets.has(w.day))return reject("day_offset");
+ if(!text(w.title,100)||!Array.isArray(w.exercises)||w.exercises.length<1||w.exercises.length>10)return reject("workout_shape");
+ offsets.add(w.day);let sets=0;
+ const lines=w.exercises.map(e=>{
+ if(!e||typeof e.id!=="string")return reject("exercise_id");
+ const name=ids.get(e.id.trim());if(!name)return reject("exercise_id");
+ if(!Number.isInteger(e.sets)||e.sets<1||e.sets>8)return reject("set_count");
+ const target=normalizeAiTarget(e.target);
+ if(!Number.isInteger(e.rest)||e.rest<0||e.rest>300)return reject("rest_range");
+ if(!Number.isInteger(e.rpe)||e.rpe<1||e.rpe>9)return reject("rpe_range");
+ sets+=e.sets;return writePrescription({name,sets:String(e.sets),reps:target,load:"RPE "+e.rpe,rest:e.rest+" sec",notes:""});
+ });
+ if(sets>40)return reject("session_volume");
+ if(!validatePrescriptionLines(lines))return reject("prescription_format");
+ week.push({offset:w.day,title:w.title.trim(),exercises:lines});
+ }
  const sessions=Array.from({length:a.weeks},(_,i)=>week.map(w=>({...w,offset:w.offset+i*7,exercises:[...w.exercises]}))).flat().sort((x,y)=>x.offset-y.offset);
- if(new TextEncoder().encode(JSON.stringify(sessions)).length>60000)throw Error("Program exceeds the library size limit.");
+ if(new TextEncoder().encode(JSON.stringify(sessions)).length>60000)return reject("program_size");
  return {name:String(v.name).trim(),weeks:a.weeks,sessions};
 }

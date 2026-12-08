@@ -1,6 +1,6 @@
 const fs=require("node:fs"),assert=require("node:assert/strict"),ts=require("typescript");
 require.extensions[".ts"]=(mod,filename)=>mod._compile(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,filename);
-const {parseInput,creditsFor,candidates,validateProgram,MAX_INPUT_BYTES,MAX_OUTPUT_TOKENS,MODEL_INPUT_MICROUSD,MODEL_OUTPUT_MICROUSD}=require("../app/lib/aiBuilder.ts");
+const {parseInput,creditsFor,candidates,validateProgram,normalizeAiTarget,MAX_INPUT_BYTES,MAX_OUTPUT_TOKENS,MODEL_INPUT_MICROUSD,MODEL_OUTPUT_MICROUSD}=require("../app/lib/aiBuilder.ts");
 const {prepare}=require("../app/lib/aiBuilderServer.ts");
 const {prescriptionDraft}=require("../app/lib/structuredCoaching.ts");
 const input={goal:"Strength",level:"Intermediate",equipment:"Full gym",weeks:4,days:3,minutes:60,instructions:"Glutes and back",source:""};
@@ -20,3 +20,7 @@ console.log("AI builder tests passed: bounded inputs, credit tiers, candidate al
 const gatewaySource=fs.readFileSync(require("node:path").join(__dirname,"../app/lib/aiBuilderServer.ts"),"utf8");
 assert.ok(gatewaySource.includes('reasoning:{effort:"low"}'),"Gateway must use portable reasoning effort, not native instant");
 assert.ok(gatewaySource.includes("max_tokens:MAX_OUTPUT_TOKENS"),"Provider output cap required");
+
+for(const [raw,expected] of [["8 – 12 reps","8-12"],["30 seconds","30 sec"],["2 minutes","2 min"]])assert.equal(normalizeAiTarget(raw),expected);
+for(const raw of ["AMRAP","10 per side","999","90 min","30-10","10 reps then 5"])assert.throws(()=>normalizeAiTarget(raw));
+for(const [patch,code] of [[{id:"invented movement"},"exercise_id"],[{target:"AMRAP"},"target_format"],[{rpe:10},"rpe_range"]]){const bad=structuredClone(sample);Object.assign(bad.workouts[0].exercises[0],patch);assert.throws(()=>validateProgram(bad,input,ctx.allowed),e=>e.code===code);}

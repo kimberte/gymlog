@@ -65,3 +65,9 @@ for(const format of [p=>p.slot,p=>p.slot+1,p=>p.day,p=>p.day+1]){
  assert.deepEqual(slots.map(p=>resolvePlannedDays(slots.map(x=>({day:format(x)})),slots).get(format(p))),slots.map(p=>p.slot));
 }
 console.log("Locked schedule numbering regression checks passed: slot indices, weekday offsets, one-based numbering, shuffled response order and invalid numbering.");
+
+const {importAiCalendar}=require("../app/lib/aiCalendarImport.ts");
+let seq=0;const opts={isolated:true,id:()=>"test-"+(++seq)};
+const empty={};const calendarResult=importAiCalendar(empty,individualResult,"2027-01-04",opts);assert.equal(calendarResult.count,6);assert.deepEqual(Object.keys(calendarResult.workouts).sort(),["2027-01-04","2027-01-06","2027-01-08","2027-01-11","2027-01-13","2027-01-15"]);assert.deepEqual(empty,{});for(const day of Object.values(calendarResult.workouts)){const row=day.entries[0];assert.equal(row.mode,"structured");assert.equal(row.completedAt,null);assert.ok(row.structured.rows.every(r=>!r.completed&&!r.reps&&!r.weight&&r.targetRpe));assert.ok(row.structured.personalPlan.length);}
+const firstDate="2027-01-04",lastDate="2027-01-15",original=calendarResult.workouts[lastDate].entries[0];const occupied={[lastDate]:{entries:[original,{...original,id:"two"},{...original,id:"three"}]}};const snapshot=JSON.stringify(occupied);assert.ok(importAiCalendar(occupied,individualResult,firstDate,opts).error.includes(lastDate));assert.equal(JSON.stringify(occupied),snapshot);assert.ok(importAiCalendar({},individualResult,"2027-02-30",opts).error);assert.ok(importAiCalendar({}, {...individualResult,sessions:[individualResult.sessions[0],individualResult.sessions[0]]},firstDate,opts).error);
+console.log("AI calendar import checks passed: exact dates, recovery days, blank actuals, RPE targets, non-destructive capacity rejection and invalid dates.");

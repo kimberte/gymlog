@@ -87,6 +87,7 @@ type Props = {
   stacked: boolean;
   weekStart: "sunday" | "monday";
   selectedDate?: string | null;
+  focusDate?: string;
   onHoldDate?: (date: string) => void;
   multiSelect?: boolean;
   selectedDates?: string[];
@@ -99,6 +100,7 @@ export default function WorkoutCalendar({
   stacked,
   weekStart,
   selectedDate,
+  focusDate,
   onHoldDate,
   multiSelect = false,
   selectedDates = [],
@@ -126,6 +128,8 @@ export default function WorkoutCalendar({
     setTodayKey(toDateKey(t));
     setCursor(new Date(t.getFullYear(), t.getMonth(), 1));
   }, []);
+
+  useEffect(()=>{if(focusDate&&/^\d{4}-\d{2}-\d{2}$/.test(focusDate)){const d=fromDateKey(focusDate);setCursor(new Date(d.getFullYear(),d.getMonth(),d.getDate()));}},[focusDate]);
 
   // Forces a re-render at midnight so "today" stays accurate.
   const [, forceTodayRerender] = useState(0);

@@ -11,6 +11,7 @@ import Link from "next/link";
 import WorkoutEditor from "./components/WorkoutEditor";
 import AiBuilder from "./components/AiBuilder";
 import type {AiProgram} from "./lib/aiBuilder";
+import {importAiCalendar} from "./lib/aiCalendarImport";
 import SettingsModal from "./components/SettingsModal";
 import { getDayEntries, type WorkoutEntry, loadWorkouts, saveWorkouts } from "./lib/storage";
 import { supabase } from "./lib/supabaseClient";
@@ -103,7 +104,7 @@ export default function HomePage() {
   useEffect(() => { if (didLoadRef.current) saveWorkouts(workouts); }, [workouts]);
   useWorkoutReminderSync(workouts,sessionUserId,didLoadRef);
   useEffect(() => { if (didLoadRef.current) saveWeekStart(weekStart); }, [weekStart]);
-  function importAi(p:AiProgram,start:string){if(!sessionUserId||!/^\d{4}-\d{2}-\d{2}$/.test(start))return;const next={...workouts};for(const s of p.sessions){const d=new Date(start+"T12:00:00");d.setDate(d.getDate()+s.offset);const date=localDateKey(d),entries=getDayEntries(next,date);if(entries.length>=3){window.alert("Calendar is full on "+date+". No workouts added.");return;}const entry:WorkoutEntry={...defaultSchedule(date),id:crypto.randomUUID(),title:s.title,notes:"",mode:"structured",structured:{...prescriptionDraft(s.title,s.exercises),personalPlan:s.exercises},completedAt:null,createdAt:new Date().toISOString()};next[date]={...next[date],entries:[...entries,entry]};}if(!window.confirm("Add "+p.sessions.length+" editable personal workouts without replacing existing entries?"))return;setUndoSnapshot(workouts);setWorkouts(next);void requestBackup(next);setAiOpen(false);showToast("AI program added — Undo available");}
+  function importAi(p:AiProgram,start:string){if(!sessionUserId)return;const result=importAiCalendar(workouts,p,start);if("error" in result){window.alert(result.error);return;}if(!window.confirm("Add "+result.count+" editable personal workouts without replacing existing entries?"))return;setUndoSnapshot(workouts);setWorkouts(result.workouts);void requestBackup(result.workouts);setAiOpen(false);showToast("AI program added — Undo available");}
   function showToast(msg: string) { setToast(msg); window.setTimeout(() => setToast(null), 1400); }
   useEffect(() => {
     if (handledAuthReturnRef.current || typeof window === "undefined") return;

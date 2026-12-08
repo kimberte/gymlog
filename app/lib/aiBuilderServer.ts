@@ -5,14 +5,14 @@ import {getMasterExercise} from "./exerciseRegistry";
 import {getProgramWorkouts} from "../workout-programs/programWorkouts";
 import {model,MAX_INPUT_BYTES,MAX_OUTPUT_TOKENS,outputSchema,candidates,validateProgram,type AiInput,type AiMode} from "./aiBuilder";
 export function testDb(){
- const url=process.env.GYMLOG_AI_TEST_DB_URL, key=process.env.GYMLOG_AI_TEST_DB_SERVICE_KEY;
- // Fail closed: previews must use a separately configured DB and never the production project.
- if(process.env.VERCEL_ENV!=="preview"||process.env.GYMLOG_AI_TEST_ENABLED!=="true"||!url||!key||url.includes("nhqzdmivnfxjkokxqxqf")||url!==process.env.NEXT_PUBLIC_SUPABASE_URL)throw Error("AI test backend is disabled.");
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL, key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ // Owner-approved shared DB: only isolated gl_ai_* writes from this preview branch.
+ if(process.env.VERCEL_ENV!=="preview"||process.env.VERCEL_GIT_COMMIT_REF!=="preview/ai-builder-v1"||process.env.GYMLOG_AI_TEST_ENABLED!=="true"||url!=="https://nhqzdmivnfxjkokxqxqf.supabase.co"||!key||!process.env.GYMLOG_AI_TEST_OWNER_ID)throw Error("AI test backend is disabled.");
  return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 }
 export async function session(req:Request){
  const db=testDb();const bearer=req.headers.get("authorization");if(!bearer?.startsWith("Bearer "))return null;
- const {data,error}=await db.auth.getUser(bearer.slice(7));if(error||!data.user?.email_confirmed_at)return null;
+ const {data,error}=await db.auth.getUser(bearer.slice(7));if(error||!data.user?.email_confirmed_at||data.user.id!==process.env.GYMLOG_AI_TEST_OWNER_ID)return null;
  const {data:access,error:ae}=await db.from("gl_ai_access").select("trainer,individual,admin,blocked").eq("user_id",data.user.id).maybeSingle();
  if(ae||!access||access.blocked)return null;
  return {db,user:data.user,access};
@@ -34,7 +34,7 @@ export function prepare(a:AiInput,source:string){
 export async function generate(a:AiInput,p:ReturnType<typeof prepare>){
  const key=process.env.GYMLOG_AI_TEST_GATEWAY_KEY;if(!key)throw Error("Dedicated test gateway key not configured.");
  // One bounded request, no client retries or alternate models, no tools.
- const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,max_completion_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema:outputSchema}},providerOptions:{gateway:{only:["openai"],order:["openai"],models:[]}}})});
+ const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,reasoning_effort:"low",max_completion_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema:outputSchema}},providerOptions:{gateway:{only:["openai"],order:["openai"],models:[]}}})});
  if(!response.ok)throw Error("Provider request failed.");
  const data=await response.json();const input=Number(data.usage?.prompt_tokens),output=Number(data.usage?.completion_tokens);
  const known=Number.isInteger(input)&&input>=0&&Number.isInteger(output)&&output>=0;

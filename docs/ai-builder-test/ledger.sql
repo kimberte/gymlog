@@ -1,4 +1,4 @@
--- TEST ONLY. Apply only in a separate Supabase project/branch. Never apply to production.
+-- Dedicated AI test tables, owner-approved shared database. No existing tables modified.
 begin;
 create table public.gl_ai_budget (
  id boolean primary key default true check(id),
@@ -49,7 +49,7 @@ create function public.gl_ai_reserve(p_user uuid,p_mode text,p_id uuid,p_weeks i
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare b public.gl_ai_budget%rowtype; a public.gl_ai_access%rowtype; c integer; lim integer; used integer; reason text;
 begin
- if p_mode not in ('trainer','individual') or p_weeks not between 1 and 12 or p_id is null or p_user is null then return jsonb_build_object('ok',false,'reason','invalid'); end if;
+ if p_mode is null or p_weeks is null or p_mode not in ('trainer','individual') or p_weeks not between 1 and 12 or p_id is null or p_user is null then return jsonb_build_object('ok',false,'reason','invalid'); end if;
  c:=case when p_weeks=1 then 1 when p_weeks<=4 then 2 when p_weeks<=8 then 3 else 4 end;
  lim:=case when p_mode='trainer' then 50 else 20 end;
  select * into b from public.gl_ai_budget where id=true for update;
@@ -70,7 +70,7 @@ begin
  else null end;
  if reason is not null then
  insert into public.gl_ai_denials(user_id,day,reason) values(p_user,(now() at time zone 'UTC')::date,reason)
- on conflict(user_id,day,reason) do update set count=public.gl_ai_denials.count+1;
+ on conflict on constraint gl_ai_denials_pkey do update set count=public.gl_ai_denials.count+1;
  return jsonb_build_object('ok',false,'reason',reason,'remaining',greatest(0,lim-used));
  end if;
  update public.gl_ai_budget set reserved_cents=reserved_cents+c*5 where id=true;
@@ -85,7 +85,7 @@ begin
  if not found or not exists(select 1 from public.gl_ai_access where user_id=p_user and admin and not blocked) then return jsonb_build_object('ok',false); end if;
  if p_action='pause' then update public.gl_ai_budget set enabled=false where id=true;
  elsif p_action='resume' and b.funded_cents>b.reserved_cents then update public.gl_ai_budget set enabled=true where id=true;
- elsif p_action='topup' and p_amount between 100 and 2500 then update public.gl_ai_budget set funded_cents=funded_cents+p_amount where id=true;
+ elsif p_action='topup' and p_amount between 100 and 2500 and b.funded_cents+p_amount<=500 then update public.gl_ai_budget set funded_cents=funded_cents+p_amount where id=true;
  elsif p_action='block' and p_target is not null and p_target<>p_user then update public.gl_ai_access set blocked=true where user_id=p_target;
  else return jsonb_build_object('ok',false); end if;
  insert into public.gl_ai_admin_events(user_id,action,amount_cents) values(p_user,p_action,case when p_action='topup' then p_amount else 0 end);

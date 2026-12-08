@@ -16,3 +16,7 @@ for(const patch of [{id:"invented movement"},{sets:99},{target:"do anything"},{r
 for(const mutate of [v=>v.workouts.pop(),v=>v.workouts[1].day=0,v=>v.workouts[0].day=7,v=>v.name="",v=>v.workouts[0].exercises=[]]){const bad=structuredClone(sample);mutate(bad);assert.throws(()=>validateProgram(bad,input,ctx.allowed));}
 const body=candidates({...input,equipment:"Bodyweight"},"");assert.ok(body.length>0&&body.every(e=>e.equipment.every(x=>/bodyweight|mat|none/i.test(x))));
 console.log("AI builder tests passed: bounded inputs, credit tiers, candidate allowlist, model output rejection, weekly expansion, no fabricated actuals and cost reservation calculation.");
+
+const gatewaySource=fs.readFileSync(require("node:path").join(__dirname,"../app/lib/aiBuilderServer.ts"),"utf8");
+assert.ok(gatewaySource.includes('reasoning:{effort:"low"}'),"Gateway must use portable reasoning effort, not native instant");
+assert.ok(gatewaySource.includes("max_tokens:MAX_OUTPUT_TOKENS"),"Provider output cap required");

@@ -40,8 +40,36 @@ export function normalizeAiTarget(value:unknown):string{
  if(max>(m[3]==="sec"?600:m[3]==="min"?30:100))return reject("target_range");
  return target;
 }
+type JsonObject=Record<string,unknown>;
+const object=(v:unknown):JsonObject|null=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as JsonObject:null;
+const own=(v:JsonObject,key:string)=>Object.prototype.hasOwnProperty.call(v,key)?v[key]:undefined;
+function pick(v:JsonObject,keys:string[]):unknown{for(const key of keys){const x=own(v,key);if(x!==undefined)return x;}return undefined;}
+const workoutKeys=["workouts","sessions","days","training_days","trainingDays","weekly_workouts","weeklyWorkouts","weekly_plan","weeklyPlan"];
+const wrapperKeys=["gym_log_program","program","workout_program","workoutProgram","plan","result","data","weekly_plan","weeklyPlan","week"];
+const nameKeys=["name","program_name","programName","title","plan_name","planName","program_title"];
+/** Normalize bounded, known envelope variants only; never synthesize exercise prescriptions. */
+export function normalizeProgramEnvelope(raw:unknown,a:AiInput):{name:unknown;workouts:unknown[]}{
+ let node=raw;let inheritedName:unknown;
+ for(let depth=0;depth<4;depth++){
+ if(Array.isArray(node))return {name:inheritedName===undefined?a.weeks+"-week "+a.goal+" program":inheritedName,workouts:node};
+ const v=object(node);if(!v)return reject("program_object");
+ const name=pick(v,nameKeys);if(name!==undefined&&inheritedName===undefined)inheritedName=name;
+ const workouts=pick(v,workoutKeys);
+ if(Array.isArray(workouts))return {name:inheritedName===undefined?a.weeks+"-week "+a.goal+" program":inheritedName,workouts};
+ if(own(v,"properties")!==undefined&&own(v,"type")!==undefined)return reject("schema_echo");
+ const next=pick(v,wrapperKeys);if(next===undefined)return reject("workouts_missing");node=next;
+ }
+ return reject("program_envelope");
+}
+export function describeProgramShape(raw:unknown){
+ const known=[...new Set([...nameKeys,...workoutKeys,...wrapperKeys,"type","properties","required","weeks","exercises","day","title"])];
+ const info=(x:unknown)=>Array.isArray(x)?{kind:"array",count:x.length}:object(x)?{kind:"object",keys:known.filter(k=>own(object(x)!,k)!==undefined),keyCount:Object.keys(object(x)!).length}:{kind:x===null?"null":typeof x};
+ const root=object(raw);
+ return {root:info(raw),nested:root?wrapperKeys.filter(k=>own(root,k)!==undefined).map(k=>({key:k,shape:info(own(root,k))})):[]};
+}
 export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof candidates>):AiProgram{
- const v=raw as {name?:unknown;workouts?:unknown[]};if(!v||!text(v.name,100)||!Array.isArray(v.workouts))return reject("program_shape");
+ const v=normalizeProgramEnvelope(raw,a);
+ if(!text(v.name,100))return reject("program_name");
  if(v.workouts.length!==a.days)return reject("day_count");
  const ids=new Map(allowed.map(e=>[e.id,e.name]));const offsets=new Set<number>();const week:AiSession[]=[];
  for(const w0 of v.workouts){

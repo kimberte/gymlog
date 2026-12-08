@@ -24,3 +24,7 @@ assert.ok(gatewaySource.includes("max_tokens:MAX_OUTPUT_TOKENS"),"Provider outpu
 for(const [raw,expected] of [["8 – 12 reps","8-12"],["30 seconds","30 sec"],["2 minutes","2 min"]])assert.equal(normalizeAiTarget(raw),expected);
 for(const raw of ["AMRAP","10 per side","999","90 min","30-10","10 reps then 5"])assert.throws(()=>normalizeAiTarget(raw));
 for(const [patch,code] of [[{id:"invented movement"},"exercise_id"],[{target:"AMRAP"},"target_format"],[{rpe:10},"rpe_range"]]){const bad=structuredClone(sample);Object.assign(bad.workouts[0].exercises[0],patch);assert.throws(()=>validateProgram(bad,input,ctx.allowed),e=>e.code===code);}
+
+for(const wrapped of [{gym_log_program:sample},{program:{program_name:sample.name,days:sample.workouts}},{data:{title:sample.name,sessions:sample.workouts}},sample.workouts])assert.equal(validateProgram(wrapped,input,ctx.allowed).sessions.length,12);
+for(const invalid of [{type:"object",properties:{name:{type:"string"}}},{program:{name:"Example",days:[]}},{program:{name:"",days:sample.workouts}}])assert.throws(()=>validateProgram(invalid,input,ctx.allowed));
+const invalidWrapped=structuredClone(sample);invalidWrapped.workouts[0].exercises[0].id="not-an-exercise";assert.throws(()=>validateProgram({program:invalidWrapped},input,ctx.allowed),e=>e.code==="exercise_id");

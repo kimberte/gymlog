@@ -1,20 +1,22 @@
 import {NextResponse} from "next/server";
 import Stripe from "stripe";
-import {eligibleTrainer,existingPro,idOf,isLiveAiMode,liveAiEnabled,liveAiMatches,liveAiMetadata,liveAiPlan,liveAiSession,liveAiStripe,liveAiSubscriptions,readLivePaidPeriod,type LiveAiMode,type LiveAiSession} from "../../../lib/aiLiveBilling";
+import {eligibleTrainer,existingPro,idOf,isLiveAiMode,liveAiEnabled,liveAiMatches,liveAiMetadata,liveAiPlan,liveAiSession,liveAiStripe,liveAiSubscriptions,ownerBillingPilot,readLivePaidPeriod,type LiveAiMode,type LiveAiSession} from "../../../lib/aiLiveBilling";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
 const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-const returnUrl=(mode:LiveAiMode,billing?:string)=>"https://www.gymlogapp.com/ai-upgrade?mode="+mode+(billing?"&billing="+billing:"");
+const returnUrl=(mode:LiveAiMode,billing?:string,pilot=false)=>"https://www.gymlogapp.com/"+(pilot?"owner/ai-billing?mode=":"ai-upgrade?mode=")+mode+(billing?"&billing="+billing:"");
 const safeLink=(v:string|null|undefined,kind:"checkout"|"billing")=>Boolean(v?.startsWith("https://"+kind+".stripe.com/"));
 export async function GET(req:Request){
  if(process.env.VERCEL_ENV!=="production")return json({configured:false,active:false,status:"AI billing is not released."});
  try{
  const s=await liveAiSession(req);if(!s)return json({error:"Sign in required."},403);
  const mode=new URL(req.url).searchParams.get("mode");if(!isLiveAiMode(mode))return json({error:"Invalid plan."},400);
+ const pilot=await ownerBillingPilot(s,mode);
+ if(!pilot&&!liveAiEnabled("checkout"))return json({configured:false,active:false,status:"Public checkout is disabled."});
  const row=await s.db.from("gl_ai_live_billing").select("customer_id").eq("user_id",s.user.id).eq("mode",mode).maybeSingle();if(row.error)throw row.error;
  const stripe=liveAiStripe(),sub=row.data?.customer_id?await liveAiSubscriptions(stripe,s,mode,row.data.customer_id):null;
- const period=liveAiEnabled("generation")?await readLivePaidPeriod(s,mode):null;
+ const period=(pilot||liveAiEnabled("generation"))?await readLivePaidPeriod(s,mode):null;
  const end=sub?.items.data[0]?.current_period_end;
- return json({configured:liveAiEnabled("checkout")||!!sub,active:!!sub,status:sub?.status??"Not subscribed",paidAccess:!!period,remaining:period?.remaining??0,periodEnd:end?new Date(end*1000).toISOString():null,cancelAt:sub?.cancel_at?new Date(sub.cancel_at*1000).toISOString():null,cancelAtEnd:Boolean(sub?.cancel_at_period_end||(sub?.cancel_at&&sub.cancel_at===end))});
+ return json({configured:pilot||liveAiEnabled("checkout")||!!sub,active:!!sub,status:sub?.status??"Not subscribed",paidAccess:!!period,remaining:period?.remaining??0,periodEnd:end?new Date(end*1000).toISOString():null,cancelAt:sub?.cancel_at?new Date(sub.cancel_at*1000).toISOString():null,cancelAtEnd:Boolean(sub?.cancel_at_period_end||(sub?.cancel_at&&sub.cancel_at===end))});
  }catch{return json({error:"AI billing status unavailable."},503);}
 }
 export async function POST(req:Request){
@@ -26,10 +28,12 @@ export async function POST(req:Request){
  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>512){await reader.cancel();return json({error:"Request too large."},413);}chunks.push(value);}
  let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return json({error:"Invalid request."},400);}
  if(!isLiveAiMode(body?.mode)||!["checkout","portal"].includes(body?.action))return json({error:"Invalid request."},400);
- mode=body.mode as LiveAiMode;const stripe=liveAiStripe(),plan=liveAiPlan(mode),metadata=liveAiMetadata(s.user.id,mode),portalConfig=process.env.GYMLOG_AI_LIVE_PORTAL_CONFIGURATION_ID;
+ mode=body.mode as LiveAiMode;const pilot=await ownerBillingPilot(s,mode);
+ if(!pilot&&!liveAiEnabled("checkout"))return json({error:"Public checkout is disabled."},403);
+ const stripe=liveAiStripe(),plan=liveAiPlan(mode),metadata=liveAiMetadata(s.user.id,mode),portalConfig=process.env.GYMLOG_AI_LIVE_PORTAL_CONFIGURATION_ID;
  // Portal remains available to existing subscribers even if their trainer membership has ended.
  if(body.action==="checkout"){
- if(!liveAiEnabled("checkout")||!liveAiEnabled("generation")||!process.env.GYMLOG_AI_LIVE_GATEWAY_KEY)return json({error:"AI checkout is not released."},503);
+ if((!pilot&&(!liveAiEnabled("checkout")||!liveAiEnabled("generation")))||!process.env.GYMLOG_AI_LIVE_GATEWAY_KEY)return json({error:"AI checkout is not released."},503);
  if(!portalConfig?.startsWith("bpc_"))return json({error:"AI billing management is not ready."},503);
  if(mode==="trainer"&&!await eligibleTrainer(s))return json({error:"An eligible trainer membership is required."},403);
  if(mode==="individual"&&await existingPro(s,stripe))return json({error:"You already have a Pro subscription. Contact support before switching plans to avoid double billing."},409);
@@ -56,7 +60,7 @@ export async function POST(req:Request){
  const sub=await liveAiSubscriptions(stripe,s,mode,customer);
  if(body.action==="portal"){
  if(!sub||!portalConfig?.startsWith("bpc_"))return json({error:"No manageable AI subscription."},409);
- const portal=await stripe.billingPortal.sessions.create({customer,configuration:portalConfig,return_url:returnUrl(mode)});
+ const portal=await stripe.billingPortal.sessions.create({customer,configuration:portalConfig,return_url:returnUrl(mode,undefined,pilot)});
  if(!portal.livemode||!safeLink(portal.url,"billing"))throw Error("Unexpected portal");
  return json({url:portal.url});
  }
@@ -78,7 +82,7 @@ export async function POST(req:Request){
  if(op&&(!createdAt||Date.now()-Date.parse(createdAt)>90*60000))throw Error("Checkout operation requires reconciliation");
  if(!op){op=crypto.randomUUID();createdAt=new Date().toISOString();await save({checkout_attempt_id:op,checkout_attempt_at:createdAt,checkout_session_id:null});}
  const expiresAt=Math.floor(Date.parse(createdAt!)/1000)+2*3600;
- const checkout=await stripe.checkout.sessions.create({mode:"subscription",customer,line_items:[{price:plan.price,quantity:1}],automatic_tax:{enabled:true},customer_update:{address:"auto",name:"auto"},billing_address_collection:"required",payment_method_types:["card"],client_reference_id:s.user.id,metadata,subscription_data:{metadata,billing_mode:{type:"flexible"}},success_url:returnUrl(mode,"success"),cancel_url:returnUrl(mode,"cancel"),expires_at:expiresAt},{idempotencyKey:"gl-ai-live-checkout-"+op});
+ const checkout=await stripe.checkout.sessions.create({mode:"subscription",customer,line_items:[{price:plan.price,quantity:1}],automatic_tax:{enabled:true},customer_update:{address:"auto",name:"auto"},billing_address_collection:"required",payment_method_types:["card"],client_reference_id:s.user.id,metadata,subscription_data:{metadata,billing_mode:{type:"flexible"}},success_url:returnUrl(mode,"success",pilot),cancel_url:returnUrl(mode,"cancel",pilot),expires_at:expiresAt},{idempotencyKey:"gl-ai-live-checkout-"+op});
  if(!verify(checkout)||!safeLink(checkout.url,"checkout"))throw Error("Invalid live checkout");
  await save({checkout_session_id:checkout.id});
  return json({url:checkout.url});

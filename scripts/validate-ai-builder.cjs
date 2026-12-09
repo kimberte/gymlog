@@ -18,7 +18,8 @@ const body=candidates({...input,equipment:"Bodyweight"},"");assert.ok(body.lengt
 console.log("AI builder tests passed: bounded inputs, credit tiers, candidate allowlist, model output rejection, weekly expansion, no fabricated actuals and cost reservation calculation.");
 
 const gatewaySource=fs.readFileSync(require("node:path").join(__dirname,"../app/lib/aiBuilderServer.ts"),"utf8");
-assert.ok(gatewaySource.includes('reasoning:{effort:"none"}'),"Gateway must use portable reasoning effort, not native instant");
+assert.ok(gatewaySource.includes('reasoning:{effort:"minimal"}'),"Gemini Flash-Lite must use supported minimal reasoning");
+assert.ok(gatewaySource.includes('only:["vertex"],order:["vertex"]'),"Use the approved single Vertex provider route");
 assert.ok(gatewaySource.includes("max_tokens:MAX_OUTPUT_TOKENS"),"Provider output cap required");
 
 for(const [raw,expected] of [["8 – 12 reps","8-12"],["30 seconds","30 sec"],["2 minutes","2 min"]])assert.equal(normalizeAiTarget(raw),expected);

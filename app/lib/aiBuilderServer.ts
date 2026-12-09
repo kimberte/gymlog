@@ -39,7 +39,7 @@ export async function generate(a:AiInput,p:ReturnType<typeof prepare>,environmen
  if(live?(process.env.VERCEL_ENV!=="production"||(environment==="owner-live"?process.env.GYMLOG_AI_OWNER_BILLING_TEST!=="true":process.env.GYMLOG_AI_LIVE_GENERATION_ENABLED!=="true")):(process.env.VERCEL_ENV!=="preview"||process.env.VERCEL_GIT_COMMIT_REF!=="preview/ai-builder-v1"))throw Error("AI provider environment disabled.");
  const key=live?process.env.GYMLOG_AI_LIVE_GATEWAY_KEY:process.env.GYMLOG_AI_TEST_GATEWAY_KEY;if(!key)throw Error("Dedicated AI gateway key not configured.");
  // One bounded request, no client retries or alternate models, no tools.
- const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,reasoning:{effort:"minimal"},max_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema}},providerOptions:{gateway:{only:["vertex"],order:["vertex"]}}})});
+ const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,reasoning:{effort:"minimal"},max_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema}},providerOptions:{gateway:{only:["google","vertex"],order:["google","vertex"]}}})});
  if(!response.ok){
  const raw=await response.json().catch(()=>null);
  const kind=String(raw?.error?.type||raw?.error?.code||"").slice(0,80);
@@ -52,6 +52,7 @@ export async function generate(a:AiInput,p:ReturnType<typeof prepare>,environmen
  if(fields.length)console.warn("Gym Log AI request validation fields",{fields});
  const parameterHint=fields.length?" Check parameters: "+fields.join(", ")+".":"";
  const msg=response.status===401?"AI gateway authentication failed. Check the dedicated API key.":response.status===402?"AI gateway reports insufficient credits or exhausted provider budget.":response.status===403?"AI gateway access denied. Check payment verification or model access.":response.status===429?"AI gateway rate limit reached. Try again later.":response.status===400?"AI gateway rejected request parameters.":response.status>=500?"AI gateway unavailable.":"AI gateway request failed.";
+ console.warn("Gym Log AI gateway diagnostic",{eligibility:eligibility||"not reported",parameterHint:parameterHint||"none"});
  throw new Error(msg+eligibility+parameterHint+" (HTTP "+response.status+", "+safeKind+")");
  }
  const data=await response.json();const input=data.usage?.prompt_tokens,output=data.usage?.completion_tokens;

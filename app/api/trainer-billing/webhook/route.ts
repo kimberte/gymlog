@@ -11,6 +11,7 @@ async function syncSubscription(stripe:Stripe,id:string,customerHint:string|null
  if(!await knownCustomer(customerHint))return;
  // Retrieve current authoritative state instead of trusting an old event snapshot.
  const observed=new Date().toISOString();const sub=await stripe.subscriptions.retrieve(id);
+ if(["gym_log_ai_live","gym_log_ai_sandbox"].includes(sub.metadata?.app||""))return;
  const customer=idOf(sub.customer);if(!customer||customer!==customerHint||sub.items.data.length!==1)return;
  const item=sub.items.data[0],plan=planFromPrice(item.price.id);
  if(!plan||item.quantity!==1||sub.livemode!==(billingMode()==="live"))return;
@@ -40,13 +41,14 @@ export async function POST(request:Request){
  try{
  if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){
  const session=event.data.object as Stripe.Checkout.Session;
+      if (["gym_log_ai_live","gym_log_ai_sandbox"].includes(session.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
  const sub=idOf(session.subscription);if(session.mode==="subscription"&&sub&&session.payment_status!=="unpaid")await syncSubscription(stripe,sub,idOf(session.customer));
  }else if(event.type==="checkout.session.async_payment_failed"){
  const session=event.data.object as Stripe.Checkout.Session;const sub=idOf(session.subscription);if(sub)await syncSubscription(stripe,sub,idOf(session.customer));
  }else if(lifecycle.has(event.type)){
  const sub=event.data.object as Stripe.Subscription;await syncSubscription(stripe,sub.id,idOf(sub.customer));
  }else if(invoices.has(event.type)){
- const invoice=event.data.object as Stripe.Invoice;const sub=invoiceSub(invoice);const customer=idOf(invoice.customer);if(sub){const verified=await syncSubscription(stripe,sub,customer);if(event.type==="invoice.paid"&&invoice.amount_paid>0&&customer){const {error}=await adminClient().rpc("queue_gym_log_stripe_payment",{p_customer:customer,p_subscription:sub,p_invoice:invoice.id,p_amount:invoice.amount_paid,p_currency:invoice.currency});if(error)throw error;
+ const invoice=event.data.object as Stripe.Invoice;if(["gym_log_ai_live","gym_log_ai_sandbox"].includes(invoice.parent?.subscription_details?.metadata?.app||""))return new Response("AI billing handled separately",{status:200});const sub=invoiceSub(invoice);const customer=idOf(invoice.customer);if(sub){const verified=await syncSubscription(stripe,sub,customer);if(event.type==="invoice.paid"&&invoice.amount_paid>0&&customer){const {error}=await adminClient().rpc("queue_gym_log_stripe_payment",{p_customer:customer,p_subscription:sub,p_invoice:invoice.id,p_amount:invoice.amount_paid,p_currency:invoice.currency});if(error)throw error;
  if(event.livemode&&verified)await sendTrainerPurchase(invoice,verified);
  }}
  }else if(riskEvents.has(event.type)){await recordRisk(stripe,event);}

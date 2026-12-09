@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {closureStripe,stopAccountBilling} from "../../../lib/accountBillingClosure";
+import {sendClosureOwnerEmail} from "../../../lib/closureOwnerEmail";
 export const runtime="nodejs";export const maxDuration=60;
 
 export async function POST(req: Request) {
@@ -44,7 +45,9 @@ export async function POST(req: Request) {
   });
 
   // Retain a durable marker even if billing or data removal needs a retry.
-  const marker=await admin.from("gl_account_closures").upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
+  const trainer=await admin.from("trainer_profiles").select("user_id").eq("user_id",user.id).maybeSingle();
+  if(trainer.error)return NextResponse.json({error:"Could not verify account type."},{status:503});
+  const marker=await admin.from("gl_account_closures").upsert({user_id:user.id,account_kind:trainer.data?"trainer":"individual",owner_email_status:"pending"},{onConflict:"user_id",ignoreDuplicates:true});
   if(marker.error)return NextResponse.json({error:"Could not start account closure. No data deleted."},{status:503});
   const attempt=await admin.from("gl_account_closures").update({last_attempt_at:new Date().toISOString(),last_failure:"billing_pending",billing_stopped_at:null}).eq("user_id",user.id);
   if(attempt.error)return NextResponse.json({error:"Could not record closure attempt."},{status:503});
@@ -102,5 +105,6 @@ export async function POST(req: Request) {
 
   const completed=await admin.from("gl_account_closures").update({deleted_at:new Date().toISOString(),last_failure:null}).eq("user_id",user.id);
   if(completed.error){console.error("Closure final audit update failed",user.id);return NextResponse.json({ok:true,billingStopped:true,auditPending:true});}
+  try{await sendClosureOwnerEmail(admin,user.id);}catch{console.error("Closure owner notification failed",user.id);}
   return NextResponse.json({ ok: true, billingStopped:true });
 }

@@ -51,7 +51,7 @@ export async function POST(req:Request){
  const result=await generate(a,p,pilot?"owner-live":"live");
  const finish=await s.db.from("gl_ai_requests").update({status:result.program?"succeeded":"invalid",...result.usage,finished_at:new Date().toISOString()}).eq("id",id).eq("credit_source",source).eq("status","reserved").select("id").single();
  if(finish.error||!finish.data)return json({error:"Unable to confirm the generation result. Contact support with the request ID.",requestId:id,remaining:r.remaining},503);
- if(!result.program)return json({error:ownerTest?"Generated draft did not pass validation. Owner test usage recorded.":"Generated draft did not pass validation. Your paid credits have been restored.",remaining:r.remaining+(ownerTest?0:r.credits)},422);
+ if(!result.program)return json({error:(result.validationCode==="target_format"||result.validationCode==="target_range"?"The generated draft contained an unsupported repetition or duration target.":"Generated draft did not pass validation.")+(ownerTest?" Owner test usage recorded.":" Your paid credits have been restored."),...(ownerTest?{validationCode:result.validationCode}:{}),remaining:r.remaining+(ownerTest?0:r.credits)},422);
  return json({program:result.program,remaining:r.remaining,...(pilot?{usage:result.usage}:{})});
  }catch{
  await s.db.from("gl_ai_requests").update({status:"unknown",finished_at:new Date().toISOString()}).eq("id",id).eq("credit_source",source).eq("status","reserved");

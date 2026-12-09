@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {accountClosing} from "../../../lib/accountBillingClosure";
 import {adminClient,authenticatedTrainer,plans,stripeClient,checkoutEnabled,origin,type TrainerPlan} from "../shared";
 export const runtime="nodejs";
 export async function POST(request:Request){
@@ -20,6 +21,7 @@ export async function POST(request:Request){
  if(!Object.prototype.hasOwnProperty.call(plans,plan))return reply("Invalid plan",400);
  const price=process.env[plans[plan].priceEnv]!;
  const admin=adminClient();const stripe=stripeClient();
+ if(await accountClosing(admin,user.id))return reply("Your account is being closed. New subscriptions are unavailable.",409);
  const trialEnd=profile.trial_ends_at?Math.floor(new Date(profile.trial_ends_at).getTime()/1000):0;
  const remaining=trialEnd-Math.floor(Date.now()/1000);
  // Never shorten a free trial because Checkout requires a minimum lead time.
@@ -33,6 +35,7 @@ export async function POST(request:Request){
  const {data:claimed,error:claimError}=await admin.rpc("claim_trainer_checkout",{p_trainer:user.id,p_lease:attempt});
  if(claimError)throw claimError;if(!claimed)return reply("A billing request is already in progress or your account requires review.",409);
  lease=attempt;trainer=user.id;
+ if(await accountClosing(admin,user.id))return reply("Your account is being closed. New subscriptions are unavailable.",409);
  const {data:billing,error:billingError}=await admin.from("trainer_billing").select("*").eq("trainer_id",user.id).single();if(billingError)throw billingError;
  if(billing.stripe_subscription_id&&!["canceled","incomplete_expired"].includes(billing.status))return reply("Manage your existing subscription instead.",409);
  let customer=billing.stripe_customer_id as string|null;

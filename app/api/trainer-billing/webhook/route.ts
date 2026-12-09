@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import {stopLateClosedSubscription,stopDependentTrainerAi,closureStripe} from "../../../lib/accountBillingClosure";
 import {sendTrainerPurchase} from "./purchase-analytics";
 import {adminClient,stripeClient,billingMode,idOf,iso,planFromPrice} from "../shared";
 export const runtime="nodejs";
@@ -8,14 +9,21 @@ const riskEvents=new Set(["charge.refunded","charge.dispute.created","radar.earl
 const invoiceSub=(invoice:Stripe.Invoice)=>idOf(invoice.parent?.subscription_details?.subscription);
 async function knownCustomer(customer:string|null){if(!customer)return false;const {data,error}=await adminClient().from("trainer_billing").select("trainer_id").eq("stripe_customer_id",customer).maybeSingle();if(error)throw error;return Boolean(data);}
 async function syncSubscription(stripe:Stripe,id:string,customerHint:string|null){
- if(!await knownCustomer(customerHint))return;
  // Retrieve current authoritative state instead of trusting an old event snapshot.
  const observed=new Date().toISOString();const sub=await stripe.subscriptions.retrieve(id);
  if(["gym_log_ai_live","gym_log_ai_sandbox"].includes(sub.metadata?.app||""))return;
  const customer=idOf(sub.customer);if(!customer||customer!==customerHint||sub.items.data.length!==1)return;
  const item=sub.items.data[0],plan=planFromPrice(item.price.id);
  if(!plan||item.quantity!==1||sub.livemode!==(billingMode()==="live"))return;
- const {error}=await adminClient().rpc("sync_trainer_subscription",{p_customer:customer,p_subscription:sub.id,p_created:sub.created,p_observed:observed,p_plan:plan,p_status:sub.status,p_period:iso(item.current_period_end),p_trial:iso(sub.trial_end),p_cancel:sub.cancel_at_period_end});if(error)throw error;
+ const trainer=sub.metadata?.app==="gym_log_trainers"?sub.metadata.trainer_id:null;
+ if(sub.livemode&&trainer&&await stopLateClosedSubscription(adminClient(),stripe,trainer,sub.id,customer))return;
+ if(!await knownCustomer(customer))return;
+ const {error}=await adminClient().rpc("sync_trainer_subscription",{p_customer:customer,p_subscription:sub.id,p_created:sub.created,p_observed:observed,p_plan:plan,p_status:sub.status,p_period:iso(item.current_period_end),p_trial:iso(sub.trial_end),p_cancel:Boolean(sub.cancel_at_period_end||sub.cancel_at)});if(error)throw error;
+ if(sub.livemode&&trainer){const mapped=await adminClient().from("trainer_billing").select("trainer_id").eq("stripe_customer_id",customer).maybeSingle();if(mapped.error)throw mapped.error;
+ if(mapped.data?.trainer_id!==trainer)throw Error("Trainer customer mapping mismatch");
+ const cutoff=["canceled","incomplete_expired"].includes(sub.status)?Math.floor(Date.now()/1000):sub.cancel_at??(sub.cancel_at_period_end?item.current_period_end:null);
+ if(cutoff!==null)await stopDependentTrainerAi(adminClient(),closureStripe(),trainer,cutoff);
+ }
  return sub;
 }
 async function recordRisk(stripe:Stripe,event:Stripe.Event){

@@ -9,9 +9,9 @@ export const levels=["Beginner","Intermediate","Advanced"];
 export const equipmentOptions=["Full gym","Dumbbells","Bodyweight","Resistance bands"];
 export const creditsFor=(weeks:number)=>weeks===1?1:weeks<=4?2:weeks<=8?3:4;
 // Current Gateway model; reserve at full non-promotional list price.
-export const model="inception/mercury-3";
-export const MODEL_INPUT_MICROUSD=0.2;
-export const MODEL_OUTPUT_MICROUSD=0.7;
+export const model="google/gemini-3.1-flash-lite";
+export const MODEL_INPUT_MICROUSD=0.25;
+export const MODEL_OUTPUT_MICROUSD=1.5;
 export const MAX_INPUT_BYTES=12000,MAX_OUTPUT_TOKENS=6500;
 const text=(x:unknown,max:number)=>typeof x==="string"&&x.length<=max&&!/[\r\n·]/.test(x)&&x.trim().length>0;
 export function parseInput(x:unknown):AiInput{

@@ -292,7 +292,7 @@ export function progressionPhase(a:AiInput,week:number){
 }
 function prescriptionWithRpe(name:string,sets:number,reps:string,rest:number,rpe:number){
  const restText=rest+" sec";
- return writePrescription({name,sets:String(sets),reps,load:"",rest:restText,notes:"",targets:Array.from({length:sets},()=>({type:"normal" as const,reps,load:"",rest:restText,rpe:String(rpe)}))});
+ return writePrescription({name,sets:String(sets),reps,load:"",rest:restText,notes:""})+" · Uniform set target: "+JSON.stringify(["normal",reps,"",restText,String(rpe)]);
 }
 export function expandAiWeek(a:AiInput,week:AiSession[]){
  return Array.from({length:a.weeks},(_,i)=>{

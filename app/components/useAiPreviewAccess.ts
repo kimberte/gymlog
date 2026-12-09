@@ -9,4 +9,4 @@ export default function useAiPreviewAccess(mode:AiMode,userId:string|null|undefi
  aiFetch(endpoint+"?mode="+mode).then(r=>{if(active)setAllowed(release.environment==="live"?r.paidEligible===true:r.admin===true)}).catch(()=>{});return()=>{active=false};},[mode,userId,release.builder,release.environment]);
  return allowed;
 }
-export function useAiOfferVisibility(){return useAiRelease().offer;}
+export function useAiOfferVisibility(){const release=useAiRelease();return release.offer&&release.environment==="live";}

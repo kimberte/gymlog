@@ -32,10 +32,12 @@ export function prepare(a:AiInput,source:string){
  for(const r of requirementRefs(a,allowed)){if(!r.excluded&&(r.days>a.days||!r.refs.length||r.split&&(!r.conventional.length||!r.variants.length)))throw new AiValidationError("incompatible_requirements");}
  return {allowed,body,system,planned};
 }
-export async function generate(a:AiInput,p:ReturnType<typeof prepare>){
+export async function generate(a:AiInput,p:ReturnType<typeof prepare>,environment:"test"|"live"="test"){
  // Supply the actual schema's exercise allowlist to the provider as well as enforcing it locally.
  const schema=outputSchema;
- const key=process.env.GYMLOG_AI_TEST_GATEWAY_KEY;if(!key)throw Error("Dedicated test gateway key not configured.");
+ const live=environment==="live";
+ if(live?(process.env.VERCEL_ENV!=="production"||process.env.GYMLOG_AI_LIVE_GENERATION_ENABLED!=="true"):(process.env.VERCEL_ENV!=="preview"||process.env.VERCEL_GIT_COMMIT_REF!=="preview/ai-builder-v1"))throw Error("AI provider environment disabled.");
+ const key=live?process.env.GYMLOG_AI_LIVE_GATEWAY_KEY:process.env.GYMLOG_AI_TEST_GATEWAY_KEY;if(!key)throw Error("Dedicated AI gateway key not configured.");
  // One bounded request, no client retries or alternate models, no tools.
  const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:"system",content:p.system},{role:"user",content:p.body}],stream:false,reasoning:{effort:"none"},max_tokens:MAX_OUTPUT_TOKENS,response_format:{type:"json_schema",json_schema:{name:"gym_log_program",strict:true,schema}},providerOptions:{gateway:{only:["inception"],order:["inception"]}}})});
  if(!response.ok){

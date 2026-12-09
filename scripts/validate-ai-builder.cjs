@@ -22,8 +22,8 @@ assert.ok(gatewaySource.includes('reasoning:{effort:"minimal"}'),"Gemini Flash-L
 assert.ok(gatewaySource.includes('only:["google","vertex"],order:["google","vertex"]'),"Allow both approved Gemini providers without changing the model");
 assert.ok(gatewaySource.includes("max_tokens:MAX_OUTPUT_TOKENS"),"Provider output cap required");
 
-for(const [raw,expected] of [["8 – 12 reps","8-12"],["30 seconds","30 sec"],["2 minutes","2 min"]])assert.equal(normalizeAiTarget(raw),expected);
-for(const raw of ["AMRAP","10 per side","999","90 min","30-10","10 reps then 5"])assert.throws(()=>normalizeAiTarget(raw));
+for(const [raw,expected] of [["8 – 12 reps","8-12"],["30 seconds","30 sec"],["2 minutes","2 min"],["30s","30 sec"],["8–12reps","8-12"],["8 to 12","8-12"],["30 sec - 45 sec","30-45 sec"],["2m","2 min"],["8 reps - 12 reps","8-12"],["30−45 seconds","30-45 sec"]])assert.equal(normalizeAiTarget(raw),expected);
+for(const raw of ["AMRAP","10 per side","999","90 min","30-10","10 reps then 5","30 sec-2 min","10 reps-30 sec","0","1-101","601s","31m","10/side","10 each","5 kg","2.5 min"])assert.throws(()=>normalizeAiTarget(raw));
 for(const [patch,code] of [[{id:"invented movement"},"exercise_id"],[{target:"AMRAP"},"target_format"],[{rpe:10},"rpe_range"]]){const bad=structuredClone(sample);Object.assign(bad.workouts[0].exercises[0],patch);assert.throws(()=>validateProgram(bad,input,ctx.allowed),e=>e.code===code);}
 
 for(const wrapped of [{gym_log_program:sample},{program:{program_name:sample.name,days:sample.workouts}},{data:{title:sample.name,sessions:sample.workouts}},sample.workouts])assert.equal(validateProgram(wrapped,input,ctx.allowed).sessions.length,12);

@@ -92,6 +92,7 @@ export async function POST(req: Request) {
 
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
+      if (["gym_log_ai_live","gym_log_ai_sandbox"].includes(session.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
 
       const userId = (session.client_reference_id || "") as string;
       const subscriptionId = (session.subscription || "") as string;
@@ -105,6 +106,7 @@ export async function POST(req: Request) {
 
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
+      if (["gym_log_ai_live","gym_log_ai_sandbox"].includes(subscription.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
       await upsertFromSubscription({ userId, subscription, customerId });
       return new Response("ok", { status: 200 });
     }
@@ -115,6 +117,7 @@ export async function POST(req: Request) {
       event.type === "customer.subscription.deleted"
     ) {
       const sub = event.data.object as Stripe.Subscription;
+      if (["gym_log_ai_live","gym_log_ai_sandbox"].includes(sub.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
 
       // Find the user by stripe_subscription_id (set during checkout.session.completed)
       const { data } = await supabase

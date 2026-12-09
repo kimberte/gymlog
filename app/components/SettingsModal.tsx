@@ -1051,7 +1051,7 @@ async function updatePassword() {
           ) : null}
         </div>
 
-</section><section className="settings-page-section" id={pageMode?"settings-panel-workouts":undefined} hidden={pageMode&&activeSection!=="workouts"} aria-label="Workout preferences">{pageMode&&<h2>Workout preferences</h2>}
+</section><section className="settings-page-section" id={pageMode?"settings-panel-workouts":undefined} hidden={pageMode&&activeSection!=="workouts"} aria-label="Workout preferences">{pageMode&&<h2>Workout preferences</h2>}<p><Link href="/?myPrograms=1" className="app-link">My Programs — saved workout plans →</Link></p>
         {/* GENERAL (NON-PRO) */}
         <div
           style={{

@@ -77,15 +77,16 @@ export async function findAccountBilling(db:DB,stripe:Stripe,user:Person){
  }
  // A pre-existing unlinked legacy charge must not disappear behind a false "no subscriptions" result.
  // Email is a review signal only, never sufficient authority to cancel someone else's Stripe payment.
+ let unlinkedLegacy=false;
  if(user.email_confirmed_at&&user.email){
   for(const s of unresolvedLegacy.filter(s=>!found.some(x=>x.id===s.id))){
    const customer=id(s.customer);if(!customer)throw Error("Legacy customer missing");
    const cust=await stripe.customers.retrieve(customer);
-   if(!cust.deleted&&cust.email?.toLowerCase()===user.email.toLowerCase())throw Error("Unlinked legacy subscription needs review");
+   if(!cust.deleted&&cust.email?.toLowerCase()===user.email.toLowerCase())unlinkedLegacy=true;
   }
  }
  const busy=Boolean(trainer.data?.checkout_lease_until&&Date.parse(trainer.data.checkout_lease_until)>Date.now())||(ai.data||[]).some(x=>x.lease_until&&Date.parse(x.lease_until)>Date.now());
- return {subscriptions:found,sessions,busy};
+ return {subscriptions:found,sessions,busy,unlinkedLegacy};
 }
 export function describeBilling(s:Stripe.Subscription){
  const kind=category(s)!;return {kind,label:label[kind],status:s.status,renews:!ended(s)&&!endAt(s),endsAt:ended(s)?s.ended_at?new Date(s.ended_at*1000).toISOString():null:endAt(s)?new Date(endAt(s)!*1000).toISOString():null,periodEnd:period(s)?new Date(period(s)*1000).toISOString():null};
@@ -93,6 +94,7 @@ export function describeBilling(s:Stripe.Subscription){
 export async function stopAccountBilling(db:DB,stripe:Stripe,user:Person,scope:BillingScope,immediate=false){
  const before=await findAccountBilling(db,stripe,user);
  if(before.busy)throw Error("A checkout is in progress. Retry cancellation shortly.");
+ if(before.unlinkedLegacy&&(scope==="all"||scope==="individual"))throw Error("An older individual subscription requires billing review.");
  for(const x of before.sessions){
   const items=await stripe.checkout.sessions.listLineItems(x.id,{limit:100});
   const kind=products[id(items.data[0]?.price?.product)||""];
@@ -102,6 +104,7 @@ export async function stopAccountBilling(db:DB,stripe:Stripe,user:Person,scope:B
  // Re-read after expiration: payment may have completed concurrently.
  const next=await findAccountBilling(db,stripe,user);
  if(next.busy)throw Error("A checkout is in progress. Retry cancellation shortly.");
+ if(next.unlinkedLegacy&&(scope==="all"||scope==="individual"))throw Error("An older individual subscription requires billing review.");
  const selected=next.subscriptions.filter(s=>!ended(s)&&belongs(category(s)!,scope));
  const trainerEnds=selected.filter(s=>category(s)==="trainer").map(s=>Math.min(period(s)||Date.now()/1000,endAt(s)??Infinity));
  const cutoff=trainerEnds.length?Math.min(...trainerEnds):Infinity;
@@ -114,7 +117,7 @@ export async function stopAccountBilling(db:DB,stripe:Stripe,user:Person,scope:B
   }
  }
  const after=await findAccountBilling(db,stripe,user);
- if(after.busy||after.subscriptions.some(s=>belongs(category(s)!,scope)&&!ended(s)&&(immediate||!endAt(s)||category(s)==="trainer_ai"&&endAt(s)!>cutoff)))throw Error("Cancellation could not be verified");
+ if(after.busy||(after.unlinkedLegacy&&(scope==="all"||scope==="individual"))||after.subscriptions.some(s=>belongs(category(s)!,scope)&&!ended(s)&&(immediate||!endAt(s)||category(s)==="trainer_ai"&&endAt(s)!>cutoff)))throw Error("Cancellation could not be verified");
  for(const x of after.sessions){
   const items=await stripe.checkout.sessions.listLineItems(x.id,{limit:100});
   if(belongs(products[id(items.data[0]?.price?.product)||""],scope))throw Error("A checkout is still open");

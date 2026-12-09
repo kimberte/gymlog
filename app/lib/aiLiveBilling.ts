@@ -15,7 +15,7 @@ export function liveAiStripe(){
 export function liveAiPlan(mode:LiveAiMode){
  const price=mode==="trainer"?process.env.GYMLOG_AI_LIVE_TRAINER_PRICE_ID:process.env.GYMLOG_AI_LIVE_INDIVIDUAL_PRICE_ID;
  if(!price?.startsWith("price_")||process.env.GYMLOG_AI_LIVE_INDIVIDUAL_PRICE_ID===process.env.GYMLOG_AI_LIVE_TRAINER_PRICE_ID)throw Error("Live AI prices not configured");
- return {price,amount:mode==="trainer"?999:599,credits:mode==="trainer"?50:20,product:mode==="trainer"?"prod_Vm97YJ6XmENjJK":"prod_Vm97fSVaxj8At7",taxCode:mode==="trainer"?"txcd_10103001":"txcd_10103000"};
+ return {price,amount:mode==="trainer"?999:599,credits:mode==="trainer"?300:100,product:mode==="trainer"?"prod_Vm97YJ6XmENjJK":"prod_Vm97fSVaxj8At7",taxCode:mode==="trainer"?"txcd_10103001":"txcd_10103000"};
 }
 export async function liveAiSession(req:Request,ignoreAiGenerationBlock=false){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;

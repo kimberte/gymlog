@@ -20,7 +20,7 @@ export async function GET(req:Request){
  const reserved=(usage.data||[]).reduce((n,r)=>n+r.reserved_cents,0);
  const ownerUsage=owner?await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode",mode).eq("credit_source","owner_test").gte("created_at",month.toISOString()):null;
  if(ownerUsage?.error)throw ownerUsage.error;
- const ownerAllowance=mode==="trainer"&&Date.now()<Date.parse("2026-12-16T00:00:00Z")?100:mode==="trainer"?50:20;
+ const ownerAllowance=mode==="trainer"?300:100;
  const ownerGrants=owner?await s.db.from("gl_ai_credit_adjustments").select("credits").eq("user_id",s.user.id).eq("mode",mode).gte("created_at",month.toISOString()):null;
  if(ownerGrants?.error)throw ownerGrants.error;
  const allowance=owner?ownerAllowance+(ownerGrants?.data||[]).reduce((n,r)=>n+r.credits,0):period!.allowance;

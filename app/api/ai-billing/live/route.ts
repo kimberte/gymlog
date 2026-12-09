@@ -15,7 +15,7 @@ export async function GET(req:Request){
  const row=await s.db.from("gl_ai_live_billing").select("customer_id").eq("user_id",s.user.id).eq("mode",mode).maybeSingle();if(row.error)throw row.error;
  if(!pilot&&!liveAiEnabled("checkout")&&!row.data?.customer_id)return json({configured:false,active:false,status:"Public checkout is disabled."});
  const stripe=liveAiStripe(),sub=row.data?.customer_id?await liveAiSubscriptions(stripe,s,mode,row.data.customer_id):null;
- const legacy=mode==="individual"&&!sub&&liveAiEnabled("checkout")?await existingProStatus(s,stripe):null;
+ const legacy=mode==="individual"&&!sub&&(pilot||liveAiEnabled("checkout"))?await existingProStatus(s,stripe):null;
  const period=(pilot||liveAiEnabled("generation"))?await readLivePaidPeriod(s,mode):null;
  const end=sub?.items.data[0]?.current_period_end;
  return json({legacy,configured:pilot||liveAiEnabled("checkout")||!!sub,active:!!sub,status:sub?.status??"Not subscribed",paidAccess:!!period,remaining:period?.remaining??0,periodEnd:end?new Date(end*1000).toISOString():null,cancelAt:sub?.cancel_at?new Date(sub.cancel_at*1000).toISOString():null,cancelAtEnd:Boolean(sub?.cancel_at_period_end||(sub?.cancel_at&&sub.cancel_at===end))});

@@ -91,8 +91,16 @@ export async function findAccountBilling(db:DB,stripe:Stripe,user:Person){
 export function describeBilling(s:Stripe.Subscription){
  const kind=category(s)!;return {kind,label:label[kind],status:s.status,renews:!ended(s)&&!endAt(s),endsAt:ended(s)?s.ended_at?new Date(s.ended_at*1000).toISOString():null:endAt(s)?new Date(endAt(s)!*1000).toISOString():null,periodEnd:period(s)?new Date(period(s)*1000).toISOString():null};
 }
+async function recordClosureSubscriptions(db:DB,user:string,subs:Stripe.Subscription[]){
+ if(!subs.length)return;
+ const rows=subs.map(s=>({user_id:user,subscription_id:s.id,plan_kind:category(s)!,status:s.status,observed_at:new Date().toISOString()}));
+ const r=await db.from("gl_account_closure_subscriptions").upsert(rows,{onConflict:"user_id,subscription_id"});
+ if(r.error)throw Error("Could not record cancellation evidence");
+}
 export async function stopAccountBilling(db:DB,stripe:Stripe,user:Person,scope:BillingScope,immediate=false){
  const before=await findAccountBilling(db,stripe,user);
+ const audit=immediate&&scope==="all"&&await accountClosing(db,user.id);
+ if(audit)await recordClosureSubscriptions(db,user.id,before.subscriptions);
  if(before.busy)throw Error("A checkout is in progress. Retry cancellation shortly.");
  if(before.unlinkedLegacy&&(scope==="all"||scope==="individual"))throw Error("An older individual subscription requires billing review.");
  for(const x of before.sessions){
@@ -103,6 +111,7 @@ export async function stopAccountBilling(db:DB,stripe:Stripe,user:Person,scope:B
  }
  // Re-read after expiration: payment may have completed concurrently.
  const next=await findAccountBilling(db,stripe,user);
+ if(audit)await recordClosureSubscriptions(db,user.id,next.subscriptions);
  if(next.busy)throw Error("A checkout is in progress. Retry cancellation shortly.");
  if(next.unlinkedLegacy&&(scope==="all"||scope==="individual"))throw Error("An older individual subscription requires billing review.");
  const selected=next.subscriptions.filter(s=>!ended(s)&&belongs(category(s)!,scope));
@@ -117,6 +126,7 @@ export async function stopAccountBilling(db:DB,stripe:Stripe,user:Person,scope:B
   }
  }
  const after=await findAccountBilling(db,stripe,user);
+ if(audit)await recordClosureSubscriptions(db,user.id,after.subscriptions);
  if(after.busy||(after.unlinkedLegacy&&(scope==="all"||scope==="individual"))||after.subscriptions.some(s=>belongs(category(s)!,scope)&&!ended(s)&&(immediate||!endAt(s)||category(s)==="trainer_ai"&&endAt(s)!>cutoff)))throw Error("Cancellation could not be verified");
  for(const x of after.sessions){
   const items=await stripe.checkout.sessions.listLineItems(x.id,{limit:100});
@@ -151,7 +161,11 @@ export async function stopLateClosedSubscription(db:DB,stripe:Stripe,user:string
  if(!s.livemode||!category(s)||!customer||id(s.customer)!==customer)throw Error("Late closure subscription needs review");
  const kind=category(s);
  if(kind!=="pro"&&!((s.metadata?.app==="gym_log_trainers"&&s.metadata.trainer_id===user)||(s.metadata?.app==="gym_log_ai_live"&&s.metadata.user_id===user)))throw Error("Late closure metadata mismatch");
+ await recordClosureSubscriptions(db,user,[s]);
  if(!ended(s))await stripe.subscriptions.cancel(s.id,{invoice_now:false,prorate:false});
+ const checked=await stripe.subscriptions.retrieve(s.id);
+ if(!ended(checked))throw Error("Late closure cancellation not verified");
+ await recordClosureSubscriptions(db,user,[checked]);
  console.info("Closed account: late subscription stopped",s.id);
  return true;
 }

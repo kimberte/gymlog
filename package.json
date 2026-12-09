@@ -4,13 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "npm run test:schedule && npm run test:programs && npm run test:sharing && npm run test:account-billing && next build --webpack",
+    "build": "npm run test:schedule && npm run test:programs && npm run test:sharing && npm run test:account-billing && npm run test:ai-builder && next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "test:programs": "node scripts/validate-program-library.cjs",
     "test:schedule": "node scripts/validate-workout-schedule.cjs",
     "test:sharing": "node scripts/validate-shared-workouts.cjs",
-    "test:account-billing": "node scripts/validate-account-billing.cjs"
+    "test:account-billing": "node scripts/validate-account-billing.cjs",
+    "test:ai-builder": "node scripts/validate-ai-builder.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.89.0",

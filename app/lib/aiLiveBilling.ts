@@ -26,6 +26,12 @@ export async function liveAiSession(req:Request,ignoreAiGenerationBlock=false){
  return {db,user:data.user,access:{individual:true,trainer:true,admin:false,blocked:false}};
 }
 export type LiveAiSession=NonNullable<Awaited<ReturnType<typeof liveAiSession>>>;
+/** Private trainer billing pilot; never opens public checkout or individual entitlements. */
+export async function ownerBillingPilot(s:LiveAiSession,mode:LiveAiMode){
+ if(mode!=="trainer"||process.env.VERCEL_ENV!=="production"||process.env.GYMLOG_AI_OWNER_BILLING_TEST!=="true"||process.env.GYMLOG_OWNER_DASHBOARD_ENABLED!=="true"||!process.env.GYMLOG_OWNER_ID||s.user.id!==process.env.GYMLOG_OWNER_ID||process.env.GYMLOG_AI_LIVE_WEBHOOK_ENABLED!=="true"||!process.env.GYMLOG_AI_LIVE_WEBHOOK_SECRET?.startsWith("whsec_")||!process.env.GYMLOG_AI_LIVE_GATEWAY_KEY)return false;
+ const {data,error}=await s.db.from("gl_ai_access").select("admin,blocked").eq("user_id",s.user.id).maybeSingle();
+ return !error&&data?.admin===true&&data.blocked===false;
+}
 const future=(v:string|null|undefined)=>Boolean(v&&Date.parse(v)>Date.now());
 export async function eligibleTrainer(s:LiveAiSession){
  const [p,b]=await Promise.all([s.db.from("trainer_profiles").select("subscription_status,trial_ends_at,trial_terms_accepted_at").eq("user_id",s.user.id).maybeSingle(),s.db.from("trainer_billing").select("status,plan,current_period_end,risk_hold,stripe_subscription_id").eq("trainer_id",s.user.id).maybeSingle()]);
@@ -48,7 +54,7 @@ export async function liveAiSubscriptions(stripe:Stripe,s:LiveAiSession,mode:Liv
  return active[0]??null;
 }
 export async function readLivePaidPeriod(s:LiveAiSession,mode:LiveAiMode){
- if(!liveAiEntitlementsEnabled())throw Error("Live paid entitlements disabled");
+ if(!liveAiEntitlementsEnabled()&&!await ownerBillingPilot(s,mode))throw Error("Live paid entitlements disabled");
  if(mode==="trainer"&&!await eligibleTrainer(s))return null;
  const stripe=liveAiStripe(),plan=liveAiPlan(mode);
  const row=await s.db.from("gl_ai_live_billing").select("customer_id").eq("user_id",s.user.id).eq("mode",mode).maybeSingle();

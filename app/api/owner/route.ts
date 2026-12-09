@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {createClient} from "@supabase/supabase-js";
 import {session} from "../../lib/aiBuilderServer";
 import {PROGRAMS} from "../../lib/programs";
 import {MASTER_EXERCISES} from "../../lib/exerciseRegistry";
@@ -27,10 +28,10 @@ export async function GET(req:Request){
  if([trainers,billing,subscriptions].some(x=>x.count!==x.data?.length))return json({error:"Account summary exceeds preview reporting capacity."},503);
  const analytics=await s.db.from("gl_ai_owner_analytics_snapshot").select("snapshot,captured_at").eq("id",true).maybeSingle();
  const adDaily=await s.db.from("gl_ai_owner_ad_daily").select("*").order("range_start",{ascending:false}).limit(1000);
- const accounts:{id:string;email:string;created:string;confirmed:boolean;lastSignIn:string|null}[]=[];
+ const accounts:{id:string;email:string;created:string;confirmed:boolean;lastSignIn:string|null;confirmationSentAt:string|null}[]=[];
  let complete=false;
  for(let page=1;page<=20;page++){const {data,error}=await s.db.auth.admin.listUsers({page,perPage:1000});if(error)throw error;
- for(const u of data.users){if(u.is_anonymous)continue;accounts.push({id:u.id,email:u.email||"(no email)",created:u.created_at,confirmed:Boolean(u.email_confirmed_at),lastSignIn:u.last_sign_in_at||null});}
+ for(const u of data.users){if(u.is_anonymous)continue;accounts.push({id:u.id,email:u.email||"(no email)",created:u.created_at,confirmed:Boolean(u.email_confirmed_at),lastSignIn:u.last_sign_in_at||null,confirmationSentAt:u.confirmation_sent_at||null});}
  if(data.users.length<1000){complete=true;break;}}
  if(!complete)return json({error:"Account summary exceeds preview reporting capacity."},503);
  const valid=(v:string|null)=>Boolean(v&&Date.parse(v)>now);
@@ -54,7 +55,20 @@ export async function GET(req:Request){
 export async function POST(req:Request){
  try{const s=await session(req);if(!s?.access.admin)return json({error:"Owner access required."},403);
  const reader=req.body?.getReader();if(!reader)return json({error:"Missing request."},400);const chunks:Uint8Array[]=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2048){await reader.cancel();return json({error:"Request too large."},413);}chunks.push(value);}
- const d=JSON.parse(Buffer.concat(chunks).toString("utf8"));if(!d||!["monthly_cap","grant","pause","resume"].includes(d.action)||d.confirm!==d.action.toUpperCase())return json({error:"Explicit confirmation required."},400);
+ const d=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+ if(d?.action==="resend_verification"){
+  if(d.confirm!=="RESEND_VERIFICATION"||typeof d.userId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(d.userId))return json({error:"Confirm a valid account before resending."},400);
+  const {data,error}=await s.db.auth.admin.getUserById(d.userId);const u=data?.user;
+  if(error||!u||!u.email||u.is_anonymous||u.email_confirmed_at)return json({error:"Account is already verified or not eligible."},409);
+  if(u.banned_until&&Date.parse(u.banned_until)>Date.now())return json({error:"Account is not eligible."},409);
+  const last=Date.parse(u.confirmation_sent_at||u.created_at);if(!Number.isFinite(last)||Date.now()-last<86400000)return json({error:"Allow at least 24 hours after the most recent confirmation email."},429);
+  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(!url||!key)return json({error:"Confirmation email service is not configured."},503);
+  const auth=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  const {error:sendError}=await auth.auth.resend({type:"signup",email:u.email,options:{emailRedirectTo:"https://www.gymlogapp.com/account?confirmed=1"}});
+  if(sendError)return json({error:"Confirmation request was rejected by the email service. Check rate limits before retrying."},sendError.status===429?429:502);
+  return json({ok:true});
+ }
+ if(!d||!["monthly_cap","grant","pause","resume"].includes(d.action)||d.confirm!==d.action.toUpperCase())return json({error:"Explicit confirmation required."},400);
  let result;
  if(d.action==="pause"||d.action==="resume")result=await s.db.rpc("gl_ai_admin_action",{p_user:s.user.id,p_action:d.action,p_amount:0,p_target:null});
  else{

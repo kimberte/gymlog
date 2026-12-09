@@ -1,13 +1,13 @@
 import {NextResponse} from "next/server";
 import {liveAiSession,ownerBillingPilot} from "../../../lib/aiLiveBilling";
 import {accountClosing} from "../../../lib/accountBillingClosure";
-import {parseInput} from "../../../lib/aiBuilder";
+import {parseInput,model} from "../../../lib/aiBuilder";
 import {prepare,generate} from "../../../lib/aiBuilderServer";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=90;
 const json=(v:unknown,status=200)=>NextResponse.json(v,{status,headers:{"Cache-Control":"private, no-store"}});
 // One production provider smoke test, separate from paid Stripe entitlement.
 // Fixed id makes this action one-shot even across browser tabs and retries.
-const requestId="bc8b6d0e-2993-477c-9c33-391450c57518";
+const requestId="b513c7df-95f0-4eb3-babc-6fb450027716";
 async function access(req:Request){
  const s=await liveAiSession(req);if(!s||!await ownerBillingPilot(s,"trainer")||await accountClosing(s.db,s.user.id))return null;
  return s;
@@ -15,7 +15,7 @@ async function access(req:Request){
 export async function GET(req:Request){try{
  const s=await access(req);if(!s)return json({error:"Owner access required."},403);
  const r=await s.db.from("gl_ai_requests").select("status,created_at,finished_at,input_tokens,output_tokens,estimated_microusd").eq("id",requestId).eq("user_id",s.user.id).maybeSingle();
- if(r.error)throw r.error;return json({attempt:r.data,available:!r.data});
+ if(r.error)throw r.error;return json({attempt:r.data,available:!r.data,model});
  }catch{return json({error:"Private generation test unavailable."},503);}}
 export async function POST(req:Request){try{
  const s=await access(req);if(!s)return json({error:"Owner access required."},403);
@@ -32,7 +32,7 @@ export async function POST(req:Request){try{
  const finish=await s.db.from("gl_ai_requests").update({status,...result.usage,finished_at:new Date().toISOString()}).eq("id",requestId).eq("user_id",s.user.id).eq("credit_source","owner_test").eq("status","reserved").select("id").single();
  if(finish.error||!finish.data)return json({error:"Test result could not be recorded; do not retry."},503);
  if(!result.program)return json({error:"Provider returned a draft that did not pass validation.",validationCode:result.validationCode},422);
- return json({program:result.program,usage:result.usage,requestId});
+ return json({program:result.program,usage:result.usage,requestId,model});
  }catch(e){
  await s.db.from("gl_ai_requests").update({status:"unknown",finished_at:new Date().toISOString()}).eq("id",requestId).eq("user_id",s.user.id).eq("status","reserved");
  console.warn("Private production AI test could not be confirmed");

@@ -17,7 +17,30 @@ async function verifyPrice(stripe:Stripe,mode:Mode){const p=await stripe.prices.
 async function verifyCustomer(stripe:Stripe,s:Owner,mode:Mode,customer:string){const c=await stripe.customers.retrieve(customer);if(c.deleted||c.livemode||!matches(c.metadata,s,mode))throw Error("Invalid sandbox customer");}
 async function readSubscriptions(stripe:Stripe,s:Owner,mode:Mode,customer:string){await verifyCustomer(stripe,s,mode,customer);const list=await stripe.subscriptions.list({customer,status:"all",limit:100});if(list.has_more||list.data.some(x=>x.livemode||!matches(x.metadata,s,mode)||x.items.data.length!==1||x.items.data[0].price.id!==plans[mode].price||x.items.data[0].quantity!==1))throw Error("Sandbox subscription needs review");const nonterminal=list.data.filter(x=>!["canceled","incomplete_expired"].includes(x.status));if(nonterminal.length>1)throw Error("Duplicate sandbox subscriptions");return nonterminal[0]||null;}
 async function row(s:Owner,mode:Mode){const r=await s.db.from("gl_ai_sandbox_billing").select("customer_id").eq("user_id",s.user.id).eq("mode",mode).maybeSingle();if(r.error)throw r.error;return r.data?.customer_id as string|null||null;}
-export async function GET(req:Request){try{const s=await session(req);if(!s?.access.admin)return json({error:"Owner test access required."},403);const mode=new URL(req.url).searchParams.get("mode");if(!validMode(mode))return json({error:"Invalid plan."},400);if(!configured())return json({configured:false,active:false,status:"Sandbox API key required"});const stripe=client();await verifyPrice(stripe,mode);const customer=await row(s,mode);const sub=customer?await readSubscriptions(stripe,s,mode,customer):null;const end=sub?.items.data[0]?.current_period_end;return json({configured:true,active:Boolean(sub),status:sub?.status||"Not subscribed",periodEnd:end?new Date(end*1000).toISOString():null,cancelAtEnd:sub?.cancel_at_period_end||false,paidAccess:Boolean(sub?.status==="active"&&end&&end>Date.now()/1000),preview:true});}catch{return json({error:"Sandbox billing unavailable. No production billing changes."},503);}}
+function billingDiagnostic(error:unknown,stage:string){
+ const e=error as {type?:string;code?:string;statusCode?:number};
+ if(stage==="price"){
+  if(e?.type==="StripeAuthenticationError"||e?.statusCode===401)return "Stripe rejected the sandbox API key. Check that the key is active and belongs to Gym Log App sandbox.";
+  if(e?.type==="StripePermissionError"||e?.statusCode===403)return "The sandbox key lacks permission to read Stripe Prices.";
+  if(e?.code==="resource_missing"||e?.statusCode===404)return "The configured test key cannot find the Gym Log sandbox price. Check that the key was created in Gym Log App sandbox, not the live account's test mode or another sandbox.";
+  return "Unable to verify the sandbox price. Check the sandbox account, price settings or Stripe availability.";
+ }
+ if(stage==="ledger")return "Sandbox billing database lookup failed.";
+ if(stage==="subscription")return "Sandbox customer or subscription lookup failed.";
+ return "Sandbox owner-session verification failed.";
+}
+export async function GET(req:Request){
+ let stage="session";
+ try{
+  const s=await session(req);if(!s?.access.admin)return json({error:"Owner test access required."},403);
+  const mode=new URL(req.url).searchParams.get("mode");if(!validMode(mode))return json({error:"Invalid plan."},400);
+  if(!configured())return json({configured:false,active:false,status:"Sandbox API key required"});
+  stage="price";const stripe=client();await verifyPrice(stripe,mode);
+  stage="ledger";const customer=await row(s,mode);
+  stage="subscription";const sub=customer?await readSubscriptions(stripe,s,mode,customer):null;const end=sub?.items.data[0]?.current_period_end;
+  return json({configured:true,active:Boolean(sub),status:sub?.status||"Not subscribed",periodEnd:end?new Date(end*1000).toISOString():null,cancelAtEnd:sub?.cancel_at_period_end||false,paidAccess:Boolean(sub?.status==="active"&&end&&end>Date.now()/1000),preview:true});
+ }catch(error){console.warn("AI sandbox billing GET failed at stage:",stage);return json({error:billingDiagnostic(error,stage)+" No production billing changes."},503);}
+}
 export async function POST(req:Request){let lease:string|null=null,s:Owner|null=null,mode:Mode|null=null;try{
  s=await session(req);if(!s?.access.admin)return json({error:"Owner test access required."},403);if(!configured())return json({error:"A separate sandbox Stripe API key is required."},503);
  const reader=req.body?.getReader();if(!reader)return json({error:"Missing request."},400);const chunks:Uint8Array[]=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>512){await reader.cancel();return json({error:"Request too large."},413);}chunks.push(value);}

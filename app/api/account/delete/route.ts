@@ -57,12 +57,28 @@ export async function POST(req: Request) {
     if(stopped.error)throw stopped.error;
   }catch{await admin.from("gl_account_closures").update({last_failure:"billing_verification_failed"}).eq("user_id",user.id);return NextResponse.json({error:"Could not verify all billing has stopped. Your account is retained. Retry or contact info@gymlogapp.com."},{status:503});}
 
-  // Remove owner-only journal files via the Storage API before deleting Auth.
-  for (const bucket of ["fitness-journal-photos","fitness-journal-videos"]) {
-    const {data:files,error:listError}=await admin.storage.from(bucket).list(user.id,{limit:1000});
-    if(listError)return NextResponse.json({error:"Could not list private journal media. Account not deleted."},{status:500});
-    const paths=(files||[]).filter(f=>f.id).map(f=>user.id+"/"+f.name);
-    for(let i=0;i<paths.length;i+=100){const {error:removeError}=await admin.storage.from(bucket).remove(paths.slice(i,i+100));if(removeError)return NextResponse.json({error:"Could not remove private journal media. Account not deleted."},{status:500});}
+  // Remove only this authenticated user's folder, including nested workout media.
+  // Storage objects must be removed through the Storage API, not direct SQL.
+  for (const bucket of ["fitness-journal-photos","fitness-journal-videos","workout-images","workout-media"]) {
+    try{
+      const storage=admin.storage.from(bucket),folders=[user.id],paths:string[]=[];
+      for(let n=0;n<folders.length;n++){
+        if(n>=1000||folders[n].split("/").length>16)throw Error("Media folder review required");
+        for(let offset=0;;offset+=100){
+          const {data:items,error}=await storage.list(folders[n],{limit:100,offset,sortBy:{column:"name",order:"asc"}});
+          if(error)throw error;
+          for(const item of items||[]){
+            if(!item.name||item.name==="."||item.name===".."||item.name.includes("/"))throw Error("Invalid media path");
+            const path=folders[n]+"/"+item.name;
+            if(item.id)paths.push(path);else folders.push(path);
+          }
+          if(paths.length+folders.length>20000)throw Error("Media count needs review");
+          if(!items||items.length<100)break;
+        }
+      }
+      for(let i=0;i<paths.length;i+=100){const {error}=await storage.remove(paths.slice(i,i+100));if(error)throw error;}
+      const {data:remaining,error}=await storage.list(user.id,{limit:1});if(error||remaining?.length)throw Error("Media deletion could not be verified");
+    }catch{return NextResponse.json({error:"Could not remove account media. Billing is stopped; retry account deletion or contact support."},{status:503});}
   }
 
   // 1) Delete app data (your single server backup)
@@ -93,6 +109,10 @@ export async function POST(req: Request) {
       );
     }
   }
+
+  // Billing evidence lives in the closure audit; remove the obsolete app membership row.
+  const membership=await admin.from("subscriptions").delete().eq("user_id",user.id);
+  if(membership.error)return NextResponse.json({error:"Could not remove the old membership record. Billing is stopped; retry deletion."},{status:503});
 
   // 2) Delete auth user
   const { error: delUserErr } = await admin.auth.admin.deleteUser(user.id);

@@ -128,12 +128,16 @@ export class AiValidationError extends Error {
 const reject=(code:string):never=>{throw new AiValidationError(code);};
 export function normalizeAiTarget(value:unknown):string{
  if(typeof value!=="string"||value.length>32)return reject("target_format");
- const target=value.trim().toLowerCase().replace(/[–—]/g,"-").replace(/\s*-\s*/g,"-").replace(/\s+(?:reps?|repetitions?)$/,"").replace(/\s*(?:seconds?|secs?)$/," sec").replace(/\s*(?:minutes?|mins?)$/," min");
- if(!validTargetRange(target))return reject("target_format");
- const m=target.match(/^(\d+)(?:-(\d+))?(?:\s*(sec|min))?$/);
+ // Normalize only equivalent numeric targets, never infer a missing repetition count or unit.
+ const raw=value.trim().toLowerCase().replace(/[‐‑‒–—−]/g,"-").replace(/\s+to\s+/g,"-");
+ const m=raw.match(/^(\d+)\s*(reps?|repetitions?|s|secs?|seconds?|m|mins?|minutes?)?(?:\s*-\s*(\d+)\s*(reps?|repetitions?|s|secs?|seconds?|m|mins?|minutes?)?)?$/);
  if(!m)return reject("target_format");
- const max=Number(m[2]||m[1]);
- if(max>(m[3]==="sec"?600:m[3]==="min"?30:100))return reject("target_range");
+ const unit=(u:string|undefined)=>!u?"":/^rep/.test(u)?"reps":/^s/.test(u)?"sec":"min";
+ const first=unit(m[2]),second=unit(m[4]);if(first&&second&&first!==second)return reject("target_format");
+ const chosen=second||first,lo=Number(m[1]),hi=Number(m[3]||m[1]);
+ if(!Number.isSafeInteger(lo)||!Number.isSafeInteger(hi)||lo<1||hi<lo||hi>(chosen==="sec"?600:chosen==="min"?30:100))return reject("target_range");
+ const target=String(lo)+(m[3]?"-"+hi:"")+(chosen==="sec"||chosen==="min"?" "+chosen:"");
+ if(!validTargetRange(target))return reject("target_format");
  return target;
 }
 type JsonObject=Record<string,unknown>;

@@ -42,7 +42,7 @@ export async function GET(req:Request){
  const trainerById=new Map(trainerRows.map(t=>[t.user_id,t]));
  const subById=new Map((subscriptions.data||[]).map(x=>[x.user_id,x]));
  const monthRequests=(requests.data||[]).filter(r=>r.created_at>=month.toISOString());
- const usage=["trainer","individual"].map(mode=>{const rows=monthRequests.filter(r=>r.mode===mode),grants=(adjustments.data||[]).filter(r=>r.mode===mode&&r.user_id===s.user.id&&r.created_at>=month.toISOString()).reduce((n,r)=>n+r.credits,0);const allowance=mode==="trainer"&&Date.now()<Date.parse("2026-12-16T00:00:00Z")?100:mode==="trainer"?50:20;const mine=rows.filter(r=>r.user_id===s.user.id&&r.credit_source!=="sandbox_paid").reduce((n,r)=>n+r.credits,0);return {mode,attempts:rows.length,success:rows.filter(r=>r.status==="succeeded").length,invalid:rows.filter(r=>r.status==="invalid").length,unknown:rows.filter(r=>r.estimated_microusd===null).length,credits:rows.reduce((n,r)=>n+r.credits,0),grants,allowance,remaining:Math.max(0,allowance+grants-mine),estimated:rows.reduce((n,r)=>n+Number(r.estimated_microusd||0),0)};});
+ const usage=["trainer","individual"].map(mode=>{const rows=monthRequests.filter(r=>r.mode===mode),grants=(adjustments.data||[]).filter(r=>r.mode===mode&&r.user_id===s.user.id&&r.created_at>=month.toISOString()).reduce((n,r)=>n+r.credits,0);const allowance=mode==="trainer"&&Date.now()<Date.parse("2026-12-16T00:00:00Z")?100:mode==="trainer"?50:20;const mine=rows.filter(r=>r.user_id===s.user.id&&r.credit_source==="owner_test").reduce((n,r)=>n+r.credits,0);return {mode,attempts:rows.length,success:rows.filter(r=>r.status==="succeeded").length,invalid:rows.filter(r=>r.status==="invalid").length,unknown:rows.filter(r=>r.estimated_microusd===null).length,credits:rows.reduce((n,r)=>n+r.credits,0),grants,allowance,remaining:Math.max(0,allowance+grants-mine),estimated:rows.reduce((n,r)=>n+Number(r.estimated_microusd||0),0)};});
  accounts.sort((a,b)=>b.created.localeCompare(a.created));
  const cohortMap=new Map<string,{date:string;registered:number;verified:number;verifiedTrainer:number;verifiedIndividual:number}>();
  for(const a of accounts){const date=day(a.created);if(date<"2026-12-07")continue;const row=cohortMap.get(date)||{date,registered:0,verified:0,verifiedTrainer:0,verifiedIndividual:0};row.registered++;if(a.confirmed){row.verified++;if(trainerById.has(a.id))row.verifiedTrainer++;else row.verifiedIndividual++;}cohortMap.set(date,row);}
@@ -60,7 +60,8 @@ export async function POST(req:Request){
   if(d.confirm!=="RESEND_VERIFICATION"||typeof d.userId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(d.userId))return json({error:"Confirm a valid account before resending."},400);
   const {data,error}=await s.db.auth.admin.getUserById(d.userId);const u=data?.user;
   if(error||!u||!u.email||u.is_anonymous||u.email_confirmed_at)return json({error:"Account is already verified or not eligible."},409);
-  if(u.banned_until&&Date.parse(u.banned_until)>Date.now())return json({error:"Account is not eligible."},409);
+  const bannedUntil=(u as typeof u & {banned_until?:string|null}).banned_until;
+  if(bannedUntil&&Date.parse(bannedUntil)>Date.now())return json({error:"Account is not eligible."},409);
   const last=Date.parse(u.confirmation_sent_at||u.created_at);if(!Number.isFinite(last)||Date.now()-last<86400000)return json({error:"Allow at least 24 hours after the most recent confirmation email."},429);
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(!url||!key)return json({error:"Confirmation email service is not configured."},503);
   const auth=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});

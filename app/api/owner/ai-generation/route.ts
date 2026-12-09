@@ -7,7 +7,7 @@ export const runtime="nodejs";export const dynamic="force-dynamic";export const 
 const json=(v:unknown,status=200)=>NextResponse.json(v,{status,headers:{"Cache-Control":"private, no-store"}});
 // One production provider smoke test, separate from paid Stripe entitlement.
 // Fixed id makes this action one-shot even across browser tabs and retries.
-const requestId="82d7d8bc-e118-446d-9ebf-b37fd1759d90";
+const requestId="0f2674b5-bd4c-4afc-b383-20b77f86e992";
 async function access(req:Request){
  const s=await liveAiSession(req);if(!s||!await ownerBillingPilot(s,"trainer")||await accountClosing(s.db,s.user.id))return null;
  return s;

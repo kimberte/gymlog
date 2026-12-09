@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import {stopLateClosedSubscription,closureStripe} from "../../../lib/accountBillingClosure";
 import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
@@ -104,6 +105,7 @@ export async function POST(req: Request) {
         });
       }
 
+      if(event.livemode&&await stopLateClosedSubscription(supabase,closureStripe(),userId,subscriptionId,customerId))return new Response("Closed account billing stopped",{status:200});
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
       if (["gym_log_ai_live","gym_log_ai_sandbox"].includes(subscription.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
@@ -143,7 +145,7 @@ export async function POST(req: Request) {
 
     return new Response("ok", { status: 200 });
   } catch {
-    // Return 200 to avoid Stripe retry storms while you inspect Supabase logs.
-    return new Response("ok", { status: 200 });
+    console.error("Individual billing webhook processing failed",event.id,event.type);
+    return new Response("Retry billing reconciliation", { status: 503 });
   }
 }

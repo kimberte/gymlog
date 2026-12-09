@@ -32,14 +32,20 @@ export async function eligibleTrainer(s:LiveAiSession){
  if(p.error||b.error)throw Error("Trainer membership unavailable");
  return !b.data?.risk_hold&&(p.data?.subscription_status==="complimentary"||Boolean(b.data?.stripe_subscription_id?["active","trialing"].includes(b.data.status)&&future(b.data.current_period_end)&&["coach","growing_coach"].includes(b.data.plan):p.data?.subscription_status==="trialing"&&Boolean(p.data.trial_terms_accepted_at)&&future(p.data.trial_ends_at)));
 }
-export async function existingPro(s:LiveAiSession,stripe:Stripe){
- const r=await s.db.from("subscriptions").select("stripe_subscription_id,status").eq("user_id",s.user.id).maybeSingle();
+export async function existingProStatus(s:LiveAiSession,stripe:Stripe){
+ const r=await s.db.from("subscriptions").select("stripe_subscription_id,status,current_period_end").eq("user_id",s.user.id).maybeSingle();
  if(r.error)throw r.error;
- if(!r.data?.stripe_subscription_id)return false;
+ if(!r.data?.stripe_subscription_id){
+  // An active legacy record without a Stripe subscription ID needs support reconciliation.
+  return r.data?.status==="active"||r.data?.status==="trialing"?{blocked:true,periodEnd:r.data.current_period_end??null,cancelAtEnd:false}:null;
+ }
  const sub=await stripe.subscriptions.retrieve(r.data.stripe_subscription_id);
  if(!sub.livemode)throw Error("Existing Pro subscription mode mismatch");
- return !["canceled","incomplete_expired"].includes(sub.status);
+ if(["canceled","incomplete_expired"].includes(sub.status))return null;
+ const end=sub.items.data[0]?.current_period_end;
+ return {blocked:true,periodEnd:end?new Date(end*1000).toISOString():null,cancelAtEnd:Boolean(sub.cancel_at_period_end||(sub.cancel_at&&sub.cancel_at===end))};
 }
+export async function existingPro(s:LiveAiSession,stripe:Stripe){return Boolean(await existingProStatus(s,stripe));}
 export async function liveAiSubscriptions(stripe:Stripe,s:LiveAiSession,mode:LiveAiMode,customer:string){
  const c=await stripe.customers.retrieve(customer);if(c.deleted||!c.livemode||!liveAiMatches(c.metadata,s.user.id,mode))throw Error("Unexpected AI customer");
  const plan=liveAiPlan(mode),list=await stripe.subscriptions.list({customer,status:"all",limit:100});

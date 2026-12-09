@@ -1,8 +1,8 @@
 import {NextResponse} from "next/server";
-import {liveAiSession,ownerBillingPilot} from "../../../../lib/aiLiveBilling";
-import {accountClosing} from "../../../../lib/accountBillingClosure";
-import {parseInput} from "../../../../lib/aiBuilder";
-import {prepare,generate} from "../../../../lib/aiBuilderServer";
+import {liveAiSession,ownerBillingPilot} from "../../../lib/aiLiveBilling";
+import {accountClosing} from "../../../lib/accountBillingClosure";
+import {parseInput} from "../../../lib/aiBuilder";
+import {prepare,generate} from "../../../lib/aiBuilderServer";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=90;
 const json=(v:unknown,status=200)=>NextResponse.json(v,{status,headers:{"Cache-Control":"private, no-store"}});
 // One production provider smoke test, separate from paid Stripe entitlement.
@@ -19,7 +19,9 @@ export async function GET(req:Request){try{
  }catch{return json({error:"Private generation test unavailable."},503);}}
 export async function POST(req:Request){try{
  const s=await access(req);if(!s)return json({error:"Owner access required."},403);
- const body=await req.json().catch(()=>null);if(body?.confirm!=="TEST_PRODUCTION_AI")return json({error:"Confirm the private test."},400);
+ const raw=await req.text();if(raw.length>256)return json({error:"Request too large."},413);
+ let body;try{body=JSON.parse(raw);}catch{return json({error:"Invalid request."},400);}
+ if(body?.confirm!=="TEST_PRODUCTION_AI")return json({error:"Confirm the private test."},400);
  const a=parseInput({goal:"General fitness",level:"Beginner",equipment:"Full gym",weeks:1,days:3,minutes:45,instructions:"Balanced full body training",source:""});
  const p=prepare(a,"");
  const {data:r,error}=await s.db.rpc("gl_ai_reserve",{p_user:s.user.id,p_mode:"trainer",p_id:requestId,p_weeks:1});

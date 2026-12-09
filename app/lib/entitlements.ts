@@ -5,6 +5,8 @@ import { supabase } from "./supabaseClient";
 
 export type ProStatus = {
   isPro: boolean;
+  isProPlus?: boolean;
+  paidPeriodEndsAt?: string | null;
   reason: "active" | "trialing" | "trial" | "free" | "signed_out";
   trialStartedAt?: string | null;
   trialEndsAt?: string | null;
@@ -55,6 +57,20 @@ export async function getProStatus(userId?: string | null): Promise<ProStatus> {
       trialEndsAt: (sub?.trial_end ?? null) as any,
     };
   }
+
+  // Separate Pro+ subscription: never overwrite or revoke the legacy Pro or trial record.
+  // The server verifies the signed-in user and the current paid live invoice.
+  try {
+    const {data}=await supabase.auth.getSession();
+    const session=data.session;
+    if(session?.user.id===userId&&session.access_token){
+      const response=await fetch("/api/ai-billing/entitlement",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store",signal:AbortSignal.timeout(15000)});
+      if(response.ok){
+        const paid=await response.json();
+        if(paid.isProPlus===true)return {isPro:true,isProPlus:true,reason:"active",subscriptionStatus:"active",paidPeriodEndsAt:paid.periodEnd??null};
+      }
+    }
+  }catch{/* Preserve the existing app-managed trial even when Pro+ is unavailable. */}
 
   // 2) App-managed 7-day trial
   const { data: prof } = await supabase

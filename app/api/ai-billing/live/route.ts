@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import Stripe from "stripe";
-import {eligibleTrainer,existingPro,idOf,isLiveAiMode,liveAiEnabled,liveAiMatches,liveAiMetadata,liveAiPlan,liveAiSession,liveAiStripe,liveAiSubscriptions,readLivePaidPeriod,type LiveAiMode,type LiveAiSession} from "../../../lib/aiLiveBilling";
+import {eligibleTrainer,existingPro,existingProStatus,idOf,isLiveAiMode,liveAiEnabled,liveAiMatches,liveAiMetadata,liveAiPlan,liveAiSession,liveAiStripe,liveAiSubscriptions,readLivePaidPeriod,type LiveAiMode,type LiveAiSession} from "../../../lib/aiLiveBilling";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
 const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 const returnUrl=(mode:LiveAiMode,billing?:string)=>"https://www.gymlogapp.com/ai-upgrade?mode="+mode+(billing?"&billing="+billing:"");
@@ -13,8 +13,9 @@ export async function GET(req:Request){
  const row=await s.db.from("gl_ai_live_billing").select("customer_id").eq("user_id",s.user.id).eq("mode",mode).maybeSingle();if(row.error)throw row.error;
  const stripe=liveAiStripe(),sub=row.data?.customer_id?await liveAiSubscriptions(stripe,s,mode,row.data.customer_id):null;
  const period=liveAiEnabled("generation")?await readLivePaidPeriod(s,mode):null;
+ const legacy=mode==="individual"&&!sub&&liveAiEnabled("checkout")?await existingProStatus(s,stripe):null;
  const end=sub?.items.data[0]?.current_period_end;
- return json({configured:liveAiEnabled("checkout")||!!sub,active:!!sub,status:sub?.status??"Not subscribed",paidAccess:!!period,remaining:period?.remaining??0,periodEnd:end?new Date(end*1000).toISOString():null,cancelAt:sub?.cancel_at?new Date(sub.cancel_at*1000).toISOString():null,cancelAtEnd:Boolean(sub?.cancel_at_period_end||(sub?.cancel_at&&sub.cancel_at===end))});
+ return json({configured:liveAiEnabled("checkout")||!!sub,legacy,active:!!sub,status:sub?.status??"Not subscribed",paidAccess:!!period,remaining:period?.remaining??0,periodEnd:end?new Date(end*1000).toISOString():null,cancelAt:sub?.cancel_at?new Date(sub.cancel_at*1000).toISOString():null,cancelAtEnd:Boolean(sub?.cancel_at_period_end||(sub?.cancel_at&&sub.cancel_at===end))});
  }catch{return json({error:"AI billing status unavailable."},503);}
 }
 export async function POST(req:Request){
@@ -32,7 +33,7 @@ export async function POST(req:Request){
  if(!liveAiEnabled("checkout")||!liveAiEnabled("generation")||!process.env.GYMLOG_AI_LIVE_GATEWAY_KEY)return json({error:"AI checkout is not released."},503);
  if(!portalConfig?.startsWith("bpc_"))return json({error:"AI billing management is not ready."},503);
  if(mode==="trainer"&&!await eligibleTrainer(s))return json({error:"An eligible trainer membership is required."},403);
- if(mode==="individual"&&await existingPro(s,stripe))return json({error:"You already have a Pro subscription. Contact support before switching plans to avoid double billing."},409);
+ if(mode==="individual"&&await existingPro(s,stripe))return json({error:"Your existing Pro subscription must end before you start Pro+. Manage your current subscription on the Pro page. No duplicate subscription was created."},409);
  const p=await stripe.prices.retrieve(plan.price,{expand:["product"]});
  if(!p.livemode||!p.active||p.currency!=="usd"||p.unit_amount!==plan.amount||p.recurring?.interval!=="month"||p.recurring.interval_count!==1||p.tax_behavior!=="exclusive"||typeof p.product==="string"||p.product.deleted||!p.product.active||p.product.id!==plan.product||p.product.tax_code!==plan.taxCode)throw Error("Live AI price or product mismatch");
  }

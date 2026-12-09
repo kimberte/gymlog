@@ -5,7 +5,7 @@ import GenerationTest from "./GenerationTest";
 import {supabase} from "../../lib/supabaseClient";
 type Status={legacy?:{blocked:boolean;periodEnd:string|null;cancelAtEnd:boolean}|null;configured:boolean;active:boolean;paidAccess?:boolean;remaining?:number;status:string;periodEnd?:string|null;cancelAt?:string|null;cancelAtEnd?:boolean};
 export default function Pilot({mode}:{mode:"individual"|"trainer"}){
- const trainer=mode==="trainer",price=trainer?"9.99":"5.99",allowance=trainer?50:20;
+ const trainer=mode==="trainer",price=trainer?"9.99":"5.99",allowance=trainer?300:100;
  const [status,setStatus]=useState<Status|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("Checking owner access…");
  const lock=useRef(false);
  async function call(body?:unknown){const {data}=await supabase.auth.getSession();const token=data.session?.access_token;if(!token)throw Error("Sign in with your owner account first.");

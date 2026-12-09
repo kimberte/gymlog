@@ -186,14 +186,15 @@ export function decodeAiExercise(value:unknown,allowed:ReturnType<typeof candida
  // Compatibility with the previously validated, verbose format. The same checks below still apply.
  if(!object(value))return reject("exercise_format");return value as {id:string;sets:number;target:string;rest:number;rpe:number};
 }
-type LockedLift={ref:number;name:string;sets:number;target:string;rest:number;rpe:number;family:LiftFamily};
+type LockedLift={ref:number;name:string;sets:number;target:string;rest:number;rpe:number;family:LiftFamily|"exact"};
 export type PlannedSlot={slot:number;day:number;main:LockedLift[]};
 const dayPatterns:number[][]=[[],[0],[0,3],[0,2,4],[0,1,3,5],[0,1,2,4,5],[0,1,2,3,4,5],[0,1,2,3,4,5,6]];
 const distance=(a:number,b:number)=>Math.min(Math.abs(a-b),7-Math.abs(a-b));
 function combinations<T>(items:T[],n:number):T[][]{if(n===0)return [[]];return items.flatMap((x,i)=>combinations(items.slice(i+1),n-1).map(t=>[x,...t]));}
 export function planRequiredWeek(a:AiInput,allowed:ReturnType<typeof candidates>):PlannedSlot[]|null{
  const rules=requirementRefs(a,allowed).filter(r=>!r.excluded);
- if(!rules.length||!(a.goal==="Strength"||a.goal==="Hypertrophy"))return null;
+ if(!rules.length&&!(a.mandatory||[]).length)return null;
+ if(!resistanceGoal(a)&&!(a.mandatory||[]).length)return null;
  const slots:PlannedSlot[]=dayPatterns[a.days].map((day,slot)=>({slot,day,main:[]}));
  for(const r of rules){
  if(r.days>a.days||!r.refs.length||r.split&&(!r.conventional.length||!r.variants.length))return reject("incompatible_requirements");
@@ -222,6 +223,22 @@ export function planRequiredWeek(a:AiInput,allowed:ReturnType<typeof candidates>
  slot.main.push({ref,name:allowed[ref-1].name,sets,target,rest,rpe:a.level==="Beginner"?6:secondary?6:7,family:r.family});
  });
  }
+ // Schedule exact selected exercises server-side; no need for the model to remember them.
+ for(const id of a.mandatory||[]){
+ const ref=allowed.findIndex(e=>e.id===id)+1;if(!ref)return reject("incompatible_requirements");
+ if(slots.some(s=>s.main.some(m=>m.ref===ref)))continue;
+ const e=allowed[ref-1],family=rules.find(r=>liftMatches(e.name,r.family));
+ if(family)return reject("incompatible_requirements");
+ const lower=["knee dominant","hip dominant","hamstring curl","calves"].includes(e.movement);
+ const slot=[...slots].sort((x,y)=>{
+ const score=(s:PlannedSlot)=>s.main.length*3+(lower&&s.main.some(m=>m.family==="bench")?4:0);
+ return score(x)-score(y)
+ })[0];
+ if(!slot||slot.main.length>=8)return reject("incompatible_requirements");
+ const timed=/hold|plank|stretch|pose|breathing/i.test(e.name);
+ slot.main.push({ref,name:e.name,sets:a.minutes<=30?2:3,target:timed?"30 sec":a.goal==="Strength"&&e.kind==="Compound"?"5-8":"8-12",rest:timed?45:a.goal==="Strength"&&e.kind==="Compound"?150:90,rpe:a.level==="Beginner"?6:7,family:"exact"});
+ }
+ for(const slot of slots)if(estimatedSeconds(slot.main.map(m=>prescriptionWithRpe(m.name,m.sets,m.target,m.rest,m.rpe)))>a.minutes*60)return reject("incompatible_requirements");
  return slots;
 }
 function estimatedSeconds(lines:string[]){

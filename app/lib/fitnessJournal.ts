@@ -12,7 +12,16 @@ export async function journalAccess(){
  const {data:sub,error:subError}=await supabase.from("subscriptions").select("status,current_period_end,trial_end").eq("user_id",user.id).maybeSingle();if(subError)throw subError;
  const now=Date.now(),trial=Date.parse(user.email_confirmed_at)+7*86400000>now;
  const paid=(sub?.status==="active"&&(!sub.current_period_end||Date.parse(sub.current_period_end)>now))||(sub?.status==="trialing"&&Date.parse(sub.trial_end||"")>now);
- return {uid:user.id,allowed:!!(paid||trial),trial:trial&&!paid};
+ if(paid||trial)return {uid:user.id,allowed:true,trial:trial&&!paid};
+ // The server verifies the invoice and installs a short-lived storage-policy proof.
+ try{
+ const {data}=await supabase.auth.getSession(),session=data.session;
+ if(session?.user.id===user.id&&session.access_token){
+ const result=await fetch("/api/ai-billing/entitlement",{method:"POST",headers:{Authorization:"Bearer "+session.access_token},cache:"no-store",signal:AbortSignal.timeout(30000)});
+ if(result.ok&&(await result.json()).isProPlus===true)return {uid:user.id,allowed:true,trial:false};
+ }
+ }catch{/* Existing media remains readable even when billing verification is unavailable. */}
+ return {uid:user.id,allowed:false,trial:false};
 }
 export async function listJournal(uid:string):Promise<JournalFile[]>{
  const lists=await Promise.all((Object.keys(JOURNAL) as JournalKind[]).map(async kind=>{
@@ -36,6 +45,7 @@ export async function addJournalFile(uid:string,file:File,date:string,category:J
   const duration=await readJournalVideo(file);if(!Number.isFinite(duration)||duration<=0||duration>60.5)throw Error("Choose a video of 60 seconds or less.");
   ext=file.type==="video/quicktime"?"mov":"mp4";contentType=file.type;
  }
+ const access=await journalAccess();if(access.uid!==uid||!access.allowed)throw Error("An active Pro or Pro+ membership is required to add journal media.");
  const path=uid+"/"+date+"_"+category+"_"+crypto.randomUUID()+"."+ext;
  const {error}=await supabase.storage.from(JOURNAL[kind].bucket).upload(path,blob,{upsert:false,contentType,cacheControl:"300"});if(error)throw error;
  return kind;

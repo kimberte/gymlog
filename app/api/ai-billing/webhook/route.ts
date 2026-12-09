@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import {stopLateClosedSubscription,stopDependentTrainerAi} from "../../../lib/accountBillingClosure";
 import {createClient} from "@supabase/supabase-js";
 
 export const runtime="nodejs";
@@ -39,6 +40,13 @@ export async function POST(req:Request){
   else if(event.type.startsWith("invoice.")){const o=event.data.object as Stripe.Invoice;customer=idOf(o.customer);app=o.parent?.subscription_details?.metadata?.app;}
   if(!customer)return app===cfg.app?response("AI customer missing",503):response("Ignored");
   const db=createClient(cfg.url,cfg.service,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(cfg.live&&app===cfg.app){
+   let user:string|undefined,subscription:string|null=null;
+   if(event.type.startsWith("checkout.session.")){const x=event.data.object as Stripe.Checkout.Session;user=x.metadata?.user_id;subscription=idOf(x.subscription);}
+   else if(event.type.startsWith("customer.subscription.")){const x=event.data.object as Stripe.Subscription;user=x.metadata?.user_id;subscription=x.id;}
+   else if(event.type.startsWith("invoice.")){const x=event.data.object as Stripe.Invoice;user=x.parent?.subscription_details?.metadata?.user_id;subscription=idOf(x.parent?.subscription_details?.subscription);}
+   if(user&&subscription&&await stopLateClosedSubscription(db,stripe,user,subscription,customer))return response("Closed account billing stopped");
+  }
   const mapping=await db.from(cfg.table).select("user_id,mode,customer_id").eq("customer_id",customer).maybeSingle();
   if(mapping.error)throw mapping.error;
   if(!mapping.data)return app===cfg.app?response("AI customer not recorded",503):response("Ignored");
@@ -61,6 +69,16 @@ export async function POST(req:Request){
   // This is an observational snapshot only. Access remains gated by a fresh paid invoice and the generation ledger.
   const result=await db.rpc("gl_ai_record_billing_event",{p_environment:cfg.environment,p_event:event.id,p_type:event.type,p_user:user,p_mode:mode,p_customer:customer,p_subscription:sub.id,p_status:sub.status,p_start:iso(item.current_period_start),p_end:iso(item.current_period_end),p_cancel:iso(sub.cancel_at),p_cancel_end:sub.cancel_at_period_end,p_invoice:invoiceId,p_invoice_status:invoice?.status??null,p_observed:observed});
   if(result.error||!result.data?.ok)throw Error("Snapshot not stored");
+  if(cfg.live&&mode==="trainer"&&!["canceled","incomplete_expired"].includes(sub.status)){
+   const [p,b]=await Promise.all([db.from("trainer_profiles").select("subscription_status,trial_ends_at").eq("user_id",user).maybeSingle(),db.from("trainer_billing").select("stripe_subscription_id,status").eq("trainer_id",user).maybeSingle()]);
+   if(p.error||b.error)throw Error("Trainer membership unavailable");
+   if(p.data?.subscription_status!=="complimentary"){
+    let cutoff:number|null=null;
+    if(b.data?.stripe_subscription_id){const base=await stripe.subscriptions.retrieve(b.data.stripe_subscription_id);if(!base.livemode||base.metadata?.app!=="gym_log_trainers"||base.metadata.trainer_id!==user)throw Error("Trainer membership mismatch");cutoff=["canceled","incomplete_expired"].includes(base.status)?Math.floor(Date.now()/1000):base.cancel_at??(base.cancel_at_period_end?base.items.data[0]?.current_period_end:null);}
+    else cutoff=p.data?.trial_ends_at?Math.floor(Date.parse(p.data.trial_ends_at)/1000):Math.floor(Date.now()/1000);
+    if(cutoff!==null&&Number.isFinite(cutoff))await stopDependentTrainerAi(db,stripe,user,cutoff);
+   }
+  }
   return response("ok");
  }catch{console.error("AI billing reconciliation failed",event.id,event.type);return response("Reconciliation failed",503);}
 }

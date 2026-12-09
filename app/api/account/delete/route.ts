@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import {closureStripe,stopAccountBilling} from "../../../lib/accountBillingClosure";
+export const runtime="nodejs";export const maxDuration=60;
 
 export async function POST(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -33,10 +35,24 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid session." }, { status: 401 });
   }
 
+  const body=await req.json().catch(()=>null);
+  if(body?.confirm!=="DELETE")return NextResponse.json({error:"Type DELETE to confirm account closure."},{status:400});
+
   // Admin client (service role) used to delete data + auth user
   const admin = createClient(url, serviceRoleKey, {
     auth: { persistSession: false },
   });
+
+  // Retain a durable marker even if billing or data removal needs a retry.
+  const marker=await admin.from("gl_account_closures").upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
+  if(marker.error)return NextResponse.json({error:"Could not start account closure. No data deleted."},{status:503});
+  const attempt=await admin.from("gl_account_closures").update({last_attempt_at:new Date().toISOString(),last_failure:"billing_pending",billing_stopped_at:null}).eq("user_id",user.id);
+  if(attempt.error)return NextResponse.json({error:"Could not record closure attempt."},{status:503});
+  try{
+    await stopAccountBilling(admin,closureStripe(),user,"all",true);
+    const stopped=await admin.from("gl_account_closures").update({billing_stopped_at:new Date().toISOString(),last_failure:"deletion_pending"}).eq("user_id",user.id);
+    if(stopped.error)throw stopped.error;
+  }catch{await admin.from("gl_account_closures").update({last_failure:"billing_verification_failed"}).eq("user_id",user.id);return NextResponse.json({error:"Could not verify all billing has stopped. Your account is retained. Retry or contact info@gymlogapp.com."},{status:503});}
 
   // Remove owner-only journal files via the Storage API before deleting Auth.
   for (const bucket of ["fitness-journal-photos","fitness-journal-videos"]) {
@@ -84,5 +100,7 @@ export async function POST(req: Request) {
     );
   }
 
-  return NextResponse.json({ ok: true });
+  const completed=await admin.from("gl_account_closures").update({deleted_at:new Date().toISOString(),last_failure:null}).eq("user_id",user.id);
+  if(completed.error){console.error("Closure final audit update failed",user.id);return NextResponse.json({ok:true,billingStopped:true,auditPending:true});}
+  return NextResponse.json({ ok: true, billingStopped:true });
 }

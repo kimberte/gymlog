@@ -583,7 +583,7 @@ async function updatePassword() {
   }
 
   async function confirmDeleteAccount() {
-    if (!isPro || !sessionToken) {
+    if (!sessionToken) {
       toast("Sign in to delete your account");
       return;
     }
@@ -599,7 +599,9 @@ async function updatePassword() {
         method: "POST",
         headers: {
           Authorization: `Bearer ${sessionToken}`,
+          "Content-Type": "application/json",
         },
+        body: JSON.stringify({confirm:"DELETE"}),
       });
 
       if (!res.ok) {
@@ -1040,10 +1042,10 @@ async function updatePassword() {
             </a>
           </div>
 
-          {sessionUserId && portalLoginUrl ? (
+          {sessionUserId ? (
             <div style={{ marginTop: 10, fontSize: 13, opacity: 0.9 }}>
-              <a className="app-link" href={portalLoginUrl} target="_blank" rel="noreferrer">
-                Manage subscription / cancel
+              <a className="app-link" href="/account/billing">
+                Manage or cancel subscriptions
               </a>
             </div>
           ) : null}
@@ -1343,7 +1345,7 @@ async function updatePassword() {
             Danger zone
           </div>
 
-          <div style={!isPro ? proDisabledStyle : undefined}>
+          <div style={!sessionUserId ? proDisabledStyle : undefined}>
             {!showDeleteConfirm ? (
               <button
                 onClick={() => setShowDeleteConfirm(true)}
@@ -1371,8 +1373,7 @@ async function updatePassword() {
                 }}
               >
                 <div style={{ fontSize: 13, marginBottom: 8 }}>
-                  This permanently deletes your account and server data (cloud
-                  backup). Download your CSV first if you want a copy.
+                  This immediately cancels all recurring Gym Log subscriptions, including trainer and AI plans, and permanently deletes your account and server data. Cancellation is verified before deletion. Download your data first if you want a copy.
                 </div>
 
                 <div style={{ fontSize: 13, marginTop: 10, opacity: 0.9 }}>
@@ -1435,7 +1436,7 @@ async function updatePassword() {
             )}
           </div>
 
-          {!isPro && (
+          {!sessionUserId && (
             <div style={{ marginTop: 10, fontSize: 13, color: "var(--muted)" }}>
               Sign in above to manage your account.
             </div>

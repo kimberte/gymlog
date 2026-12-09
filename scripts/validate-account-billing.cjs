@@ -1,0 +1,31 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),ts=require("typescript"),vm=require("node:vm");
+const exportsObj={};const source=fs.readFileSync("app/lib/accountBillingClosure.ts","utf8");
+vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exportsObj,require:(name)=>name==="server-only"?{}:require(name),console,Date,Set,Promise});
+const {stopAccountBilling,stopDependentTrainerAi,stopLateClosedSubscription}=exportsObj;
+const user={id:"12345678-1234-4123-8123-123456789012",email:"owner@example.com",email_confirmed_at:"2026-01-01"};
+const now=Math.floor(Date.now()/1000),end=now+86400*10,aiEnd=now+86400*20;
+const mk=(id,product,customer,metadata,period)=>({id,livemode:true,status:"active",customer,metadata,cancel_at:null,cancel_at_period_end:false,items:{data:[{price:{product},current_period_end:period}]}});
+function fixture(){
+ const legacy=mk("sub_p","prod_U2VK87KRolmqVe","cus_p",{},end);
+ const trainer=mk("sub_t","prod_VflJTOBo5fRQHs","cus_t",{app:"gym_log_trainers",trainer_id:user.id},end);
+ const ai=mk("sub_a","prod_Vm97YJ6XmENjJK","cus_a",{app:"gym_log_ai_live",user_id:user.id,mode:"trainer"},aiEnd);
+ const other=mk("sub_other","prod_VflJTOBo5fRQHs","cus_other",{app:"gym_log_trainers",trainer_id:"other"},end);
+ const subs=[legacy,trainer,ai,other],changes=[],sessions=[{id:"cs_p",livemode:true,status:"complete",mode:"subscription",customer:"cus_p",subscription:"sub_p",client_reference_id:user.id,customer_details:{email:user.email}},{id:"cs_open",livemode:true,status:"open",mode:"subscription",customer:"cus_a",client_reference_id:user.id,metadata:{app:"gym_log_ai_live",user_id:user.id,mode:"trainer"}}];
+ let closing=false,busy=false;
+ const db={from(table){const filters={};const chain={upsert:async()=>({error:null}),select(){return chain},eq(k,v){filters[k]=v;return chain},maybeSingle(){return Promise.resolve({data:table==="subscriptions"?{stripe_subscription_id:"sub_p",status:"active"}:table==="trainer_billing"?{stripe_customer_id:"cus_t",stripe_subscription_id:"sub_t",checkout_lease_until:busy?new Date(Date.now()+100000).toISOString():null}:table==="gl_ai_live_billing"?{customer_id:"cus_a"}:table==="gl_account_closures"&&closing?{user_id:user.id}:null,error:null})},then(resolve){resolve({data:table==="gl_ai_live_billing"?[{customer_id:"cus_a",mode:"trainer",lease_until:null}]:[],error:null})}};return chain}};
+ const iterator=(data)=>({data,has_more:false,async *[Symbol.asyncIterator](){yield* data}});
+ const stripe={subscriptions:{list:({customer}={})=>iterator(subs.filter(s=>!customer||s.customer===customer)),retrieve:async id=>subs.find(s=>s.id===id),cancel:async(id,opts)=>{assert.equal(opts.invoice_now,false);assert.equal(opts.prorate,false);const s=subs.find(s=>s.id===id);s.status="canceled";s.ended_at=now;changes.push(["cancel",id]);return s},update:async(id,opts)=>{const s=subs.find(s=>s.id===id);s.cancel_at=opts.cancel_at;changes.push(["schedule",id,opts.cancel_at]);return s}},checkout:{sessions:{list:({customer,subscription,status}={})=>iterator(sessions.filter(x=>(!customer||x.customer===customer)&&(!subscription||x.subscription===subscription)&&(!status||x.status===status))),listLineItems:async id=>({has_more:false,data:[{price:{product:id==="cs_p"?"prod_U2VK87KRolmqVe":"prod_Vm97YJ6XmENjJK"}}]}),expire:async id=>{sessions.find(s=>s.id===id).status="expired";changes.push(["expire",id])},retrieve:async id=>sessions.find(s=>s.id===id)}}};
+ return {db,stripe,subs,sessions,changes,close:()=>{closing=true},busy:()=>{busy=true}};
+}
+(async()=>{
+ let f=fixture();await stopAccountBilling(f.db,f.stripe,user,"trainer");assert.equal(f.subs[0].cancel_at,null);assert.equal(f.subs[1].cancel_at,end);assert.equal(f.subs[2].cancel_at,end);assert.equal(f.subs[3].cancel_at,null);assert.equal(f.sessions[1].status,"expired");
+ await stopAccountBilling(f.db,f.stripe,user,"trainer");assert.equal(f.changes.filter(x=>x[0]==="schedule").length,2);
+ f=fixture();await stopAccountBilling(f.db,f.stripe,user,"individual");assert.equal(f.subs[0].cancel_at,end);assert.equal(f.subs[1].cancel_at,null);assert.equal(f.subs[2].cancel_at,null);
+ f=fixture();await stopAccountBilling(f.db,f.stripe,user,"trainer_ai");assert.equal(f.subs[1].cancel_at,null);assert.equal(f.subs[2].cancel_at,aiEnd);
+ f=fixture();await stopAccountBilling(f.db,f.stripe,user,"all",true);assert.equal(f.subs.slice(0,3).every(s=>s.status==="canceled"),true);assert.equal(f.subs[3].status,"active");
+ f=fixture();f.busy();await assert.rejects(stopAccountBilling(f.db,f.stripe,user,"all",true),/checkout is in progress/);assert.equal(f.changes.length,0);
+ f=fixture();f.sessions[0].customer_details.email="wrong@example.com";await assert.rejects(stopAccountBilling(f.db,f.stripe,user,"all",true),/ownership needs review/);assert.equal(f.changes.length,0);
+ f=fixture();await stopDependentTrainerAi(f.db,f.stripe,user.id,end);assert.equal(f.subs[2].cancel_at,end);assert.equal(f.subs[1].cancel_at,null);
+ f=fixture();assert.equal(await stopLateClosedSubscription(f.db,f.stripe,user.id,"sub_t","cus_t"),false);f.close();assert.equal(await stopLateClosedSubscription(f.db,f.stripe,user.id,"sub_t","cus_t"),true);assert.equal(f.subs[1].status,"canceled");await assert.rejects(stopLateClosedSubscription(f.db,f.stripe,user.id,"sub_other","cus_other"),/metadata mismatch/);
+ console.log("Account billing tests passed: scope isolation, trainer dependency, idempotent schedule, immediate cancellation, checkout expiry, lease block, ownership validation and late closure.");
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {ownerSession} from "../../../lib/ownerSession";
 import {closureStripe} from "../../../lib/accountBillingClosure";
+import {sendClosureOwnerEmail} from "../../../lib/closureOwnerEmail";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
 const json=(v:unknown,status=200)=>NextResponse.json(v,{status,headers:{"Cache-Control":"private, no-store"}});
 export async function GET(req:Request){try{
@@ -32,8 +33,16 @@ export async function GET(req:Request){try{
  const result=records.map(r=>{
   const subscriptions=rows.filter(x=>x.user_id===r.user_id).map(x=>({...x,liveStatus:verified.get(x.subscription_id)??null}));
   const stopped=complete&&Boolean(r.billing_stopped_at)&&stripeAvailable&&subscriptions.every(x=>x.liveStatus==="canceled"||x.liveStatus==="incomplete_expired");
-  return {id:r.user_id,requestedAt:r.requested_at,deletedAt:r.deleted_at,billingStoppedAt:r.billing_stopped_at,lastAttemptAt:r.last_attempt_at,lastFailure:r.last_failure,subscriptions,verifiedStopped:stopped,attention:!r.deleted_at||!stopped};
+  return {id:r.user_id,requestedAt:r.requested_at,deletedAt:r.deleted_at,billingStoppedAt:r.billing_stopped_at,lastAttemptAt:r.last_attempt_at,lastFailure:r.last_failure,accountKind:r.account_kind,emailStatus:r.owner_email_status,emailSentAt:r.owner_email_sent_at,subscriptions,verifiedStopped:stopped,attention:!r.deleted_at||!stopped};
  });
  return json({asOf:new Date().toISOString(),stripeAvailable,total:closures.count,deleted:deleted.count,pending:attention.count,shown:result.length,records:result,complete});
  }catch{return json({error:"Account closure audit unavailable."},503);}
 }
+
+export async function POST(req:Request){try{
+ const s=await ownerSession(req);if(!s?.access.admin||s.environment!=="production")return json({error:"Owner access required."},403);
+ const body=await req.json().catch(()=>null);
+ if(body?.confirm!=="RETRY_CLOSURE_EMAIL"||typeof body.id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id))return json({error:"Invalid notification request."},400);
+ const ok=await sendClosureOwnerEmail(s.db,body.id);
+ return ok?json({ok:true}):json({error:"Notification not confirmed; review delivery status before retrying."},409);
+ }catch{return json({error:"Notification unavailable."},503);}}

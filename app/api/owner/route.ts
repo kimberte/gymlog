@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
-import {session} from "../../lib/aiBuilderServer";
+import {ownerSession} from "../../lib/ownerSession";
 import {PROGRAMS} from "../../lib/programs";
 import {MASTER_EXERCISES} from "../../lib/exerciseRegistry";
 export const dynamic="force-dynamic";export const runtime="nodejs";
@@ -8,7 +8,7 @@ const json=(d:unknown,status=200)=>NextResponse.json(d,{status,headers:{"Cache-C
 const day=(value:string|Date)=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));
 export async function GET(req:Request){
  try{
- const s=await session(req);if(!s?.access.admin)return json({error:"Owner access required."},403);
+ const s=await ownerSession(req);if(!s?.access.admin)return json({error:"Owner access required."},403);
  const month=new Date();month.setUTCDate(1);month.setUTCHours(0,0,0,0);const now=Date.now(),today=day(new Date());
  const [budget,settings,requests,adjustments,ads,trainers,billing,subscriptions,clients,denials,events,profiles]=await Promise.all([
  s.db.from("gl_ai_budget").select("*").eq("id",true).single(),
@@ -49,13 +49,14 @@ export async function GET(req:Request){
  const acquisitionDaily=Array.from(cohortMap.values()).sort((a,b)=>a.date.localeCompare(b.date));
  const recent=accounts.slice(0,100).map(a=>({...a,trainerStatus:trainerById.get(a.id)?.status||null,individualStatus:subById.get(a.id)?.status||null}));
  const summary={users:accounts.length,confirmed:accounts.filter(a=>a.confirmed).length,profiles:profiles.count,signupsToday:accounts.filter(a=>day(a.created)===today).length,signupsMonth:accounts.filter(a=>day(a.created).slice(0,7)===today.slice(0,7)).length,signins7d:accounts.filter(a=>a.lastSignIn&&Date.parse(a.lastSignIn)>now-7*86400000).length,trainers:trainerRows.length,trainerTrials:trainerRows.filter(t=>t.status==="trialing").length,paidTrainers:trainerRows.filter(t=>t.status==="active").length,complimentary:trainerRows.filter(t=>t.status==="complimentary").length,inactiveTrainers:trainerRows.filter(t=>!["active","trialing","complimentary"].includes(t.status)).length,clients:clients.count,individualActive:(subscriptions.data||[]).filter(t=>t.status==="active"&&valid(t.current_period_end)).length,individualTrials:(subscriptions.data||[]).filter(t=>t.status==="trialing"&&valid(t.trial_end)).length,individualStatusActive:(subscriptions.data||[]).filter(t=>t.status==="active").length};
- return json({analytics:analytics.error?null:analytics.data,asOf:new Date().toISOString(),today,month:month.toISOString().slice(0,7),summary,accounts:recent,trainerRows:trainerRows.map(t=>({...t,email:accounts.find(a=>a.id===t.user_id)?.email||"Unavailable"})),budget:budget.data,settings:settings.data,monthReserved:monthRequests.reduce((n,r)=>n+r.reserved_cents,0),usage,requests:(requests.data||[]).slice(0,100),adjustments:adjustments.data,ads:ads.data,adDaily:adDaily.error?null:adDaily.data,acquisitionDaily,denials:denials.data,events:events.data,content:{programs:new Set(PROGRAMS.map(p=>p.slug)).size,exercises:MASTER_EXERCISES.length},preview:true,billingConnected:false});
+ return json({analytics:analytics.error?null:analytics.data,asOf:new Date().toISOString(),today,month:month.toISOString().slice(0,7),summary,accounts:recent,trainerRows:trainerRows.map(t=>({...t,email:accounts.find(a=>a.id===t.user_id)?.email||"Unavailable"})),budget:budget.data,settings:settings.data,monthReserved:monthRequests.reduce((n,r)=>n+r.reserved_cents,0),usage,requests:(requests.data||[]).slice(0,100),adjustments:adjustments.data,ads:ads.data,adDaily:adDaily.error?null:adDaily.data,acquisitionDaily,denials:denials.data,events:events.data,content:{programs:new Set(PROGRAMS.map(p=>p.slug)).size,exercises:MASTER_EXERCISES.length},preview:s.environment==="preview",billingConnected:false});
  }catch{return json({error:"Owner dashboard unavailable or access denied."},503);}
 }
 export async function POST(req:Request){
- try{const s=await session(req);if(!s?.access.admin)return json({error:"Owner access required."},403);
+ try{const s=await ownerSession(req);if(!s?.access.admin)return json({error:"Owner access required."},403);
  const reader=req.body?.getReader();if(!reader)return json({error:"Missing request."},400);const chunks:Uint8Array[]=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2048){await reader.cancel();return json({error:"Request too large."},413);}chunks.push(value);}
  const d=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+ if(s.environment==="production"&&process.env.GYMLOG_OWNER_WRITES_ENABLED!=="true")return json({error:"Production owner controls are not enabled yet."},403);
  if(d?.action==="resend_verification"){
   if(d.confirm!=="RESEND_VERIFICATION"||typeof d.userId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(d.userId))return json({error:"Confirm a valid account before resending."},400);
   const {data,error}=await s.db.auth.admin.getUserById(d.userId);const u=data?.user;

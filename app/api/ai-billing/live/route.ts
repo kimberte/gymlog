@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {accountClosing} from "../../../lib/accountBillingClosure";
 import Stripe from "stripe";
 import {eligibleTrainer,existingPro,idOf,isLiveAiMode,liveAiEnabled,liveAiMatches,liveAiMetadata,liveAiPlan,liveAiSession,liveAiStripe,liveAiSubscriptions,ownerBillingPilot,readLivePaidPeriod,type LiveAiMode,type LiveAiSession} from "../../../lib/aiLiveBilling";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
@@ -33,6 +34,7 @@ export async function POST(req:Request){
  const stripe=liveAiStripe(),plan=liveAiPlan(mode),metadata=liveAiMetadata(s.user.id,mode),portalConfig=process.env.GYMLOG_AI_LIVE_PORTAL_CONFIGURATION_ID;
  // Portal remains available to existing subscribers even if their trainer membership has ended.
  if(body.action==="checkout"){
+ if(await accountClosing(s.db,s.user.id))return json({error:"Your account is being closed."},409);
  if((!pilot&&(!liveAiEnabled("checkout")||!liveAiEnabled("generation")))||!process.env.GYMLOG_AI_LIVE_GATEWAY_KEY)return json({error:"AI checkout is not released."},503);
  if(!portalConfig?.startsWith("bpc_"))return json({error:"AI billing management is not ready."},503);
  if(mode==="trainer"&&!await eligibleTrainer(s))return json({error:"An eligible trainer membership is required."},403);
@@ -45,6 +47,7 @@ export async function POST(req:Request){
  lease=crypto.randomUUID();const now=new Date();
  const claim=await s.db.from("gl_ai_live_billing").update({lease_id:lease,lease_until:new Date(now.getTime()+120000).toISOString()}).eq("user_id",s.user.id).eq("mode",mode).or("lease_until.is.null,lease_until.lt."+now.toISOString()).select("*").maybeSingle();
  if(claim.error)throw claim.error;if(!claim.data){lease=null;return json({error:"Billing operation already in progress."},409);}
+ if(body.action==="checkout"&&await accountClosing(s.db,s.user.id))return json({error:"Your account is being closed."},409);
  const state=claim.data;const save=async(data:Record<string,unknown>)=>{const r=await s!.db.from("gl_ai_live_billing").update(data).eq("user_id",s!.user.id).eq("mode",mode!).eq("lease_id",lease!).select("user_id").single();if(r.error||!r.data)throw Error("Billing operation state not saved");};
  let customer=state.customer_id as string|null;
  if(!customer){

@@ -7,7 +7,7 @@ export const runtime="nodejs";export const dynamic="force-dynamic";export const 
 const json=(v:unknown,status=200)=>NextResponse.json(v,{status,headers:{"Cache-Control":"private, no-store"}});
 // One production provider smoke test, separate from paid Stripe entitlement.
 // Fixed id makes this action one-shot even across browser tabs and retries.
-const requestId="b513c7df-95f0-4eb3-babc-6fb450027716";
+const requestId="82d7d8bc-e118-446d-9ebf-b37fd1759d90";
 async function access(req:Request){
  const s=await liveAiSession(req);if(!s||!await ownerBillingPilot(s,"trainer")||await accountClosing(s.db,s.user.id))return null;
  return s;
@@ -36,6 +36,7 @@ export async function POST(req:Request){try{
  }catch(e){
  await s.db.from("gl_ai_requests").update({status:"unknown",finished_at:new Date().toISOString()}).eq("id",requestId).eq("user_id",s.user.id).eq("status","reserved");
  console.warn("Private production AI test could not be confirmed");
- return json({error:"Production provider request could not be confirmed. Inspect the owner ledger and runtime logs before any retry."},502);
+ const message=e instanceof Error?e.message:"";
+ return json({error:message.startsWith("AI gateway")?message:"Production provider request could not be confirmed. Inspect the owner ledger and runtime logs before any retry."},502);
  }
  }catch{return json({error:"Private generation test unavailable."},503);}}

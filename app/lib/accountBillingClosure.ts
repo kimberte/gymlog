@@ -1,8 +1,8 @@
 import "server-only";
 import Stripe from "stripe";
-import {createClient} from "@supabase/supabase-js";
+import type {SupabaseClient} from "@supabase/supabase-js";
 export type BillingScope="individual"|"trainer"|"trainer_ai"|"all";
-type DB=ReturnType<typeof createClient>;
+type DB=SupabaseClient;
 const products:Record<string,"pro"|"pro_plus"|"trainer"|"trainer_ai">={
  prod_U2VK87KRolmqVe:"pro",prod_Vm97fSVaxj8At7:"pro_plus",prod_VflJteJdKHMVAd:"trainer",prod_VflJTOBo5fRQHs:"trainer",prod_Vm97YJ6XmENjJK:"trainer_ai"
 };

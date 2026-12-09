@@ -47,7 +47,7 @@ export async function findAccountBilling(db:DB,stripe:Stripe,user:Person){
    // Do not allow user-editable reference fields to authorize a cancellation.
    if(kind==="pro"&&!ended(s)){
     const sessions=await stripe.checkout.sessions.list({subscription:s.id,limit:100});
-    if(sessions.has_more||!sessions.data.some(x=>x.livemode&&x.client_reference_id===user.id&&x.status==="complete"&&id(x.customer)===customer))throw Error("Legacy subscription ownership needs review");
+    if(sessions.has_more||!sessions.data.some(x=>x.livemode&&x.client_reference_id===user.id&&x.status==="complete"&&id(x.customer)===customer&&!!user.email_confirmed_at&&!!user.email&&x.customer_details?.email?.toLowerCase()===user.email.toLowerCase()))throw Error("Legacy subscription ownership needs review");
    }
    if(kind!=="pro"&&!serverOwned)throw Error("Subscription ownership needs review");
    found.push(s);if(customer)known.add(customer);
@@ -117,6 +117,11 @@ export async function stopDependentTrainerAi(db:DB,stripe:Stripe,trainer:string,
  const row=await db.from("gl_ai_live_billing").select("customer_id").eq("user_id",trainer).eq("mode","trainer").maybeSingle();
  if(row.error)throw row.error;if(!row.data?.customer_id)return;
  const customer=row.data.customer_id;
+ for await(const x of stripe.checkout.sessions.list({customer,status:"open",limit:100})){
+  if(x.mode!=="subscription")continue;
+  if(x.metadata?.app!=="gym_log_ai_live"||x.metadata.user_id!==trainer||x.metadata.mode!=="trainer")throw Error("Unexpected AI checkout");
+  try{await stripe.checkout.sessions.expire(x.id);}catch{const current=await stripe.checkout.sessions.retrieve(x.id);if(current.status==="open")throw Error("AI checkout still open");}
+ }
  for await(const s of stripe.subscriptions.list({customer,status:"all",limit:100})){
   if(ended(s))continue;
   if(!s.livemode||category(s)!=="trainer_ai"||s.metadata?.app!=="gym_log_ai_live"||s.metadata.user_id!==trainer||s.metadata.mode!=="trainer")throw Error("AI subscription ownership mismatch");
@@ -124,4 +129,17 @@ export async function stopDependentTrainerAi(db:DB,stripe:Stripe,trainer:string,
   if(when<=Date.now()/1000)await stripe.subscriptions.cancel(s.id,{invoice_now:false,prorate:false});
   else if(!endAt(s)||endAt(s)!>when)await stripe.subscriptions.update(s.id,{cancel_at:Math.floor(when),proration_behavior:"none"});
  }
+}
+
+// Called only after signature verification. Close the exact subscription from the
+// event, never another customer or plan, and never issue an unrequested refund.
+export async function stopLateClosedSubscription(db:DB,stripe:Stripe,user:string,subscription:string,customer:string|null){
+ if(!/^[0-9a-f-]{36}$/i.test(user)||!await accountClosing(db,user))return false;
+ const s=await stripe.subscriptions.retrieve(subscription);
+ if(!s.livemode||!category(s)||!customer||id(s.customer)!==customer)throw Error("Late closure subscription needs review");
+ const kind=category(s);
+ if(kind!=="pro"&&!((s.metadata?.app==="gym_log_trainers"&&s.metadata.trainer_id===user)||(s.metadata?.app==="gym_log_ai_live"&&s.metadata.user_id===user)))throw Error("Late closure metadata mismatch");
+ if(!ended(s))await stripe.subscriptions.cancel(s.id,{invoice_now:false,prorate:false});
+ console.info("Closed account: late subscription stopped",s.id);
+ return true;
 }

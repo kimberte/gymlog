@@ -13,7 +13,7 @@ async function session(req:Request){
 export async function GET(req:Request){try{
  const s=await session(req);if(!s)return json({error:"Sign in required."},401);
  const r=await findAccountBilling(s.db,closureStripe(),s.user);
- return json({subscriptions:r.subscriptions.map(describeBilling),closing:await accountClosing(s.db,s.user.id)});
+ return json({subscriptions:r.subscriptions.map(describeBilling),unlinkedLegacy:r.unlinkedLegacy,closing:await accountClosing(s.db,s.user.id)});
  }catch{return json({error:"Billing could not be verified. Please retry or contact info@gymlogapp.com."},503);}}
 export async function POST(req:Request){try{
  const s=await session(req);if(!s)return json({error:"Sign in required."},401);

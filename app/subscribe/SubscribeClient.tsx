@@ -112,6 +112,7 @@ export default function SubscribeClient() {
 
   const statusLabel = useMemo(() => {
     if (!pro) return "";
+    if (pro.isProPlus) return "Pro+ Active";
     if (pro.isPro) return pro.reason === "active" ? "Pro Active" : "Pro Trial";
     if (trialExpired) return "Trial Ended";
     return pro.reason === "signed_out" ? "Signed out" : "Free";
@@ -122,7 +123,7 @@ export default function SubscribeClient() {
   const paid=pro?.reason==="active";
   return <section className="pro-account-card" aria-labelledby="subscribe-status">
     <div className="pro-account-top"><div><h3 id="subscribe-status">Your membership</h3><p>{loading?"Checking your account…":sessionEmail?"Signed in as "+sessionEmail:"Register or sign in to start your trial or upgrade."}</p></div><span className="pro-account-tag">{loading?"Checking…":statusLabel}</span></div>
-    {!loading&&userId&&<div className="pro-account-notice"><p>{paid?"Your Pro subscription is active.":pro?.isPro?"Pro is available during your trial.":trialExpired?"Your trial has ended. Free workout logging is still available.":"Your free account is ready."}{trialEndsAt&&pro?.isPro?" Trial ends "+fmtDate(trialEndsAt)+(trialDaysLeft!==null?" · "+Math.max(0,trialDaysLeft)+" days left":"")+".":""}</p><a className="pro-outline" href="/account/billing">Manage or cancel subscriptions</a>{portalLoginUrl&&<a className="pro-outline" href={portalLoginUrl} target="_blank" rel="noreferrer">Payment methods and invoices</a>}{pro?.isPro&&<a className="pro-outline" href="/progress/media">Open private journal →</a>}</div>}
+    {!loading&&userId&&<div className="pro-account-notice"><p>{pro?.isProPlus?"Your Pro+ subscription is active.":paid?"Your Pro subscription is active.":pro?.isPro?"Pro is available during your trial.":trialExpired?"Your trial has ended. Free workout logging is still available.":"Your free account is ready."}{trialEndsAt&&pro?.isPro?" Trial ends "+fmtDate(trialEndsAt)+(trialDaysLeft!==null?" · "+Math.max(0,trialDaysLeft)+" days left":"")+".":""}</p><a className="pro-outline" href="/account/billing">Manage or cancel subscriptions</a>{!pro?.isProPlus&&portalLoginUrl&&<a className="pro-outline" href={portalLoginUrl} target="_blank" rel="noreferrer">Payment methods and invoices</a>}{pro?.isPro&&<a className="pro-outline" href="/progress/media">Open private journal →</a>}</div>}
     {!loading&&!userId&&<div className="pro-account-notice"><p>Try Pro with a free account. No payment details are needed for the app-managed trial.</p><a className="pro-primary" href={signUpUrl}>Create free account →</a><a className="pro-outline" href={signInUrl}>Already registered? Sign in</a></div>}
     <div className="pro-prices">
       <article className="pro-price-card"><h4>Gym Log Free</h4><div className="pro-price">$0 <small>forever</small></div><p>Unlimited local workouts, programs and free progress tracking.</p><a className="pro-outline" href={userId?"/":signUpUrl}>Start free</a></article>

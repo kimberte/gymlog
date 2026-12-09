@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {accountClosing} from "../../../lib/accountBillingClosure";
 import Stripe from "stripe";
-import {eligibleTrainer,existingPro,idOf,isLiveAiMode,liveAiEnabled,liveAiMatches,liveAiMetadata,liveAiPlan,liveAiSession,liveAiStripe,liveAiSubscriptions,ownerBillingPilot,readLivePaidPeriod,type LiveAiMode,type LiveAiSession} from "../../../lib/aiLiveBilling";
+import {eligibleTrainer,existingPro,existingProStatus,idOf,isLiveAiMode,liveAiEnabled,liveAiMatches,liveAiMetadata,liveAiPlan,liveAiSession,liveAiStripe,liveAiSubscriptions,ownerBillingPilot,readLivePaidPeriod,type LiveAiMode,type LiveAiSession} from "../../../lib/aiLiveBilling";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
 const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 const returnUrl=(mode:LiveAiMode,billing?:string,pilot=false)=>"https://www.gymlogapp.com/"+(pilot?"owner/ai-billing?mode=":"ai-upgrade?mode=")+mode+(billing?"&billing="+billing:"");
@@ -12,12 +12,13 @@ export async function GET(req:Request){
  const s=await liveAiSession(req);if(!s)return json({error:"Sign in required."},403);
  const mode=new URL(req.url).searchParams.get("mode");if(!isLiveAiMode(mode))return json({error:"Invalid plan."},400);
  const pilot=await ownerBillingPilot(s,mode);
- if(!pilot&&!liveAiEnabled("checkout"))return json({configured:false,active:false,status:"Public checkout is disabled."});
  const row=await s.db.from("gl_ai_live_billing").select("customer_id").eq("user_id",s.user.id).eq("mode",mode).maybeSingle();if(row.error)throw row.error;
+ if(!pilot&&!liveAiEnabled("checkout")&&!row.data?.customer_id)return json({configured:false,active:false,status:"Public checkout is disabled."});
  const stripe=liveAiStripe(),sub=row.data?.customer_id?await liveAiSubscriptions(stripe,s,mode,row.data.customer_id):null;
+ const legacy=mode==="individual"&&!sub&&(pilot||liveAiEnabled("checkout"))?await existingProStatus(s,stripe):null;
  const period=(pilot||liveAiEnabled("generation"))?await readLivePaidPeriod(s,mode):null;
  const end=sub?.items.data[0]?.current_period_end;
- return json({configured:pilot||liveAiEnabled("checkout")||!!sub,active:!!sub,status:sub?.status??"Not subscribed",paidAccess:!!period,remaining:period?.remaining??0,periodEnd:end?new Date(end*1000).toISOString():null,cancelAt:sub?.cancel_at?new Date(sub.cancel_at*1000).toISOString():null,cancelAtEnd:Boolean(sub?.cancel_at_period_end||(sub?.cancel_at&&sub.cancel_at===end))});
+ return json({legacy,configured:pilot||liveAiEnabled("checkout")||!!sub,active:!!sub,status:sub?.status??"Not subscribed",paidAccess:!!period,remaining:period?.remaining??0,periodEnd:end?new Date(end*1000).toISOString():null,cancelAt:sub?.cancel_at?new Date(sub.cancel_at*1000).toISOString():null,cancelAtEnd:Boolean(sub?.cancel_at_period_end||(sub?.cancel_at&&sub.cancel_at===end))});
  }catch{return json({error:"AI billing status unavailable."},503);}
 }
 export async function POST(req:Request){
@@ -30,7 +31,7 @@ export async function POST(req:Request){
  let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return json({error:"Invalid request."},400);}
  if(!isLiveAiMode(body?.mode)||!["checkout","portal"].includes(body?.action))return json({error:"Invalid request."},400);
  mode=body.mode as LiveAiMode;const pilot=await ownerBillingPilot(s,mode);
- if(!pilot&&!liveAiEnabled("checkout"))return json({error:"Public checkout is disabled."},403);
+ if(body.action==="checkout"&&!pilot&&!liveAiEnabled("checkout"))return json({error:"Public checkout is disabled."},403);
  const stripe=liveAiStripe(),plan=liveAiPlan(mode),metadata=liveAiMetadata(s.user.id,mode),portalConfig=process.env.GYMLOG_AI_LIVE_PORTAL_CONFIGURATION_ID;
  // Portal remains available to existing subscribers even if their trainer membership has ended.
  if(body.action==="checkout"){

@@ -41,7 +41,7 @@ export async function POST(req:Request){
  const finish=await s.db.from("gl_ai_requests").update({status:result.program?"succeeded":"invalid",...result.usage,finished_at:new Date().toISOString()}).eq("id",id).eq("credit_source","live_paid").eq("status","reserved").select("id").single();
  if(finish.error||!finish.data)return json({error:"Unable to confirm the generation result. Contact support with the request ID.",requestId:id,remaining:r.remaining},503);
  if(!result.program)return json({error:"Generated draft did not pass validation. Your paid credits have been restored.",remaining:r.remaining+r.credits},422);
- return json({program:result.program,remaining:r.remaining});
+ return json({program:result.program,remaining:r.remaining,...(pilot?{usage:result.usage}:{})});
  }catch{
  await s.db.from("gl_ai_requests").update({status:"unknown",finished_at:new Date().toISOString()}).eq("id",id).eq("credit_source","live_paid").eq("status","reserved");
  return json({error:"Unable to confirm the AI provider result. No automatic retry; contact support if credits were retained.",requestId:id,remaining:r.remaining},502);

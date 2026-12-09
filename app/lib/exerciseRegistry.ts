@@ -18,6 +18,7 @@ export const EXERCISE_ALIAS_GROUPS:readonly (readonly string[])[]=[
   ],
   [
     "Barbell deadlift",
+    "Deadlift",
     "Deadlift (conventional)",
     "Conventional Deadlift"
   ],

@@ -6,3 +6,5 @@
 .gl-ai-test-studio .coach-workspace-nav>button:disabled{opacity:.48;cursor:default}
 @media(min-width:1000px){.gl-ai-test-studio.trainer-product .coach-workspace-nav{min-width:0;width:100%;flex-wrap:nowrap}.gl-ai-test-studio.trainer-product .coach-workspace-nav>button{width:100%;min-width:0;box-sizing:border-box}}
 @media(max-width:999px){.gl-ai-test-studio.trainer-product .coach-workspace-shell{display:block;min-width:0}.gl-ai-test-studio.trainer-product .coach-workspace-nav{max-width:100%;overflow-x:auto}}
+
+.gl-ai-picker{display:grid;gap:6px}.gl-ai-tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.gl-ai-picker-list{display:grid;max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px}.gl-ai-picker-list button{width:100%;text-align:left;background:var(--surface);color:var(--text);border:0;border-bottom:1px solid var(--border);padding:10px 12px;font:inherit;font-size:13px}.gl-ai-picker-list button:hover{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}.gl-ai-picker-list small{padding:8px}

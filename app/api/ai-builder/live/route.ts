@@ -15,7 +15,7 @@ export async function GET(req:Request){
  if(await accountClosing(s.db,s.user.id))return json({error:"Account closure in progress."},409);
  const period=owner?null:await readLivePaidPeriod(s,mode);if(!owner&&!period)return json({remaining:0,enabled:false,paidEligible:false,admin:false});
  const month=new Date();month.setUTCDate(1);month.setUTCHours(0,0,0,0);
- const [budget,settings,usage,saved]=await Promise.all([s.db.from("gl_ai_budget").select("enabled,funded_cents,reserved_cents").eq("id",true).single(),s.db.from("gl_ai_owner_settings").select("monthly_cap_cents").eq("id",true).single(),s.db.from("gl_ai_requests").select("reserved_cents").gte("created_at",month.toISOString()),mode==="trainer"?s.db.from("trainer_program_templates").select("id,name").eq("trainer_id",s.user.id).limit(100):Promise.resolve(null)]);
+ const [budget,settings,usage,saved]=await Promise.all([s.db.from("gl_ai_budget").select("enabled,funded_cents,reserved_cents").eq("id",true).single(),s.db.from("gl_ai_owner_settings").select("monthly_cap_cents").eq("id",true).single(),s.db.from("gl_ai_requests").select("reserved_cents").gte("created_at",month.toISOString()),s.db.from(mode==="trainer"?"trainer_program_templates":"personal_programs").select("id,name").eq(mode==="trainer"?"trainer_id":"user_id",s.user.id).limit(100)]);
  if(budget.error||settings.error||usage.error||saved?.error||!budget.data||!settings.data)throw Error("Usage unavailable");
  const reserved=(usage.data||[]).reduce((n,r)=>n+r.reserved_cents,0);
  const ownerUsage=owner?await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode",mode).eq("credit_source","owner_test").gte("created_at",month.toISOString()):null;
@@ -41,7 +41,7 @@ export async function POST(req:Request){
  if(!pilot&&!liveAiEnabled("generation"))return json({error:"AI generation has not been released."},403);
  if(await accountClosing(s.db,s.user.id))return json({error:"Account closure in progress."},409);
  // Owner test source is restricted to the verified owner; all other requests require current paid entitlement.
- let a,p;try{a=parseInput(body.input);p=prepare(a,await sourceFor(s,a,mode));}catch(e){return json({error:e instanceof AiValidationError&&e.code==="incompatible_requirements"?"Your requested training requirements do not fit the selected equipment or schedule. No credits used.":"Review your program preferences. No credits used."},400);}
+ let a,p;try{a=parseInput(body.input);p=prepare(a,await sourceFor(s,a,mode));}catch(e){return json({error:e instanceof AiValidationError&&e.code==="incompatible_requirements"?"Your required and excluded exercises conflict, or do not fit the selected equipment or schedule. No credits used.":"Review your program preferences. No credits used."},400);}
  const period=ownerTest?null:await readLivePaidPeriod(s,mode);if(!ownerTest&&!period)return json({error:"A current paid AI subscription is required.",remaining:0},403);
  const source=ownerTest?"owner_test":"live_paid";
  const {data:r,error}=ownerTest?await s.db.rpc("gl_ai_reserve",{p_user:s.user.id,p_mode:mode,p_id:id,p_weeks:a.weeks}):await s.db.rpc("gl_ai_reserve_live_paid",{p_user:s.user.id,p_mode:mode,p_id:id,p_weeks:a.weeks,p_subscription:period!.subscription,p_period_start:period!.periodStart,p_period_end:period!.periodEnd,p_invoice:period!.invoice});
@@ -51,7 +51,7 @@ export async function POST(req:Request){
  const result=await generate(a,p,pilot?"owner-live":"live");
  const finish=await s.db.from("gl_ai_requests").update({status:result.program?"succeeded":"invalid",...result.usage,finished_at:new Date().toISOString()}).eq("id",id).eq("credit_source",source).eq("status","reserved").select("id").single();
  if(finish.error||!finish.data)return json({error:"Unable to confirm the generation result. Contact support with the request ID.",requestId:id,remaining:r.remaining},503);
- if(!result.program)return json({error:(result.validationCode==="target_format"||result.validationCode==="target_range"?"The generated draft contained an unsupported repetition or duration target.":"Generated draft did not pass validation.")+(ownerTest?" Owner test usage recorded.":" Your paid credits have been restored."),...(ownerTest?{validationCode:result.validationCode}:{}),remaining:r.remaining+(ownerTest?0:r.credits)},422);
+ if(!result.program)return json({error:(result.validationCode==="required_exercise_missing"?"The generated draft omitted a mandatory exercise.":result.validationCode==="excluded_exercise_present"?"The generated draft contained an excluded exercise.":result.validationCode==="target_format"||result.validationCode==="target_range"?"The generated draft contained an unsupported repetition or duration target.":"Generated draft did not pass validation.")+(ownerTest?" Owner test usage recorded.":" Your paid credits have been restored."),...(ownerTest?{validationCode:result.validationCode}:{}),remaining:r.remaining+(ownerTest?0:r.credits)},422);
  return json({program:result.program,remaining:r.remaining,...(pilot?{usage:result.usage}:{})});
  }catch{
  await s.db.from("gl_ai_requests").update({status:"unknown",finished_at:new Date().toISOString()}).eq("id",id).eq("credit_source",source).eq("status","reserved");

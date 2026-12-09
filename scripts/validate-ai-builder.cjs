@@ -4,7 +4,7 @@ const {parseInput,creditsFor,candidates,validateProgram,normalizeAiTarget,decode
 const {prepare}=require("../app/lib/aiBuilderServer.ts");
 const {prescriptionDraft}=require("../app/lib/structuredCoaching.ts");
 const input={goal:"Strength",level:"Intermediate",equipment:"Full gym",weeks:4,days:3,minutes:60,instructions:"Glutes and back",source:""};
-assert.deepEqual(parseInput(input),input);
+assert.deepEqual(parseInput(input),{...input,mandatory:[],excluded:[],limitations:""});
 for(const patch of [{weeks:13},{weeks:0},{days:8},{minutes:1000},{instructions:"x".repeat(601)},{equipment:"anything"},{source:"x".repeat(151)}])assert.throws(()=>parseInput({...input,...patch}));
 assert.deepEqual([1,2,4,5,8,9,12].map(creditsFor),[1,2,2,3,3,4,4]);
 const ctx=prepare(input,"");assert.ok(ctx.allowed.length>10);assert.ok(Buffer.byteLength(ctx.body+ctx.system)<=MAX_INPUT_BYTES);
@@ -73,3 +73,22 @@ const firstDate="2027-01-04",lastDate="2027-01-15",original=calendarResult.worko
 console.log("AI calendar import checks passed: exact dates, recovery days, blank actuals, RPE targets, non-destructive capacity rejection and invalid dates.");
 
 
+
+const {MASTER_EXERCISES}=require("../app/lib/exerciseRegistry.ts");
+const pin=MASTER_EXERCISES.find(e=>e.name==="Pin Press");
+const squat=MASTER_EXERCISES.find(e=>e.name==="Back squat");
+const dl=MASTER_EXERCISES.find(e=>e.name==="Barbell deadlift");
+assert.ok(pin&&squat&&dl,"Canonical required lifts available");
+const guided=parseInput({...input,days:5,mandatory:[pin.id,squat.id,dl.id],excluded:[id].filter(x=>![pin.id,squat.id,dl.id].includes(x)),limitations:"Avoid painful pressing ranges"});
+const guidedCtx=prepare(guided,"");
+assert.equal(guidedCtx.planned.flatMap(s=>s.main).length,3);
+assert.ok(guidedCtx.planned.flatMap(s=>s.main).some(m=>m.name==="Pin Press"));
+const support=guidedCtx.allowed.findIndex(e=>!guided.mandatory.includes(e.id))+1;
+const guidedOutput={name:"Guided strength",workouts:guidedCtx.planned.map(s=>({day:s.slot,title:"Training day",exercises:[support+"|2|8-10|60|6"]}))};
+const guidedPlan=validateProgram(guidedOutput,guided,guidedCtx.allowed,guidedCtx.planned);
+assert.equal(guidedPlan.sessions.length,20);
+for(let w=0;w<guided.weeks;w++)for(const e of [pin,squat,dl])assert.ok(guidedPlan.sessions.filter(s=>Math.floor(s.offset/7)===w).some(s=>s.exercises.some(l=>l.startsWith(e.name+" · "))));
+assert.throws(()=>parseInput({...input,mandatory:[pin.id],excluded:[pin.id]}));
+assert.throws(()=>prepare({...guided,equipment:"Bodyweight"},""));
+assert.ok(!guidedCtx.allowed.some(e=>guided.excluded.includes(e.id)));
+console.log("Shared guided builder checks passed: exact pin press, squat and deadlift in every week; equipment conflicts and exclusions checked.");

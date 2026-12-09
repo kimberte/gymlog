@@ -49,7 +49,7 @@ async function upsertFromSubscription(args: {
         ),
         trial_end: toIsoFromUnix(pickUnix(subAny, "trial_end", "trialEnd")),
         cancel_at_period_end: Boolean(
-          subAny.cancel_at_period_end ?? subAny.cancelAtPeriodEnd
+          subAny.cancel_at || subAny.cancel_at_period_end || subAny.cancelAtPeriodEnd
         ),
         updated_at: new Date().toISOString(),
       },
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
 
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
-      if (["gym_log_ai_live","gym_log_ai_sandbox"].includes(session.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
+      if (["gym_log_ai_live","gym_log_ai_sandbox","gym_log_trainers"].includes(session.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
 
       const userId = (session.client_reference_id || "") as string;
       const subscriptionId = (session.subscription || "") as string;
@@ -108,7 +108,7 @@ export async function POST(req: Request) {
       if(event.livemode&&await stopLateClosedSubscription(supabase,closureStripe(),userId,subscriptionId,customerId))return new Response("Closed account billing stopped",{status:200});
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
-      if (["gym_log_ai_live","gym_log_ai_sandbox"].includes(subscription.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
+      if (["gym_log_ai_live","gym_log_ai_sandbox","gym_log_trainers"].includes(subscription.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
       await upsertFromSubscription({ userId, subscription, customerId });
       return new Response("ok", { status: 200 });
     }
@@ -119,7 +119,7 @@ export async function POST(req: Request) {
       event.type === "customer.subscription.deleted"
     ) {
       const sub = event.data.object as Stripe.Subscription;
-      if (["gym_log_ai_live","gym_log_ai_sandbox"].includes(sub.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
+      if (["gym_log_ai_live","gym_log_ai_sandbox","gym_log_trainers"].includes(sub.metadata?.app || "")) return new Response("AI billing handled separately", {status:200});
 
       // Find the user by stripe_subscription_id (set during checkout.session.completed)
       const { data } = await supabase
@@ -131,9 +131,11 @@ export async function POST(req: Request) {
       const userId = data?.user_id as string | undefined;
       if (!userId) return new Response("ok", { status: 200 });
 
+      const current=await stripe.subscriptions.retrieve(sub.id);
+      if (["gym_log_ai_live","gym_log_ai_sandbox","gym_log_trainers"].includes(current.metadata?.app || "")) return new Response("Separate billing", {status:200});
       await upsertFromSubscription({
         userId,
-        subscription: sub,
+        subscription: current,
         customerId:
           typeof (sub as any).customer === "string"
             ? ((sub as any).customer as string)

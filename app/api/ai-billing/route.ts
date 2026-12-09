@@ -38,7 +38,7 @@ export async function GET(req:Request){
   stage="price";const stripe=client();await verifyPrice(stripe,mode);
   stage="ledger";const customer=await row(s,mode);
   stage="subscription";const sub=customer?await readSubscriptions(stripe,s,mode,customer):null;const end=sub?.items.data[0]?.current_period_end;
-  return json({configured:true,active:Boolean(sub),status:sub?.status||"Not subscribed",periodEnd:end?new Date(end*1000).toISOString():null,cancelAtEnd:sub?.cancel_at_period_end||false,paidAccess:Boolean(sub?.status==="active"&&end&&end>Date.now()/1000),preview:true});
+  return json({configured:true,active:Boolean(sub),status:sub?.status||"Not subscribed",periodEnd:end?new Date(end*1000).toISOString():null,cancelAtEnd:Boolean(sub?.cancel_at_period_end||(sub?.cancel_at&&end&&sub.cancel_at===end)),cancelAt:sub?.cancel_at?new Date(sub.cancel_at*1000).toISOString():null,paidAccess:Boolean(sub?.status==="active"&&end&&Math.min(end,sub.cancel_at??end)>Date.now()/1000),preview:true});
  }catch(error){console.warn("AI sandbox billing GET failed at stage:",stage);return json({error:billingDiagnostic(error,stage)+" No production billing changes."},503);}
 }
 export async function POST(req:Request){let lease:string|null=null,s:Owner|null=null,mode:Mode|null=null;try{

@@ -36,7 +36,7 @@ export async function findAccountBilling(db:DB,stripe:Stripe,user:Person){
  if(trainer.data?.stripe_customer_id)known.add(trainer.data.stripe_customer_id);
  for(const row of ai.data||[])if(row.customer_id)known.add(row.customer_id);
  // Enumerate Stripe directly, rather than trusting one overwritten legacy subscription record.
- const found:Stripe.Subscription[]=[];let count=0;
+ const found:Stripe.Subscription[]=[];const unresolvedLegacy:Stripe.Subscription[]=[];let count=0;
  for await(const s of stripe.subscriptions.list({status:"all",limit:100})){
   if(++count>3000)throw Error("Billing account requires manual reconciliation");
   if(!s.livemode)throw Error("Unexpected billing mode");
@@ -51,7 +51,7 @@ export async function findAccountBilling(db:DB,stripe:Stripe,user:Person){
    }
    if(kind!=="pro"&&!serverOwned)throw Error("Subscription ownership needs review");
    found.push(s);if(customer)known.add(customer);
-  }
+  }else if(kind==="pro"&&!ended(s))unresolvedLegacy.push(s);
  }
  if([...direct].some(x=>!found.some(s=>s.id===x)))throw Error("Missing mapped subscription");
  // Discover unrecorded legacy payments and open sessions, including sessions created before closure.
@@ -73,6 +73,15 @@ export async function findAccountBilling(db:DB,stripe:Stripe,user:Person){
    if(kind==="pro"&&(!user.email_confirmed_at||!user.email||x.customer_details?.email?.toLowerCase()!==user.email.toLowerCase()))throw Error("Unlinked legacy checkout needs review");
    if(kind!=="pro"&&!((s.metadata?.app==="gym_log_trainers"&&s.metadata.trainer_id===user.id)||(s.metadata?.app==="gym_log_ai_live"&&s.metadata.user_id===user.id)))throw Error("Unlinked checkout needs review");
    found.push(s);if(customer)known.add(customer);
+  }
+ }
+ // A pre-existing unlinked legacy charge must not disappear behind a false "no subscriptions" result.
+ // Email is a review signal only, never sufficient authority to cancel someone else's Stripe payment.
+ if(user.email_confirmed_at&&user.email){
+  for(const s of unresolvedLegacy.filter(s=>!found.some(x=>x.id===s.id))){
+   const customer=id(s.customer);if(!customer)throw Error("Legacy customer missing");
+   const cust=await stripe.customers.retrieve(customer);
+   if(!cust.deleted&&cust.email?.toLowerCase()===user.email.toLowerCase())throw Error("Unlinked legacy subscription needs review");
   }
  }
  const busy=Boolean(trainer.data?.checkout_lease_until&&Date.parse(trainer.data.checkout_lease_until)>Date.now())||(ai.data||[]).some(x=>x.lease_until&&Date.parse(x.lease_until)>Date.now());

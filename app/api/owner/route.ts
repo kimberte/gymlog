@@ -74,7 +74,7 @@ export async function POST(req:Request){
  let result;
  if(d.action==="pause"||d.action==="resume")result=await s.db.rpc("gl_ai_admin_action",{p_user:s.user.id,p_action:d.action,p_amount:0,p_target:null});
  else{
- if(!Number.isInteger(d.amount)||d.amount<0||d.amount>(d.action==="grant"?100:500))return json({error:"Invalid test allowance."},400);
+ if(!Number.isInteger(d.amount)||d.amount<0||d.amount>(d.action==="grant"?100:10000))return json({error:"Invalid test allowance."},400);
  if(d.action==="grant"&&(!["trainer","individual"].includes(d.mode)||typeof d.reason!=="string"||d.reason.trim().length<3||d.reason.length>240||typeof d.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(d.requestId)||d.amount<1))return json({error:"Valid credits, mode, reason and request ID required."},400);
  result=await s.db.rpc("gl_ai_owner_controls",{p_actor:s.user.id,p_action:d.action,p_amount:d.amount,p_mode:d.mode??null,p_reason:d.reason??null,p_request:d.requestId??null});
  }

@@ -5,7 +5,8 @@ export const isLiveAiMode=(v:unknown):v is LiveAiMode=>v==="individual"||v==="tr
 export const idOf=(v:string|{id:string}|null|undefined)=>typeof v==="string"?v:v?.id??null;
 export const liveAiMetadata=(user:string,mode:LiveAiMode)=>({app:"gym_log_ai_live",user_id:user,mode});
 export const liveAiMatches=(m:Stripe.Metadata|null|undefined,user:string,mode:LiveAiMode)=>m?.app==="gym_log_ai_live"&&m.user_id===user&&m.mode===mode;
-export const liveAiEnabled=(feature:"checkout"|"generation")=>process.env.VERCEL_ENV==="production"&&process.env.GYMLOG_AI_LIVE_WEBHOOK_ENABLED==="true"&&Boolean(process.env.GYMLOG_AI_LIVE_WEBHOOK_SECRET?.startsWith("whsec_"))&&(feature==="checkout"?process.env.GYMLOG_AI_LIVE_CHECKOUT_ENABLED==="true":process.env.GYMLOG_AI_LIVE_GENERATION_ENABLED==="true");
+export const liveAiEntitlementsEnabled=()=>process.env.VERCEL_ENV==="production"&&process.env.GYMLOG_AI_LIVE_ENTITLEMENTS_ENABLED==="true";
+export const liveAiEnabled=(feature:"checkout"|"generation")=>process.env.VERCEL_ENV==="production"&&process.env.GYMLOG_AI_LIVE_WEBHOOK_ENABLED==="true"&&Boolean(process.env.GYMLOG_AI_LIVE_WEBHOOK_SECRET?.startsWith("whsec_"))&&liveAiEntitlementsEnabled()&&(feature==="checkout"?process.env.GYMLOG_AI_LIVE_CHECKOUT_ENABLED==="true":process.env.GYMLOG_AI_LIVE_GENERATION_ENABLED==="true");
 export function liveAiStripe(){
  const key=process.env.STRIPE_SECRET_KEY;if(process.env.VERCEL_ENV!=="production"||!/^[sr]k_live_/.test(key||""))throw Error("Live AI billing disabled");
  return new Stripe(key!,{timeout:12000,maxNetworkRetries:0});
@@ -15,13 +16,13 @@ export function liveAiPlan(mode:LiveAiMode){
  if(!price?.startsWith("price_")||process.env.GYMLOG_AI_LIVE_INDIVIDUAL_PRICE_ID===process.env.GYMLOG_AI_LIVE_TRAINER_PRICE_ID)throw Error("Live AI prices not configured");
  return {price,amount:mode==="trainer"?999:599,credits:mode==="trainer"?50:20,product:mode==="trainer"?"prod_Vm97YJ6XmENjJK":"prod_Vm97fSVaxj8At7",taxCode:mode==="trainer"?"txcd_10103001":"txcd_10103000"};
 }
-export async function liveAiSession(req:Request){
+export async function liveAiSession(req:Request,ignoreAiGenerationBlock=false){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(process.env.VERCEL_ENV!=="production"||url!=="https://nhqzdmivnfxjkokxqxqf.supabase.co"||!key)throw Error("Live AI unavailable");
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  const bearer=req.headers.get("authorization");if(!bearer?.startsWith("Bearer "))return null;
  const {data,error}=await db.auth.getUser(bearer.slice(7));if(error||!data.user?.email_confirmed_at)return null;
- const access=await db.from("gl_ai_access").select("blocked").eq("user_id",data.user.id).maybeSingle();if(access.error)throw access.error;if(access.data?.blocked)return null;
+ const access=await db.from("gl_ai_access").select("blocked").eq("user_id",data.user.id).maybeSingle();if(access.error)throw access.error;if(access.data?.blocked&&!ignoreAiGenerationBlock)return null;
  return {db,user:data.user,access:{individual:true,trainer:true,admin:false,blocked:false}};
 }
 export type LiveAiSession=NonNullable<Awaited<ReturnType<typeof liveAiSession>>>;
@@ -47,7 +48,7 @@ export async function liveAiSubscriptions(stripe:Stripe,s:LiveAiSession,mode:Liv
  return active[0]??null;
 }
 export async function readLivePaidPeriod(s:LiveAiSession,mode:LiveAiMode){
- if(!liveAiEnabled("generation"))throw Error("Live generation disabled");
+ if(!liveAiEntitlementsEnabled())throw Error("Live paid entitlements disabled");
  if(mode==="trainer"&&!await eligibleTrainer(s))return null;
  const stripe=liveAiStripe(),plan=liveAiPlan(mode);
  const row=await s.db.from("gl_ai_live_billing").select("customer_id").eq("user_id",s.user.id).eq("mode",mode).maybeSingle();

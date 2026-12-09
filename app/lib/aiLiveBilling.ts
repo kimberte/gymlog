@@ -1,0 +1,74 @@
+import Stripe from "stripe";
+import {createClient} from "@supabase/supabase-js";
+export type LiveAiMode="individual"|"trainer";
+export const isLiveAiMode=(v:unknown):v is LiveAiMode=>v==="individual"||v==="trainer";
+export const idOf=(v:string|{id:string}|null|undefined)=>typeof v==="string"?v:v?.id??null;
+export const liveAiMetadata=(user:string,mode:LiveAiMode)=>({app:"gym_log_ai_live",user_id:user,mode});
+export const liveAiMatches=(m:Stripe.Metadata|null|undefined,user:string,mode:LiveAiMode)=>m?.app==="gym_log_ai_live"&&m.user_id===user&&m.mode===mode;
+export const liveAiEntitlementsEnabled=()=>process.env.VERCEL_ENV==="production"&&process.env.GYMLOG_AI_LIVE_ENTITLEMENTS_ENABLED==="true";
+export const liveAiEnabled=(feature:"checkout"|"generation")=>process.env.VERCEL_ENV==="production"&&process.env.GYMLOG_AI_LIVE_WEBHOOK_ENABLED==="true"&&Boolean(process.env.GYMLOG_AI_LIVE_WEBHOOK_SECRET?.startsWith("whsec_"))&&liveAiEntitlementsEnabled()&&(feature==="checkout"?process.env.GYMLOG_AI_LIVE_CHECKOUT_ENABLED==="true":process.env.GYMLOG_AI_LIVE_GENERATION_ENABLED==="true");
+export function liveAiStripe(){
+ const key=process.env.STRIPE_SECRET_KEY;if(process.env.VERCEL_ENV!=="production"||!/^[sr]k_live_/.test(key||""))throw Error("Live AI billing disabled");
+ return new Stripe(key!,{timeout:12000,maxNetworkRetries:0});
+}
+export function liveAiPlan(mode:LiveAiMode){
+ const price=mode==="trainer"?process.env.GYMLOG_AI_LIVE_TRAINER_PRICE_ID:process.env.GYMLOG_AI_LIVE_INDIVIDUAL_PRICE_ID;
+ if(!price?.startsWith("price_")||process.env.GYMLOG_AI_LIVE_INDIVIDUAL_PRICE_ID===process.env.GYMLOG_AI_LIVE_TRAINER_PRICE_ID)throw Error("Live AI prices not configured");
+ return {price,amount:mode==="trainer"?999:599,credits:mode==="trainer"?50:20,product:mode==="trainer"?"prod_Vm97YJ6XmENjJK":"prod_Vm97fSVaxj8At7",taxCode:mode==="trainer"?"txcd_10103001":"txcd_10103000"};
+}
+export async function liveAiSession(req:Request,ignoreAiGenerationBlock=false){
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(process.env.VERCEL_ENV!=="production"||url!=="https://nhqzdmivnfxjkokxqxqf.supabase.co"||!key)throw Error("Live AI unavailable");
+ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ const bearer=req.headers.get("authorization");if(!bearer?.startsWith("Bearer "))return null;
+ const {data,error}=await db.auth.getUser(bearer.slice(7));if(error||!data.user?.email_confirmed_at)return null;
+ const access=await db.from("gl_ai_access").select("blocked").eq("user_id",data.user.id).maybeSingle();if(access.error)throw access.error;if(access.data?.blocked&&!ignoreAiGenerationBlock)return null;
+ return {db,user:data.user,access:{individual:true,trainer:true,admin:false,blocked:false}};
+}
+export type LiveAiSession=NonNullable<Awaited<ReturnType<typeof liveAiSession>>>;
+const future=(v:string|null|undefined)=>Boolean(v&&Date.parse(v)>Date.now());
+export async function eligibleTrainer(s:LiveAiSession){
+ const [p,b]=await Promise.all([s.db.from("trainer_profiles").select("subscription_status,trial_ends_at,trial_terms_accepted_at").eq("user_id",s.user.id).maybeSingle(),s.db.from("trainer_billing").select("status,plan,current_period_end,risk_hold,stripe_subscription_id").eq("trainer_id",s.user.id).maybeSingle()]);
+ if(p.error||b.error)throw Error("Trainer membership unavailable");
+ return !b.data?.risk_hold&&(p.data?.subscription_status==="complimentary"||Boolean(b.data?.stripe_subscription_id?["active","trialing"].includes(b.data.status)&&future(b.data.current_period_end)&&["coach","growing_coach"].includes(b.data.plan):p.data?.subscription_status==="trialing"&&Boolean(p.data.trial_terms_accepted_at)&&future(p.data.trial_ends_at)));
+}
+export async function existingPro(s:LiveAiSession,stripe:Stripe){
+ const r=await s.db.from("subscriptions").select("stripe_subscription_id,status").eq("user_id",s.user.id).maybeSingle();
+ if(r.error)throw r.error;
+ if(!r.data?.stripe_subscription_id)return false;
+ const sub=await stripe.subscriptions.retrieve(r.data.stripe_subscription_id);
+ if(!sub.livemode)throw Error("Existing Pro subscription mode mismatch");
+ return !["canceled","incomplete_expired"].includes(sub.status);
+}
+export async function liveAiSubscriptions(stripe:Stripe,s:LiveAiSession,mode:LiveAiMode,customer:string){
+ const c=await stripe.customers.retrieve(customer);if(c.deleted||!c.livemode||!liveAiMatches(c.metadata,s.user.id,mode))throw Error("Unexpected AI customer");
+ const plan=liveAiPlan(mode),list=await stripe.subscriptions.list({customer,status:"all",limit:100});
+ if(list.has_more||list.data.some(x=>!x.livemode||!liveAiMatches(x.metadata,s.user.id,mode)||x.items.data.length!==1||x.items.data[0].price.id!==plan.price||x.items.data[0].price.unit_amount!==plan.amount||x.items.data[0].price.currency!=="usd"||x.items.data[0].price.recurring?.interval!=="month"||x.items.data[0].price.recurring?.interval_count!==1||x.items.data[0].quantity!==1))throw Error("Unexpected live AI subscription");
+ const active=list.data.filter(x=>!["canceled","incomplete_expired"].includes(x.status));if(active.length>1)throw Error("Duplicate live AI subscription");
+ return active[0]??null;
+}
+export async function readLivePaidPeriod(s:LiveAiSession,mode:LiveAiMode){
+ if(!liveAiEntitlementsEnabled())throw Error("Live paid entitlements disabled");
+ if(mode==="trainer"&&!await eligibleTrainer(s))return null;
+ const stripe=liveAiStripe(),plan=liveAiPlan(mode);
+ const row=await s.db.from("gl_ai_live_billing").select("customer_id").eq("user_id",s.user.id).eq("mode",mode).maybeSingle();
+ if(row.error)throw row.error;const customer=row.data?.customer_id;if(!customer)return null;
+ const sub=await liveAiSubscriptions(stripe,s,mode,customer);if(!sub||sub.status!=="active")return null;
+ const item=sub.items.data[0],start=item.current_period_start,end=item.current_period_end,now=Date.now()/1000;
+ if(!start||!end||start>now||Math.min(end,sub.cancel_at??end)<=now)return null;
+ const invoiceId=idOf(sub.latest_invoice);if(!invoiceId)return null;
+ const invoice=await stripe.invoices.retrieve(invoiceId);
+ if(!invoice.livemode||idOf(invoice.customer)!==customer||idOf(invoice.parent?.subscription_details?.subscription)!==sub.id||invoice.status!=="paid"||invoice.currency!=="usd"||invoice.amount_paid<plan.amount||!["subscription_create","subscription_cycle"].includes(invoice.billing_reason||"")||invoice.lines.has_more||!invoice.lines.data.some(l=>l.period.start===start&&l.period.end===end&&l.pricing?.price_details?.price===plan.price&&l.amount>=plan.amount))return null;
+ // Fail closed on out-of-band settlement or missing payment proof; deny refunded or disputed charges.
+ const payments=await stripe.invoicePayments.list({invoice:invoice.id,status:"paid",limit:10});
+ if(payments.has_more||payments.data.length!==1)return null;
+ const pi=idOf(payments.data[0].payment.payment_intent);if(!pi)return null;
+ const intent=await stripe.paymentIntents.retrieve(pi);
+ const chargeId=idOf(intent.latest_charge);if(intent.status!=="succeeded"||!chargeId)return null;
+ const charge=await stripe.charges.retrieve(chargeId);
+ if(!charge.livemode||idOf(charge.customer)!==customer||!charge.paid||!charge.captured||charge.refunded||charge.amount_refunded>0||charge.disputed||charge.currency!=="usd"||charge.amount<invoice.amount_paid)return null;
+ const periodStart=new Date(start*1000).toISOString(),periodEnd=new Date(Math.min(end,sub.cancel_at??end)*1000).toISOString();
+ const used=await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode",mode).eq("credit_source","live_paid").eq("paid_subscription",sub.id).eq("paid_period_start",periodStart).not("status","in","(invalid,failed)");
+ if(used.error)throw used.error;
+ return {subscription:sub.id,invoice:invoice.id,periodStart,periodEnd,remaining:Math.max(0,plan.credits-(used.data||[]).reduce((n,r)=>n+r.credits,0)),allowance:plan.credits};
+}

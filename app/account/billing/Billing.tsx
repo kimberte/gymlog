@@ -6,7 +6,7 @@ import "./billing.css";
 type Scope="individual"|"trainer"|"trainer_ai";
 type Row={kind:"pro"|"pro_plus"|"trainer"|"trainer_ai";label:string;status:string;renews:boolean;endsAt:string|null;periodEnd:string|null};
 const groups:{scope:Scope;title:string;note:string;kinds:Row["kind"][]}[]=[
- {scope:"individual",title:"Individual membership",note:"Cancel Pro or Pro+. Your free account and separate trainer membership stay available.",kinds:["pro","pro_plus"]},
+ {scope:"individual",title:"Individual membership",note:"Cancel your Pro membership. Your free account and separate trainer membership stay available.",kinds:["pro","pro_plus"]},
  {scope:"trainer",title:"Trainer membership",note:"Stop renewal of your trainer membership and its AI add-on. Individual plans are unaffected.",kinds:["trainer","trainer_ai"]},
  {scope:"trainer_ai",title:"Trainer AI add-on",note:"Cancel only AI, keeping your trainer membership.",kinds:["trainer_ai"]}];
 const date=(s:string|null)=>s?new Date(s).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"—";

@@ -9,7 +9,7 @@ export async function GET(req:Request){
  if(!liveAiEntitlementsEnabled()&&!await ownerBillingPilot(s,"individual"))return json({isProPlus:false});
  const period=await readLivePaidPeriod(s,"individual");
  return json({isProPlus:!!period,periodEnd:period?.periodEnd??null});
- }catch{return json({isProPlus:false,error:"Pro+ subscription verification unavailable."},503);}
+ }catch{return json({isProPlus:false,error:"Pro subscription verification unavailable."},503);}
 }
 
 /** Refresh a short-lived database proof for this user's private journal uploads. */
@@ -23,5 +23,5 @@ export async function POST(req:Request){
  const grant=await s.db.rpc("gl_ai_refresh_journal_grant",{p_user:s.user.id,p_observed:observed,p_paid_until:period?.periodEnd??null});
  if(grant.error)throw grant.error;
  return json({isProPlus:!!period&&grant.data===true,periodEnd:period?.periodEnd??null});
- }catch{return json({isProPlus:false,error:"Pro+ journal verification unavailable."},503);}
+ }catch{return json({isProPlus:false,error:"Pro journal verification unavailable."},503);}
 }

@@ -6,7 +6,7 @@ type DB=SupabaseClient;
 const products:Record<string,"pro"|"pro_plus"|"trainer"|"trainer_ai">={
  prod_U2VK87KRolmqVe:"pro",prod_Vm97fSVaxj8At7:"pro_plus",prod_VflJteJdKHMVAd:"trainer",prod_VflJTOBo5fRQHs:"trainer",prod_Vm97YJ6XmENjJK:"trainer_ai"
 };
-const label={pro:"Individual Pro",pro_plus:"Individual Pro+",trainer:"Trainer membership",trainer_ai:"Trainer AI add-on"};
+const label={pro:"Individual Pro",pro_plus:"Individual Pro",trainer:"Trainer membership",trainer_ai:"Trainer AI add-on"};
 const id=(v:string|{id:string}|null|undefined)=>typeof v==="string"?v:v?.id??null;
 const ended=(s:Stripe.Subscription)=>["canceled","incomplete_expired"].includes(s.status);
 const belongs=(p:string,scope:BillingScope)=>scope==="all"||scope==="individual"&&(p==="pro"||p==="pro_plus")||scope==="trainer"&&(p==="trainer"||p==="trainer_ai")||scope==="trainer_ai"&&p==="trainer_ai";

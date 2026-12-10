@@ -40,3 +40,10 @@ require("node:assert/strict").match(bundleRouteSource,/gl_ai_reserve_trainer_bun
 const addOnSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/api/ai-billing/live/route.ts"),"utf8");
 require("node:assert/strict").match(addOnSource,/mode==="trainer"&&body.action==="checkout"/);
 console.log("Trainer bundle pricing, trial allowance and retired checkout guard verified.");
+
+const individualPlanSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/lib/individualProPlan.ts"),"utf8");
+require("node:assert/strict").match(individualPlanSource,/amount:399,credits:50,trialCredits:5,trialDays:7/);
+const individualRouteSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/api/ai-builder/live/route.ts"),"utf8");
+require("node:assert/strict").match(individualRouteSource,/gl_ai_reserve_individual_trial/);require("node:assert/strict").match(individualRouteSource,/p_confirmed_at:s.user.email_confirmed_at/);
+const subscribeSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/subscribe/SubscribeClient.tsx"),"utf8");
+require("node:assert/strict").doesNotMatch(subscribeSource,/NEXT_PUBLIC_STRIPE_PAYMENT_LINK|buy\.stripe\.com/);console.log("Unified Pro price, trial reservation and retired payment links verified.");

@@ -92,3 +92,15 @@ assert.throws(()=>parseInput({...input,mandatory:[pin.id],excluded:[pin.id]}));
 assert.throws(()=>prepare({...guided,equipment:"Bodyweight"},""));
 assert.ok(!guidedCtx.allowed.some(e=>guided.excluded.includes(e.id)));
 console.log("Shared guided builder checks passed: exact pin press, squat and deadlift in every week; equipment conflicts and exclusions checked.");
+
+const {coachingGuidance,retrieveProgramReferences,auditIntelligenceLibrary,reviewPayload}=require("../app/lib/gymLogIntelligence.ts");
+assert.ok(coachingGuidance(input).includes("priority lifts"));
+assert.ok(coachingGuidance({...input,goal:"Yoga",level:"Beginner"}).includes("inversions"));
+const refs=retrieveProgramReferences(input,ctx.allowed);
+assert.ok(refs.length<=2);
+assert.ok(Buffer.byteLength(JSON.stringify(refs))<=1200);
+assert.ok(refs.every(r=>r.prescriptions.length>=2&&r.prescriptions.every(s=>ctx.allowed.some(e=>s.startsWith(e.name+"|")))));
+const audit=auditIntelligenceLibrary();assert.ok(audit.programs>500&&audit.exercises>100&&audit.prescriptions>0);
+console.log("Gym Log Intelligence library audit:",JSON.stringify(audit));
+const review=JSON.parse(reviewPayload(input,p));assert.equal(review.sessions.length,p.sessions.length);assert.ok(review.sessions.every(w=>w.exercises.every(i=>i>=0&&i<review.entries.length)));
+console.log("Gym Log Intelligence V1 checks passed: bounded references, canonical allowlist, guidance, complete review payload.");

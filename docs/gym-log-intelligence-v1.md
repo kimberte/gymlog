@@ -1,0 +1,8 @@
+# Gym Log Intelligence V1 — first release
+- Existing Gemini model and current customer credits remain unchanged.
+- Versioned coaching heuristics for each supported goal; ACSM 2026 (https://pubmed.ncbi.nlm.nih.gov/41843416/) and WHO (https://www.who.int/europe/publications/i/item/9789240014886) inform the general resistance/physical-activity principles. Discipline-specific heuristics require specialist review.
+- Automatically rank existing catalog examples by goal, experience, days and equipment when no explicit source is chosen. Reference samples are restricted to canonical eligible exercises with parseable prescriptions, never represented as official third-party plans.
+- Send existing exercise difficulty, type and secondary-muscle metadata to the model.
+- Audit all catalog definitions and metadata in the build test. Audit counts are diagnostic, not claims of clinical or coaching validation.
+- Second pass checks the final expanded program (including every week), bounded to 6,500 bytes and 512 output tokens, and only runs within the existing credit reservation and conservative accounting guard. Both calls are included in usage. Unknown usage retains the reserve. No automatic retry or extra customer credits. A material issue rejects the draft; unavailable review is explicitly warned.
+- Still to do: author missing or thin catalog prescriptions, improve exercise-specific metadata, goal-specific multiweek progression, bounded automatic correction, review persistence/dashboard metrics, comparative owner testing. No model change, new exercise records, database migrations or access changes in this release.

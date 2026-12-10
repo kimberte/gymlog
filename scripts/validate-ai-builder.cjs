@@ -141,3 +141,13 @@ console.log("Gym Log Intelligence V1 checks passed: bounded references, canonica
  for(const g of gaps)console.log("Intelligence gap "+g.slug+": "+JSON.stringify(g.slots.map(s=>s.slice(0,180))));
 
 }
+
+// Live benchmark regressions: affirmative focus clauses and equivalent explicit rest units.
+const directFocus={...input,instructions:"Improve bench press, squat and deadlift. Train on nonconsecutive days. Include balanced accessories and stay within 60 minutes including warm-up."};
+assert.deepEqual(weeklyRequirements(directFocus.instructions).map(r=>r.family).sort(),["bench","deadlift","squat"]);
+assert.equal(prepare(directFocus,"").planned.flatMap(s=>s.main).length,3);
+assert.equal(decodeAiExercise("1|1|60 sec|15 sec|3",ctx.allowed).rest,15);
+assert.equal(decodeAiExercise("1|1|60 sec|15 seconds|3",ctx.allowed).rest,15);
+assert.throws(()=>decodeAiExercise("1|1|60 sec|2 min|3",ctx.allowed));
+assert.throws(()=>decodeAiExercise("1|1|60 sec|15-20 sec|3",ctx.allowed));
+console.log("Benchmark regressions passed: direct lift focus and explicit seconds in rest field.");

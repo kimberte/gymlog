@@ -34,7 +34,7 @@ export function weeklyRequirements(instructions:string):WeeklyRequirement[]{
  const q=instructions.toLowerCase().replace(/[–—]/g,"-");
  const results:WeeklyRequirement[]=[];
  // Recognize affirmative strength-focus clauses without pretending a frequency was specified.
- const focus=q.match(/\b(?:focus(?:ed)? on|prioritiz(?:e|ing))\s+(?:improving|building|developing|increasing)\s+([^.!?;]{1,180})/i)?.[1]||"";
+ const focus=q.match(/\b(?:focus(?:ed)? on|prioritiz(?:e|ing))\s+(?:improving|building|developing|increasing)\s+([^.!?;]{1,180})/i)?.[1]||q.match(/(?:^|[.!?;]\s*)\s*improve\s+(?:(?:my|our|the)\s+)?([^.!?;]{1,180})/i)?.[1]||"";
  for(const family of ["deadlift","squat","bench","leg press"] as const){
  const term=family==="bench"?"bench(?:\\s+press(?:es)?)?":family+"s?";
  const excluded=new RegExp("\\b(?:no|avoid|exclude|without|do not include|don't include)\\s+(?:any\\s+)?"+term+"\\b").test(q);
@@ -81,8 +81,8 @@ export function movementGroup(e:Master):Movement{
  const p=(e.details?.movementPattern||"").toLowerCase(),n=normalized(e.name);
  if(/^(horizontal pull|vertical pull)$/.test(p))return p as Movement;
  if(/^(horizontal push|vertical push|horizontal adduction)$/.test(p))return p==="horizontal adduction"?"horizontal push":p as Movement;
- if(/^(squat|single-leg squat|lunge|knee extension|single-leg press|lateral squat)$/.test(p)||/leg press/.test(n))return "knee dominant";
- if(/^(hinge|hip extension|loaded hinge|spinal extension|isometric hinge|isometric extension)$/.test(p))return "hip dominant";
+ if(/^(squat|knee dominant|single-leg squat|lunge|knee extension|single-leg press|lateral squat)$/.test(p)||/leg press/.test(n))return "knee dominant";
+ if(/^(hinge|hip hinge|hip dominant|hip extension|loaded hinge|spinal extension|isometric hinge|isometric extension)$/.test(p))return "hip dominant";
  if(p==="knee flexion")return "hamstring curl";
  if(p==="elbow flexion")return "biceps";
  if(p==="elbow extension")return "triceps";
@@ -179,9 +179,10 @@ export function decodeAiExercise(value:unknown,allowed:ReturnType<typeof candida
  if(typeof value==="string"){
  if(value.length>65)return reject("exercise_format");
  const parts=value.split("|").map(x=>x.trim());
- if(parts.length!==5||![parts[0],parts[1],parts[3],parts[4]].every(x=>/^\d{1,3}$/.test(x)))return reject("exercise_format");
+ if(parts.length!==5||![parts[0],parts[1],parts[4]].every(x=>/^\d{1,3}$/.test(x)))return reject("exercise_format");
+ const restMatch=parts[3].match(/^(\d{1,3})(?:\s*(?:s|sec|secs|second|seconds))?$/i);if(!restMatch)return reject("exercise_format");
  const ref=Number(parts[0]);if(ref<1||ref>allowed.length)return reject("exercise_id");
- return {id:allowed[ref-1].id,sets:Number(parts[1]),target:parts[2],rest:Number(parts[3]),rpe:Number(parts[4])};
+ return {id:allowed[ref-1].id,sets:Number(parts[1]),target:parts[2],rest:Number(restMatch[1]),rpe:Number(parts[4])};
  }
  // Compatibility with the previously validated, verbose format. The same checks below still apply.
  if(!object(value))return reject("exercise_format");return value as {id:string;sets:number;target:string;rest:number;rpe:number};

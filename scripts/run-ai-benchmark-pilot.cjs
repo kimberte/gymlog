@@ -1,6 +1,6 @@
 // One-time, synthetic benchmark. Ordinary builds do not spend credits.
-const RUN="intelligence-v1.3-aerobic-20261210";
-const COMMIT_MESSAGE="Run focused V1.3 aerobic programming regression";
+const RUN="intelligence-v1.3-aerobic-review-20261210";
+const COMMIT_MESSAGE="Verify explicit aerobic review accounting in one bounded test";
 if(process.env.VERCEL_ENV!=="production"||process.env.VERCEL_GIT_COMMIT_MESSAGE?.trim()!==COMMIT_MESSAGE){process.exit(0);}
 const fs=require("node:fs"),ts=require("typescript");
 require.extensions[".ts"]=(mod,filename)=>mod._compile(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,filename);

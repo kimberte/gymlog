@@ -82,13 +82,21 @@ export function auditIntelligenceLibrary(){
  return {programs:PROGRAMS.length,dedicated,adapted,sessions,prescriptions,invalid,unknown,withRest,withEffort,exercises:MASTER_EXERCISES.length,withDetails:MASTER_EXERCISES.filter(e=>e.details).length,withSecondary:MASTER_EXERCISES.filter(e=>e.details?.secondaryMuscles?.length).length,withAlternatives:MASTER_EXERCISES.filter(e=>e.details?.alternatives?.length).length};
 }
 // Encode every final session with deduplicated prescriptions, not raw repeated weeks.
+function reviewLine(line:string){
+ const e=readPrescription(line);
+ if(e.notes.includes("Gym Log aerobic phases")&&e.targets?.length===3){
+  const total=e.targets.reduce((n,t)=>n+parseInt(t.reps,10)*(/min$/i.test(t.reps)?60:1),0);
+  return [e.name,"1",total%60===0?total/60+" min":total+" sec","0 sec",e.targets[1].rpe||"",e.notes+" One continuous activity with three separately tracked phases, plus one minute of transition/setup in the estimated session duration."].join("|");
+ }
+ return [e.name,e.sets,e.reps,e.rest,e.targets?.[0]?.rpe||""].join("|");
+}
 export function reviewPayload(a:AiInput,program:AiProgram){
  const entries:string[]=[], index=new Map<string,number>();
  const sessions=program.sessions.map(w=>({day:w.offset,exercises:w.exercises.map(line=>{
-  const e=readPrescription(line),s=[e.name,e.sets,e.reps,e.rest,e.targets?.[0]?.rpe||"",...(e.notes.includes("Gym Log aerobic phases")?[e.notes]:[])].join("|");
+  const s=reviewLine(line);
   let i=index.get(s);if(i===undefined){i=entries.length;entries.push(s);index.set(s,i);}return i;
  })}));
  const schedule_facts=Array.from({length:a.weeks},(_,week)=>{const workouts=program.sessions.filter(w=>Math.floor(w.offset/7)===week);return {week:week+1,phase:progressionPhase(a,week).label,training_days:workouts.length,day_numbers:workouts.map(w=>w.offset%7+1),estimated_minutes:workouts.map(w=>Math.ceil(estimatedSeconds(w.exercises)/60)),exercise_counts:workouts.map(w=>w.exercises.length)};});
- const week_one=program.sessions.filter(w=>w.offset<7).map(w=>({day:w.offset+1,exercises:w.exercises.map(line=>{const e=readPrescription(line);return [e.name,e.sets,e.reps,e.rest,e.targets?.[0]?.rpe||"",...(e.notes.includes("Gym Log aerobic phases")?[e.notes]:[])].join("|");})}));
- return JSON.stringify({schedule_facts,week_one,progression:program.review?.progression,validated_requirements:program.review?.requirements||[],week_one_movement_sets:weeklyMovementVolume(program.sessions.filter(w=>w.offset<7)),request:{goal:a.goal,level:a.level,equipment:a.equipment,available_equipment:a.availableEquipment,weeks:a.weeks,days:a.days,minutes:a.minutes,instructions:a.instructions,limitations:a.limitations||"",mandatory:(a.mandatory||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id),excluded:(a.excluded||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id)},guidance:coachingGuidance(a),entries,sessions,warnings:program.review?.warnings||[]});
+ const week_one=program.sessions.filter(w=>w.offset<7).map(w=>({day:w.offset+1,exercises:w.exercises.map(reviewLine)}));
+ return JSON.stringify({calendar_days:a.weeks*7,calendar_offset_convention:"Offsets start at zero; week 4 is offsets 21 through 27.",schedule_facts,week_one,progression:program.review?.progression,validated_requirements:program.review?.requirements||[],week_one_movement_sets:weeklyMovementVolume(program.sessions.filter(w=>w.offset<7)),request:{goal:a.goal,level:a.level,equipment:a.equipment,available_equipment:a.availableEquipment,weeks:a.weeks,days:a.days,minutes:a.minutes,instructions:a.instructions,limitations:a.limitations||"",mandatory:(a.mandatory||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id),excluded:(a.excluded||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id)},guidance:coachingGuidance(a),entries,sessions,warnings:program.review?.warnings||[]});
 }

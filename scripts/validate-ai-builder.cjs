@@ -20,7 +20,7 @@ console.log("AI builder tests passed: bounded inputs, credit tiers, candidate al
 const gatewaySource=fs.readFileSync(require("node:path").join(__dirname,"../app/lib/aiBuilderServer.ts"),"utf8");
 assert.ok(gatewaySource.includes('reasoning:{effort:"minimal"}'),"Gemini Flash-Lite must use supported minimal reasoning");
 assert.ok(gatewaySource.includes('only:["google","vertex"],order:["google","vertex"]'),"Allow both approved Gemini providers without changing the model");
-assert.ok(gatewaySource.includes("max_tokens:MAX_OUTPUT_TOKENS"),"Provider output cap required");
+assert.ok(gatewaySource.includes("max_tokens:repair?repair.maxTokens:MAX_OUTPUT_TOKENS"),"Provider output cap required");
 
 for(const [raw,expected] of [["8 – 12 reps","8-12"],["30 seconds","30 sec"],["2 minutes","2 min"],["30s","30 sec"],["8–12reps","8-12"],["8 to 12","8-12"],["30 sec - 45 sec","30-45 sec"],["2m","2 min"],["8 reps - 12 reps","8-12"],["30−45 seconds","30-45 sec"]])assert.equal(normalizeAiTarget(raw),expected);
 for(const raw of ["AMRAP","10 per side","999","90 min","30-10","10 reps then 5","30 sec-2 min","10 reps-30 sec","0","1-101","601s","31m","10/side","10 each","5 kg","2.5 min"])assert.throws(()=>normalizeAiTarget(raw));
@@ -164,3 +164,10 @@ const custom=parseInput({...input,equipment:"Custom equipment",availableEquipmen
 const customCtx=prepare(custom,"");assert.ok(customCtx.allowed.length>0&&customCtx.allowed.every(e=>exactEquipmentCompatible(e.equipment,custom.availableEquipment)));
 assert.ok(!customCtx.allowed.some(e=>/cable|barbell|machine/i.test(e.name)&&!e.equipment.every(q=>exactEquipmentCompatible([q],custom.availableEquipment))));
 console.log("Exact equipment tests passed: all-of requirements, explicit alternatives, bench capability and unknown item rejection.");
+
+const {correctionFitsBudget}=require("../app/lib/aiBuilderServer.ts");
+assert.equal(correctionFitsBudget(4,{input_tokens:4000,output_tokens:600,estimated_microusd:2000},13000),true);
+assert.equal(correctionFitsBudget(1,{input_tokens:4000,output_tokens:600,estimated_microusd:11000},13000),false);
+assert.equal(correctionFitsBudget(4,{},13000),false);
+assert.equal(correctionFitsBudget(4,{input_tokens:4000,output_tokens:600,estimated_microusd:2000},15000),false);
+console.log("Bounded correction budget tests passed: known usage, context cap and conservative reserve.");

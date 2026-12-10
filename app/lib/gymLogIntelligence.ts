@@ -4,7 +4,7 @@ import {getProgramWorkouts,isSpecificProgram} from "../workout-programs/programW
 import {readPrescription,validatePrescriptionLines} from "./structuredCoaching";
 import type {AiInput,AiProgram} from "./aiBuilder";
 
-export const INTELLIGENCE_VERSION="1.0";
+export const INTELLIGENCE_VERSION="1.1";
 export const KNOWLEDGE_SOURCES=[
  "https://pubmed.ncbi.nlm.nih.gov/41843416/ (ACSM 2026 healthy-adult resistance training)",
  "https://www.who.int/europe/publications/i/item/9789240014886 (WHO physical activity guidelines)"

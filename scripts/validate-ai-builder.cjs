@@ -151,3 +151,16 @@ assert.equal(decodeAiExercise("1|1|60 sec|15 seconds|3",ctx.allowed).rest,15);
 assert.throws(()=>decodeAiExercise("1|1|60 sec|2 min|3",ctx.allowed));
 assert.throws(()=>decodeAiExercise("1|1|60 sec|15-20 sec|3",ctx.allowed));
 console.log("Benchmark regressions passed: direct lift focus and explicit seconds in rest field.");
+
+const {exactEquipmentCompatible,parseExactEquipment}=require("../app/lib/aiEquipment.ts");
+assert.equal(exactEquipmentCompatible(["Dumbbell","Bench"],["dumbbells","bench"]),true);
+assert.equal(exactEquipmentCompatible(["Dumbbells","Incline bench"],["dumbbells","bench"]),false);
+assert.equal(exactEquipmentCompatible(["Dumbbells","Incline bench"],["dumbbells","adjustable bench"]),true);
+assert.equal(exactEquipmentCompatible(["Barbell","Rack"],["barbell"]),false);
+assert.equal(exactEquipmentCompatible(["Cable machine"],["dumbbells","bench"]),false);
+assert.equal(exactEquipmentCompatible(["Dumbbell or bodyweight"],[]),true);
+assert.throws(()=>parseExactEquipment(["invented device"]));
+const custom=parseInput({...input,equipment:"Custom equipment",availableEquipment:["dumbbells","bench"]});
+const customCtx=prepare(custom,"");assert.ok(customCtx.allowed.length>0&&customCtx.allowed.every(e=>exactEquipmentCompatible(e.equipment,custom.availableEquipment)));
+assert.ok(!customCtx.allowed.some(e=>/cable|barbell|machine/i.test(e.name)&&!e.equipment.every(q=>exactEquipmentCompatible([q],custom.availableEquipment))));
+console.log("Exact equipment tests passed: all-of requirements, explicit alternatives, bench capability and unknown item rejection.");

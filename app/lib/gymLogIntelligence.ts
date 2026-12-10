@@ -88,5 +88,5 @@ export function reviewPayload(a:AiInput,program:AiProgram){
   const e=readPrescription(line),s=[e.name,e.sets,e.reps,e.rest,e.targets?.[0]?.rpe||""].join("|");
   let i=index.get(s);if(i===undefined){i=entries.length;entries.push(s);index.set(s,i);}return i;
  })}));
- return JSON.stringify({request:{goal:a.goal,level:a.level,equipment:a.equipment,weeks:a.weeks,days:a.days,minutes:a.minutes,instructions:a.instructions,limitations:a.limitations||"",mandatory:(a.mandatory||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id),excluded:(a.excluded||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id)},guidance:coachingGuidance(a),entries,sessions,warnings:program.review?.warnings||[]});
+ return JSON.stringify({request:{goal:a.goal,level:a.level,equipment:a.equipment,available_equipment:a.availableEquipment,weeks:a.weeks,days:a.days,minutes:a.minutes,instructions:a.instructions,limitations:a.limitations||"",mandatory:(a.mandatory||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id),excluded:(a.excluded||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id)},guidance:coachingGuidance(a),entries,sessions,warnings:program.review?.warnings||[]});
 }

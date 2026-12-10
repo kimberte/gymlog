@@ -1,12 +1,13 @@
+import {parseExactEquipment,exactEquipmentCompatible} from "./aiEquipment";
 import {MASTER_EXERCISES,getMasterExercise} from "./exerciseRegistry";
 import {writePrescription,readPrescription,validatePrescriptionLines,validTargetRange,isTimedTarget} from "./structuredCoaching";
 export type AiMode="trainer"|"individual";
 export type AiSession={offset:number;title:string;exercises:string[]};
 export type AiProgram={name:string;weeks:number;sessions:AiSession[];review?:{warnings:string[];progression:string;requirements:string[];movementVolume?:Partial<Record<Movement,number>>}};
-export type AiInput={goal:string;level:string;equipment:string;weeks:number;days:number;minutes:number;instructions:string;source:string;mandatory?:string[];excluded?:string[];limitations?:string};
+export type AiInput={goal:string;level:string;equipment:string;weeks:number;days:number;minutes:number;instructions:string;source:string;mandatory?:string[];excluded?:string[];limitations?:string;availableEquipment?:string[]};
 export const goals=["Strength","Hypertrophy","General fitness","Endurance","Mobility","Pilates","Yoga"];
 export const levels=["Beginner","Intermediate","Advanced"];
-export const equipmentOptions=["Full gym","Dumbbells","Bodyweight","Resistance bands"];
+export const equipmentOptions=["Full gym","Dumbbells","Bodyweight","Resistance bands","Custom equipment"];
 export const creditsFor=(weeks:number)=>weeks===1?1:weeks<=4?2:weeks<=8?3:4;
 // Current Gateway model; reserve at full non-promotional list price.
 export const model="google/gemini-3.1-flash-lite";
@@ -23,7 +24,8 @@ export function parseInput(x:unknown):AiInput{
  const mandatory=list(a.mandatory),excluded=list(a.excluded);
  if(mandatory.some(id=>excluded.includes(id)))throw new AiValidationError("incompatible_requirements");
  const limitations=a.limitations??"";if(typeof limitations!=="string"||limitations.length>300)throw Error("Review movement limitations.");
- return {goal:a.goal,level:a.level,equipment:a.equipment,weeks:a.weeks,days:a.days,minutes:a.minutes,instructions:a.instructions,source:a.source,mandatory,excluded,limitations};
+ const availableEquipment=a.equipment==="Custom equipment"?parseExactEquipment(a.availableEquipment):undefined;
+ return {goal:a.goal,level:a.level,equipment:a.equipment,weeks:a.weeks,days:a.days,minutes:a.minutes,instructions:a.instructions,source:a.source,mandatory,excluded,limitations,...(availableEquipment!==undefined?{availableEquipment}:{})};
 }
 // Deterministic checks for supported explicit exercise-frequency instructions.
 type LiftFamily="deadlift"|"squat"|"bench"|"leg press";
@@ -114,7 +116,7 @@ export function candidates(a:AiInput,source:string){
  const words=(a.instructions+" "+source+" "+a.goal).toLowerCase().split(/[^a-z]+/).filter(x=>x.length>3).map(x=>x.replace(/s$/,""));const rules=weeklyRequirements(a.instructions);
  const isMind=["Pilates","Yoga","Mobility"].includes(a.goal);
  const gymBeginner=a.goal==="General fitness"&&a.level==="Beginner"&&a.equipment==="Full gym";
- const ranked=MASTER_EXERCISES.filter(e=>!(a.excluded||[]).includes(e.id)&&e.details&&e.equipment.length&& (a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).filter(e=>!resistanceGoal(a)||!mindBody(e)||/\b(?:pilates|yoga|reformer)\b/i.test(a.instructions)).filter(e=>!rules.some(r=>r.excluded&&liftMatches(e.name,r.family))).filter(e=>!gymBeginner||!/(?:archer|pistol|muscle.up|handstand|planche|human flag|front lever|back lever|reformer)/i.test(e.name)||a.instructions.toLowerCase().includes(e.name.toLowerCase())).map(e=>({e,score:(resistanceGoal(a)||gymBeginner?standardRank(e):0)+rules.reduce((n,r)=>n+(!r.excluded&&liftMatches(e.name,r.family)?(r.split&&conventionalDeadlift(e.name)?10000:1000):0),0)+words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score);
+ const ranked=MASTER_EXERCISES.filter(e=>!(a.excluded||[]).includes(e.id)&&e.details&&e.equipment.length&& (a.equipment==="Custom equipment"?exactEquipmentCompatible(e.equipment,a.availableEquipment||[]):a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).filter(e=>a.level!=="Beginner"||e.details?.difficulty!=="Advanced").filter(e=>!resistanceGoal(a)||!mindBody(e)||/\b(?:pilates|yoga|reformer)\b/i.test(a.instructions)).filter(e=>!rules.some(r=>r.excluded&&liftMatches(e.name,r.family))).filter(e=>!gymBeginner||!/(?:archer|pistol|muscle.up|handstand|planche|human flag|front lever|back lever|reformer)/i.test(e.name)||a.instructions.toLowerCase().includes(e.name.toLowerCase())).map(e=>({e,score:(resistanceGoal(a)||gymBeginner?standardRank(e):0)+rules.reduce((n,r)=>n+(!r.excluded&&liftMatches(e.name,r.family)?(r.split&&conventionalDeadlift(e.name)?10000:1000):0),0)+words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score);
  const result:Master[]=[];const seen=new Set<string>();
  const add=(e:Master)=>{if(!seen.has(e.id)&&result.length<125){seen.add(e.id);result.push(e);}};
  // Exact selected requirements take priority over general ranking and truncation.

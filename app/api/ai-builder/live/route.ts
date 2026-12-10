@@ -2,7 +2,8 @@ import {NextResponse} from "next/server";
 import {liveAiEnabled,liveAiSession,readLivePaidPeriod,isLiveAiMode,ownerBillingPilot} from "../../../lib/aiLiveBilling";
 import {accountClosing} from "../../../lib/accountBillingClosure";
 import {sourceFor,prepare,generate} from "../../../lib/aiBuilderServer";
-import {parseInput,AiValidationError} from "../../../lib/aiBuilder";
+import {INTELLIGENCE_VERSION} from "../../../lib/gymLogIntelligence";
+import {parseInput,AiValidationError,model} from "../../../lib/aiBuilder";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=90;
 const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 export async function GET(req:Request){
@@ -47,13 +48,22 @@ export async function POST(req:Request){
  const {data:r,error}=ownerTest?await s.db.rpc("gl_ai_reserve",{p_user:s.user.id,p_mode:mode,p_id:id,p_weeks:a.weeks}):await s.db.rpc("gl_ai_reserve_live_paid",{p_user:s.user.id,p_mode:mode,p_id:id,p_weeks:a.weeks,p_subscription:period!.subscription,p_period_start:period!.periodStart,p_period_end:period!.periodEnd,p_invoice:period!.invoice});
  if(error||!r)return json({error:"Credit or spending reservation unavailable; no AI request made."},503);
  if(!r.ok){const reasons:Record<string,string>={rate_limit:"Please allow 60 seconds between attempts.",in_flight:"A generation is already in progress.",global_cap:"AI generation is temporarily unavailable.",monthly_budget:"AI generation is temporarily unavailable.",monthly_cap:"Your credits for this billing period are exhausted.",daily_cap:"Your daily generation limit has been reached.",duplicate:"This request has already been submitted.",disabled:"AI generation is temporarily paused.",not_entitled:"An active AI subscription is required."};return json({error:reasons[r.reason]||"Generation unavailable.",remaining:r.remaining},429);}
+ const started=Date.now(),observations:{stage:string;data:unknown}[]=[];
+ // Never collect ordinary customer prompt or output history. Only the verified owner test credit path.
+ let history=false;
+ if(ownerTest&&owner){
+  try{const created=await s.db.from("gl_ai_owner_test_history").insert({request_id:id,owner_id:s.user.id,mode,input:a,model,intelligence_version:INTELLIGENCE_VERSION,status:"running",reference_programs:JSON.parse(p.body).catalog_references||[]});history=!created.error;}catch{history=false;}
+ }
  try{
- const result=await generate(a,p,pilot?"owner-live":"live");
+ const result=await generate(a,p,pilot?"owner-live":"live",history?event=>observations.push(event):undefined);
+ if(history){try{await s.db.from("gl_ai_owner_test_history").update({status:result.program?"succeeded":"invalid",program:result.program,observations,usage:result.usage,validation_code:result.validationCode,elapsed_ms:Date.now()-started,finished_at:new Date().toISOString()}).eq("request_id",id).eq("owner_id",s.user.id);}catch{/* history never changes billing settlement */}}
+
  const finish=await s.db.from("gl_ai_requests").update({status:result.program?"succeeded":"invalid",...result.usage,finished_at:new Date().toISOString()}).eq("id",id).eq("credit_source",source).eq("status","reserved").select("id").single();
  if(finish.error||!finish.data)return json({error:"Unable to confirm the generation result. Contact support with the request ID.",requestId:id,remaining:r.remaining},503);
  if(!result.program)return json({error:(result.validationCode==="coaching_review"?"The AI coaching review identified material programming issues in this draft. Please adjust your request or contact support.":result.validationCode==="required_exercise_missing"?"The generated draft omitted a mandatory exercise.":result.validationCode==="excluded_exercise_present"?"The generated draft contained an excluded exercise.":result.validationCode==="target_format"||result.validationCode==="target_range"?"The generated draft contained an unsupported repetition or duration target.":"Generated draft did not pass validation.")+(ownerTest?" Owner test usage recorded.":" Your paid credits have been restored."),requestId:id,validationCode:result.validationCode,remaining:r.remaining+(ownerTest?0:r.credits)},422);
  return json({program:result.program,requestId:id,remaining:r.remaining,...(pilot?{usage:result.usage}:{})});
  }catch{
+ if(history){try{await s.db.from("gl_ai_owner_test_history").update({status:"unknown",observations,elapsed_ms:Date.now()-started,finished_at:new Date().toISOString()}).eq("request_id",id).eq("owner_id",s.user.id);}catch{/* best effort */}}
  await s.db.from("gl_ai_requests").update({status:"unknown",finished_at:new Date().toISOString()}).eq("id",id).eq("credit_source",source).eq("status","reserved");
  return json({error:"Unable to confirm the AI provider result. No automatic retry; contact support if credits were retained.",requestId:id,remaining:r.remaining},502);
  }

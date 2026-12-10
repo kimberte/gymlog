@@ -488,12 +488,26 @@ const setupRequirements:Record<string,string[]>={
  "Pause bench press":["Barbell","Bench","Rack"],
  "Chest-supported dumbbell row":["Dumbbells","Incline bench"],
  "Band Pull Through":["Resistance bands","Band anchor"],
- "Banded face pull":["Resistance bands","Band anchor"]
+ "Banded face pull":["Resistance bands","Band anchor"],
+ "Band Row":["Resistance bands","Band anchor"],
+ "Band Lat Pulldown":["Resistance bands","Band anchor"],
+ "Band Chest Press":["Resistance bands","Band anchor"],
+ "Band Triceps Pressdown":["Resistance bands","Band anchor"],
+ "Band External Rotation":["Resistance bands","Band anchor"],
+ "External rotation (band)":["Resistance bands","Band anchor"],
+ "Band Internal Rotation":["Resistance bands","Band anchor"],
+ "Internal rotation (band)":["Resistance bands","Band anchor"],
+ "Dead bug (banded)":["Resistance bands","Mat","Band anchor"],
+ "Glute kickback (band)":["Resistance bands","Band anchor"],
+ "Tibialis raise (band)":["Resistance bands","Band anchor"],
+ "Prone T Raise":["Bodyweight"],
+ "Prone W Raise":["Bodyweight"]
 };
 for(const [name,equipment] of Object.entries(setupRequirements)){
  const row=records.get(exerciseIdentityKey(name));if(!row?.details)continue;
  row.equipment=[...equipment];row.details={...row.details,equipment:[...equipment]};
 }
+const reverseNordic=records.get(exerciseIdentityKey("Reverse Nordic Curl"));if(reverseNordic?.details)reverseNordic.details={...reverseNordic.details,movementPattern:"Knee Extension"};
 export const MASTER_EXERCISES=Array.from(records.values()).sort((a,b)=>a.name.localeCompare(b.name));
 export const MASTER_EXERCISE_NAMES=MASTER_EXERCISES.map(e=>e.name);
 export const LEGACY_EXERCISE_SLUGS=Array.from(oldSlugs.keys());

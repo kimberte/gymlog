@@ -454,6 +454,23 @@ export function safeSubstitutionSuggestions(a:AiInput,week:AiSession[],allowed:R
   return alternatives.length?[{exercise:e.name,alternatives:[...new Set(alternatives)].slice(0,2)}]:[];
  }).slice(0,12);
 }
+// In a floor-only beginner plan, light prone shoulder work can address the
+// otherwise missing posterior upper-body work. It is not equivalent to loaded rows.
+export function fillBeginnerPosterior(a:AiInput,week:AiSession[],allowed:ReturnType<typeof candidates>){
+ if(a.goal!=="General fitness"||a.level!=="Beginner"||a.days<2||a.source||a.limitations?.trim()||!/\b(?:full.body|balanced|repeatable)\b/i.test(a.instructions)||/\b(?:no|avoid|exclude)\s+(?:back|shoulders?|upper.body|prone)/i.test(a.instructions))return [];
+ if(week.some(w=>w.exercises.some(l=>upperPull(groupOfLine(l))||/prone [tw] raise|band pull.apart|reverse fly|rear delt/i.test(readPrescription(l).name))))return [];
+ const move=allowed.find(e=>/^(prone [tw] raise)$/i.test(e.name));if(!move)return [];
+ const line=prescriptionWithRpe(move.name,2,"8-12",45,5);let edits=0;
+ for(const w of week){
+  if(edits>=2)break;
+  if(estimatedSeconds([...w.exercises,line])<=a.minutes*60){w.exercises.push(line);edits++;continue;}
+  const i=w.exercises.findIndex(l=>{const e=readPrescription(l),id=getMasterExercise(e.name)?.id||"";return !(a.mandatory||[]).includes(id)&&!a.instructions.toLowerCase().includes(e.name.toLowerCase())&&(groupOfLine(l)==="core"||groupOfLine(l)==="hip dominant"&&w.exercises.some(x=>x!==l&&groupOfLine(x)==="hip dominant"));});
+  if(i<0)continue;
+  const next=w.exercises.map((l,j)=>j===i?line:l);
+  if(estimatedSeconds(next)<=a.minutes*60){w.exercises=next;edits++;}
+ }
+ return edits?["Gym Log included floor-based posterior shoulder/upper-back control work where loaded pulling was unavailable."]:["Floor-only equipment limits loaded upper-body pulling; consider a safe pulling setup when available."];
+}
 export function qualityReview(a:AiInput,week:AiSession[]){
  const warnings:string[]=[];
  if(a.limitations?.trim())warnings.push("Review movement limitations before training. Use comfortable, pain-free movements and adjust or omit any exercise that aggravates symptoms. The AI does not assess injuries.");
@@ -527,7 +544,7 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  week.sort((x,y)=>x.offset-y.offset);
  const aerobicNotes=normalizeAerobicWeek(a,week,allowed);
  const timeNotes=fitSessionTime(a,week,planned);
- const balanceNotes=[...aerobicNotes,...timeNotes,...fillBeginnerPush(a,week,allowed),...balanceStrengthWeek(a,week,allowed,planned)];
+ const balanceNotes=[...aerobicNotes,...timeNotes,...fillBeginnerPush(a,week,allowed),...fillBeginnerPosterior(a,week,allowed),...balanceStrengthWeek(a,week,allowed,planned)];
  // Titles are never proof of lift inclusion. Repair misleading titles after all exercise adjustments.
  let titleCorrections=0;
  for(const w of week){

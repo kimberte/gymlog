@@ -1,3 +1,4 @@
+import {ENRICHED_EXERCISES} from "./exerciseEnrichment";
 import {MIND_BODY_EXERCISES} from "./mindBodyExercises";
 // One exercise identity registry, backed by the existing authored source records.
 // Exact/explicit aliases only. Do not infer ambiguous equipment or movement variants.
@@ -457,7 +458,7 @@ export const EXERCISE_ALIAS_GROUPS:readonly (readonly string[])[]=[
 ];
 const aliases=new Map<string,string>();
 for(const [name,...other] of EXERCISE_ALIAS_GROUPS)for(const a of [name,...other])aliases.set(key(a),name);
-const rawPublic=Array.from(new Map([...EXERCISE_DATABASE,...CORE_EXERCISES,...CORE_EXERCISES_2,...MIND_BODY_EXERCISES].map(e=>[e.slug,e])).values());
+const rawPublic=Array.from(new Map([...EXERCISE_DATABASE,...CORE_EXERCISES,...CORE_EXERCISES_2,...MIND_BODY_EXERCISES,...ENRICHED_EXERCISES].map(e=>[e.slug,e])).values());
 const names=new Map<string,string>();
 for(const n of EXERCISES)names.set(key(n),n);
 for(const e of rawPublic)if(!names.has(key(e.name)))names.set(key(e.name),e.name);

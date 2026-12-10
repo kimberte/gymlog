@@ -126,4 +126,18 @@ console.log("Gym Log Intelligence V1 checks passed: bounded references, canonica
  for(let i=0;i<list.length;i+=50)console.log("Intelligence audit unresolved "+i+": "+JSON.stringify(list.slice(i,i+50).map(([name,v])=>[name,v.count,v.sample.slice(0,140)])));
  console.log("Intelligence audit invalid: "+JSON.stringify([...invalid]));
  console.log("Intelligence audit grouped slots: "+grouped+"; invalid full sessions: "+invalidSessions);
+ const gaps=[];
+ for(const p of PROGRAMS){
+  const slots=[];let count=0,unknownCount=0;
+  for(const w of getProgramWorkouts(p))for(const line of w.exercises){
+   const e=readPrescription(line);
+   const bad=!validPrescription(e),unresolved=!getMasterExercise(e.name);
+   if(bad)count++;if(unresolved)unknownCount++;
+   if((bad||unresolved)&&!slots.includes(line))slots.push(line);
+  }
+  if(count||unknownCount)gaps.push({slug:p.slug,invalid:count,unknown:unknownCount,slots});
+ }
+ for(let i=0;i<gaps.length;i+=10)console.log("Intelligence gap programs "+i+": "+JSON.stringify(gaps.slice(i,i+10).map(({slug,invalid,unknown})=>({slug,invalid,unknown}))));
+ for(const g of gaps)console.log("Intelligence gap "+g.slug+": "+JSON.stringify(g.slots.map(s=>s.slice(0,180))));
+
 }

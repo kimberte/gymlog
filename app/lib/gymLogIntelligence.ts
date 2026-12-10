@@ -2,9 +2,9 @@ import {PROGRAMS,type Program} from "./programs";
 import {MASTER_EXERCISES,getMasterExercise} from "./exerciseRegistry";
 import {getProgramWorkouts,isSpecificProgram} from "../workout-programs/programWorkouts";
 import {readPrescription,validatePrescriptionLines} from "./structuredCoaching";
-import type {AiInput,AiProgram} from "./aiBuilder";
+import {estimatedSeconds,progressionPhase,weeklyMovementVolume,type AiInput,type AiProgram} from "./aiBuilder";
 
-export const INTELLIGENCE_VERSION="1.1";
+export const INTELLIGENCE_VERSION="1.2";
 export const KNOWLEDGE_SOURCES=[
  "https://pubmed.ncbi.nlm.nih.gov/41843416/ (ACSM 2026 healthy-adult resistance training)",
  "https://www.who.int/europe/publications/i/item/9789240014886 (WHO physical activity guidelines)"
@@ -16,7 +16,7 @@ export function coachingGuidance(a:AiInput):string {
  Strength:"Put priority lifts first; use lower reps for heavy main lifts, moderate reps for support, adequate rest (often 2-4 min for heavy sets), avoid redundant high-fatigue work. Powerbuilding combines main-lift strength practice with balanced moderate-rep accessories.",
  Hypertrophy:"Distribute muscle work across the week where practical; count overlapping compound work, avoid redundant movements, use varied practical rep ranges and adequate rest. Prefer sustainable effort rather than mandatory failure.",
  "General fitness":"Cover major movement patterns over the week; prefer simple movements, manageable doses and a mix of strength and aerobic work where requested. Do not prescribe advanced skills without preparation.",
- Endurance:"Prioritize the relevant aerobic modality, duration and recoverable intensity; balance harder sessions with easier work. Strength accessories should support rather than crowd out endurance.",
+ Endurance:"Prioritize the relevant aerobic modality, duration and recoverable intensity; balance harder sessions with easier work. Use timed aerobic work. For a short aerobic-only session choose 1-2 cardio movements, not strength accessories. Reserve the first and final minutes for gradual warm-up and cooldown; do not force a fixed high intensity.",
  Mobility:"Favor controlled comfortable range of motion and targeted holds or repetitions. Do not force range, use painful positions or imply injury treatment.",
  Pilates:"Use appropriate mat or equipment movements, controlled breathing and stability; sequence simpler foundations before more challenging positions. Use realistic timed holds and rest.",
  Yoga:"Sequence gentle warm-up, appropriate poses and cooldown; use comfortable range and realistic holds. Avoid advanced inversions or extreme positions for beginners."
@@ -88,5 +88,7 @@ export function reviewPayload(a:AiInput,program:AiProgram){
   const e=readPrescription(line),s=[e.name,e.sets,e.reps,e.rest,e.targets?.[0]?.rpe||""].join("|");
   let i=index.get(s);if(i===undefined){i=entries.length;entries.push(s);index.set(s,i);}return i;
  })}));
- return JSON.stringify({request:{goal:a.goal,level:a.level,equipment:a.equipment,available_equipment:a.availableEquipment,weeks:a.weeks,days:a.days,minutes:a.minutes,instructions:a.instructions,limitations:a.limitations||"",mandatory:(a.mandatory||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id),excluded:(a.excluded||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id)},guidance:coachingGuidance(a),entries,sessions,warnings:program.review?.warnings||[]});
+ const schedule_facts=Array.from({length:a.weeks},(_,week)=>{const workouts=program.sessions.filter(w=>Math.floor(w.offset/7)===week);return {week:week+1,phase:progressionPhase(a,week).label,training_days:workouts.length,day_numbers:workouts.map(w=>w.offset%7+1),estimated_minutes:workouts.map(w=>Math.ceil(estimatedSeconds(w.exercises)/60)),exercise_counts:workouts.map(w=>w.exercises.length)};});
+ const week_one=program.sessions.filter(w=>w.offset<7).map(w=>({day:w.offset+1,exercises:w.exercises.map(line=>{const e=readPrescription(line);return [e.name,e.sets,e.reps,e.rest,e.targets?.[0]?.rpe||""].join("|");})}));
+ return JSON.stringify({schedule_facts,week_one,progression:program.review?.progression,validated_requirements:program.review?.requirements||[],week_one_movement_sets:weeklyMovementVolume(program.sessions.filter(w=>w.offset<7)),request:{goal:a.goal,level:a.level,equipment:a.equipment,available_equipment:a.availableEquipment,weeks:a.weeks,days:a.days,minutes:a.minutes,instructions:a.instructions,limitations:a.limitations||"",mandatory:(a.mandatory||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id),excluded:(a.excluded||[]).map(id=>MASTER_EXERCISES.find(e=>e.id===id)?.name||id)},guidance:coachingGuidance(a),entries,sessions,warnings:program.review?.warnings||[]});
 }

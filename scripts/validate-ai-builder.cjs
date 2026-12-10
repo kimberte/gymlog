@@ -171,3 +171,8 @@ assert.equal(correctionFitsBudget(1,{input_tokens:4000,output_tokens:600,estimat
 assert.equal(correctionFitsBudget(4,{},13000),false);
 assert.equal(correctionFitsBudget(4,{input_tokens:4000,output_tokens:600,estimated_microusd:2000},15000),false);
 console.log("Bounded correction budget tests passed: known usage, context cap and conservative reserve.");
+
+const factsV12=JSON.parse(reviewPayload(input,p));assert.equal(factsV12.schedule_facts.length,input.weeks);assert.ok(factsV12.schedule_facts.every(w=>w.training_days===input.days));assert.equal(factsV12.week_one.length,input.days);
+const aerobicV12=parseInput({...input,goal:"Endurance",level:"Beginner",minutes:30,instructions:"Treadmill walking and stationary cycling"});assert.ok(candidates(aerobicV12,"").length>0&&candidates(aerobicV12,"").every(e=>e.kind==="Cardio"));
+const beginnerV12=prepare(parseInput({...input,goal:"General fitness",level:"Beginner",equipment:"Bodyweight",minutes:30,instructions:"Full body"}),"");assert.ok(beginnerV12.allowed.some(e=>e.movement==="horizontal push"));
+console.log("Goal-specific and grounded review tests passed.");

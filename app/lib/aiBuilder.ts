@@ -100,12 +100,12 @@ const movementPriority:Movement[]=["horizontal pull","vertical pull","horizontal
 const conventionalNames:Partial<Record<Movement,string[]>>={
  "horizontal pull":["chest supported dumbbell row","cable row seated","barbell row","single arm dumbbell row","cable row"],
  "vertical pull":["cable lat pulldown","lat pulldown neutral grip","pull up","chin up","pull up assisted"],
- "horizontal push":["barbell bench press","dumbbell bench press","incline dumbbell bench press","machine chest press","push up"],
+ "horizontal push":["barbell bench press","dumbbell bench press","incline dumbbell bench press","machine chest press","push up","knee push up","push up incline","band chest press"],
  "vertical push":["seated dumbbell press","barbell overhead press","machine shoulder press","dumbbell shoulder press standing"],
- "knee dominant":["back squat","front squat","bulgarian split squat","leg extension machine","goblet squat"],
- "hip dominant":["romanian deadlift","barbell hip thrust","barbell deadlift","glute bridge","back extension"],
+ "knee dominant":["back squat","front squat","bulgarian split squat","leg extension machine","goblet squat","air squat","bodyweight squat","band squat","split squat"],
+ "hip dominant":["romanian deadlift","barbell hip thrust","barbell deadlift","glute bridge","back extension","bodyweight good morning","band romanian deadlift"],
  "hamstring curl":["seated leg curl","hamstring curl lying machine","cable leg curl"],
- "shoulder isolation":["dumbbell lateral raise","cable lateral raise","cable rear delt fly","dumbbell rear delt fly"],
+ "shoulder isolation":["dumbbell lateral raise","cable lateral raise","cable rear delt fly","dumbbell rear delt fly","prone t raise","prone w raise","band pull apart"],
  "biceps":["bicep curl dumbbell","ez bar curl","dumbbell hammer curl","bayesian cable curl"],
  "triceps":["cable triceps pushdown","triceps pushdown rope","cable overhead triceps extension"],
  "calves":["calf raise seated","standing calf raise","bodyweight calf raise"],
@@ -115,8 +115,9 @@ function standardRank(e:Master){const i=conventionalNames[movementGroup(e)]?.ind
 export function candidates(a:AiInput,source:string){
  const words=(a.instructions+" "+source+" "+a.goal).toLowerCase().split(/[^a-z]+/).filter(x=>x.length>3).map(x=>x.replace(/s$/,""));const rules=weeklyRequirements(a.instructions);
  const isMind=["Pilates","Yoga","Mobility"].includes(a.goal);
- const gymBeginner=a.goal==="General fitness"&&a.level==="Beginner"&&a.equipment==="Full gym";
- const ranked=MASTER_EXERCISES.filter(e=>!(a.excluded||[]).includes(e.id)&&e.details&&e.equipment.length&& (a.equipment==="Custom equipment"?exactEquipmentCompatible(e.equipment,a.availableEquipment||[]):a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).filter(e=>a.level!=="Beginner"||e.details?.difficulty!=="Advanced").filter(e=>!resistanceGoal(a)||!mindBody(e)||/\b(?:pilates|yoga|reformer)\b/i.test(a.instructions)).filter(e=>!rules.some(r=>r.excluded&&liftMatches(e.name,r.family))).filter(e=>!gymBeginner||!/(?:archer|pistol|muscle.up|handstand|planche|human flag|front lever|back lever|reformer)/i.test(e.name)||a.instructions.toLowerCase().includes(e.name.toLowerCase())).map(e=>({e,score:(resistanceGoal(a)||gymBeginner?standardRank(e):0)+rules.reduce((n,r)=>n+(!r.excluded&&liftMatches(e.name,r.family)?(r.split&&conventionalDeadlift(e.name)?10000:1000):0),0)+words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score);
+ const gymBeginner=a.goal==="General fitness"&&a.level==="Beginner";
+ const aerobicOnly=a.goal==="Endurance"&&!/\b(?:strength|resistance training|hybrid|weights|lifting|muscle building)\b/i.test(a.instructions);
+ const ranked=MASTER_EXERCISES.filter(e=>!(a.excluded||[]).includes(e.id)&&e.details&&e.equipment.length&& (a.equipment==="Custom equipment"?exactEquipmentCompatible(e.equipment,a.availableEquipment||[]):a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).filter(e=>a.level!=="Beginner"||e.details?.difficulty!=="Advanced").filter(e=>!aerobicOnly||e.details?.exerciseType==="Cardio"||(a.mandatory||[]).includes(e.id)).filter(e=>!resistanceGoal(a)||!mindBody(e)||/\b(?:pilates|yoga|reformer)\b/i.test(a.instructions)).filter(e=>!rules.some(r=>r.excluded&&liftMatches(e.name,r.family))).filter(e=>!gymBeginner||!/(?:archer|pistol|muscle.up|handstand|planche|human flag|front lever|back lever|reformer)/i.test(e.name)||a.instructions.toLowerCase().includes(e.name.toLowerCase())).map(e=>({e,score:(resistanceGoal(a)||gymBeginner?standardRank(e):0)+rules.reduce((n,r)=>n+(!r.excluded&&liftMatches(e.name,r.family)?(r.split&&conventionalDeadlift(e.name)?10000:1000):0),0)+words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score);
  const result:Master[]=[];const seen=new Set<string>();
  const add=(e:Master)=>{if(!seen.has(e.id)&&result.length<125){seen.add(e.id);result.push(e);}};
  // Exact selected requirements take priority over general ranking and truncation.
@@ -244,7 +245,7 @@ export function planRequiredWeek(a:AiInput,allowed:ReturnType<typeof candidates>
  for(const slot of slots)if(estimatedSeconds(slot.main.map(m=>prescriptionWithRpe(m.name,m.sets,m.target,m.rest,m.rpe)))>a.minutes*60)return reject("incompatible_requirements");
  return slots;
 }
-function estimatedSeconds(lines:string[]){
+export function estimatedSeconds(lines:string[]){
  return lines.reduce((seconds,line)=>{const e=readPrescription(line),n=Number(e.sets),m=e.reps.match(/^(\d+)(?:\s*[-–]\s*(\d+))?/);const count=Number(m?.[2]||m?.[1]||10);
  const work=isTimedTarget(e.reps)?count*(/min$/i.test(e.reps)?60:1):Math.max(20,count*3);
  return seconds+n*work+Math.max(0,n-1)*(parseInt(e.rest,10)||0)+60;},8*60);

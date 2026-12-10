@@ -5,7 +5,7 @@ export const TRAINER_TOPICS:TrainerSeoTopic[]=[
   {
     "slug": "online-coaching",
     "title": "Online Personal Training Software",
-    "desc": "Deliver remote training plans, collect actual workout results and communicate with clients from $9 USD/month.",
+    "desc": "Deliver remote training plans, collect actual workout results and communicate with clients from $9.99 USD/month.",
     "headline": "Online personal training software",
     "lead": "Build a remote coaching workflow around the training itself, not scattered PDFs, chat threads and spreadsheets.",
     "sections": [
@@ -85,17 +85,17 @@ export const TRAINER_TOPICS:TrainerSeoTopic[]=[
   {
     "slug": "affordable-software",
     "title": "Affordable Personal Trainer Software",
-    "desc": "Compare Gym Log's transparent monthly plans: $9 for up to 20 clients or $25 for up to 50, in USD.",
+    "desc": "Compare Gym Log's transparent monthly plans: $9.99 for up to 20 clients or $24.99 for up to 50, in USD.",
     "headline": "Affordable personal trainer software",
     "lead": "Keep your coaching overhead predictable. Choose a client capacity rather than paying for a different feature set.",
     "sections": [
       [
         "Know your monthly cost",
-        "Coach is $9 USD per month for up to 20 clients. Growing Coach is $25 USD per month for up to 50. Applicable taxes are extra. Both include the same coaching features."
+        "Coach is $9.99 USD per month for up to 20 clients. Growing Coach is $24.99 USD per month for up to 50. Applicable taxes are extra. Both include AI Builder with 100 or 300 monthly credits."
       ],
       [
         "Calculate the cost at your roster size",
-        "At 5 clients, Coach costs $1.80 per client per month; at 10, $0.90; at 20, $0.45. At 50 clients, Growing Coach costs $0.50 each. These are effective costs, not per-client charges."
+        "At 5 clients, Coach costs $2.00 per client per month; at 10, $1.00; at 20, $0.50. At 50 clients, Growing Coach costs $0.50 each. These are effective costs, not per-client charges."
       ],
       [
         "Evaluate the features you actually need",
@@ -104,7 +104,7 @@ export const TRAINER_TOPICS:TrainerSeoTopic[]=[
     ],
     "example": [
       "Example: coaching 12 clients",
-      "The Coach subscription stays $9 monthly, or $0.75 per client at that roster size. There is no need to move to the higher plan until capacity requires it."
+      "The Coach subscription stays $9.99 monthly, or $0.83 per client at that roster size. There is no need to move to the higher plan until capacity requires it."
     ],
     "faq": [
       [

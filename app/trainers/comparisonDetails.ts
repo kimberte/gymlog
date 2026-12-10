@@ -4,7 +4,7 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
   "rows": [
     [
       "Starting price",
-      "$9 USD/month for up to 20 clients",
+      "$9.99 USD/month for up to 20 clients",
       "From $25 USD/month; select roster size for quote"
     ],
     [
@@ -78,7 +78,7 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
     "rows": [
       [
         "Entry plan",
-        "$9/month, up to 20 clients",
+        "$9.99/month, up to 20 clients",
         "Free for one coaching client; Grow $10/month for two"
       ],
       [
@@ -102,7 +102,7 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
         "Free plan and trial available"
       ]
     ],
-    "example": "If you coach 10 strength clients, Gym Log's $9 monthly plan covers the roster. Trainerize is worth pricing at your actual number of coaching seats, not its basic-client count. Basic clients are not equivalent to full coaching clients. If you also sell nutrition packages or collect client payments in-app, evaluate those tools before choosing.",
+    "example": "If you coach 10 strength clients, Gym Log's $9.99 monthly plan covers the roster. Trainerize is worth pricing at your actual number of coaching seats, not its basic-client count. Basic clients are not equivalent to full coaching clients. If you also sell nutrition packages or collect client payments in-app, evaluate those tools before choosing.",
     "faq": [
       [
         "Is Trainerize free?",
@@ -119,7 +119,7 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
     "rows": [
       [
         "20-client capacity",
-        "$9 USD/month",
+        "$9.99 USD/month",
         "Standard plan; check official billing toggle"
       ],
       [
@@ -165,7 +165,7 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
       ],
       [
         "20-client monthly plan",
-        "$9 USD",
+        "$9.99 USD",
         "Pro $49"
       ],
       [
@@ -184,7 +184,7 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
         "Nutrition, habits, forms, booking and other tools depending on plan"
       ]
     ],
-    "example": "At 20 clients, Gym Log's listed monthly fee is $9 compared with Everfit Pro's $49 monthly fee: a $40 monthly difference before tax or add-ons. The packages are not feature-equivalent. At five or fewer clients, Everfit Starter may cost less. Compare the tools you actually use rather than selecting solely on price.",
+    "example": "At 20 clients, Gym Log's listed monthly fee is $9.99 compared with Everfit Pro's $49 monthly fee: a $39.01 monthly difference before tax or add-ons. The packages are not feature-equivalent. At five or fewer clients, Everfit Starter may cost less. Compare the tools you actually use rather than selecting solely on price.",
     "faq": [
       [
         "Is Gym Log cheaper than Everfit?",

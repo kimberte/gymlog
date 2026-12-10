@@ -29,3 +29,14 @@ function fixture(){
  f=fixture();assert.equal(await stopLateClosedSubscription(f.db,f.stripe,user.id,"sub_t","cus_t"),false);f.close();assert.equal(await stopLateClosedSubscription(f.db,f.stripe,user.id,"sub_t","cus_t"),true);assert.equal(f.subs[1].status,"canceled");await assert.rejects(stopLateClosedSubscription(f.db,f.stripe,user.id,"sub_other","cus_other"),/metadata mismatch/);
  console.log("Account billing tests passed: scope isolation, trainer dependency, idempotent schedule, immediate cancellation, checkout expiry, lease block, ownership validation and late closure.");
 })().catch(e=>{console.error(e);process.exit(1)});
+
+// Bundled trainer plans use a single monthly membership with a server-enforced credit allowance.
+const bundlePlanSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/lib/trainerBundlePlans.ts"),"utf8");
+require("node:assert/strict").match(bundlePlanSource,/amount:999,limit:20,credits:100/);
+require("node:assert/strict").match(bundlePlanSource,/amount:2499,limit:50,credits:300/);
+require("node:assert/strict").match(bundlePlanSource,/TRAINER_TRIAL_CREDITS=10/);
+const bundleRouteSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/api/ai-builder/live/route.ts"),"utf8");
+require("node:assert/strict").match(bundleRouteSource,/gl_ai_reserve_trainer_bundle/);
+const addOnSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/api/ai-billing/live/route.ts"),"utf8");
+require("node:assert/strict").match(addOnSource,/mode==="trainer"&&body.action==="checkout"/);
+console.log("Trainer bundle pricing, trial allowance and retired checkout guard verified.");

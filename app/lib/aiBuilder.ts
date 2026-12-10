@@ -330,7 +330,10 @@ export function balanceStrengthWeek(a:AiInput,week:AiSession[],allowed:ReturnTyp
  if(totalPush()>totalPull()+6)notes.push("Review upper-body push/pull balance: "+totalPush()+" pressing sets versus "+totalPull()+" pulling sets.");
  return notes;
 }
+const mindBodyGoal=(a:AiInput)=>["Pilates","Yoga","Mobility"].includes(a.goal);
+const mindBodyProgression=(a:AiInput)=>mindBodyGoal(a)&&a.weeks>=3&&!a.source&&!a.limitations?.trim()&&!/\b(?:same|identical|unchanged|fixed|restorative|recovery.only|no progression)\b/i.test(a.instructions);
 export function progressionPhase(a:AiInput,week:number){
+ if(mindBodyProgression(a))return {label:week===0?"Foundation":week%4===3?"Consolidate technique":"Controlled practice",deload:false,rpeDelta:0};
  const active=(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3;
  if(!active)return {label:simpleAerobic(a)?week===0?"Aerobic foundation":week<3?"Duration build":"Consolidation":a.goal==="General fitness"&&a.weeks>=3?week===0?"Foundation":"Practice and progress":"Base week",deload:false,rpeDelta:0};
  const phase=week%4;
@@ -369,7 +372,16 @@ export function normalizeAerobicWeek(a:AiInput,week:AiSession[],allowed:ReturnTy
 // Keep explicitly requested loading and imported source targets intact. Change only
 // the range's lower bound for rep progression; its upper bound and time cost stay bounded.
 export function progressedRepTarget(a:AiInput,name:string,target:string,week:number){
- if(a.source||/\b\d+\s*(?:[-–]\s*\d+\s*)?reps?\b|\b\d+\s*[x×]\s*\d+\b/i.test(a.instructions)||isTimedTarget(target))return target;
+ if(a.source||/\b\d+\s*(?:[-–]\s*\d+\s*)?reps?\b|\b\d+\s*[x×]\s*\d+\b/i.test(a.instructions))return target;
+ if(mindBodyGoal(a)){
+  if(!mindBodyProgression(a)||/\b\d+\s*(?:[-–]\s*\d+\s*)?(?:s|sec|seconds?|min|minutes?)\b/i.test(a.instructions))return target;
+  const phase=week%4===3?0:Math.min(2,week%4),m=target.match(/^(\d+)\s*[-–]\s*(\d+)(?:\s+(sec|min))?$/);
+  if(!m||!phase||m[3]==="min")return target;
+  const lo=Number(m[1]),hi=Number(m[2]);if(m[3]&&(lo<10||hi>60)||!m[3]&&(lo<4||hi>20))return target;
+  const next=Math.min(hi,lo+phase*(m[3]?5:1)),unit=m[3]?" "+m[3]:"";
+  return next===hi?String(hi)+unit:next+"-"+hi+unit;
+ }
+ if(isTimedTarget(target))return target;
  const m=target.match(/^(\d+)\s*[-–]\s*(\d+)$/);if(!m)return target;
  const low=Number(m[1]),high=Number(m[2]),phase=week%4;
  if((a.goal==="Hypertrophy"||a.goal==="General fitness"&&a.level==="Beginner")&&a.weeks>=3&&low>=5&&high<=20&&phase!==3){
@@ -391,7 +403,7 @@ export function expandAiWeek(a:AiInput,week:AiSession[]){
   const rest="0 sec",target=main+" min";
   return writePrescription({...e,sets:"3",reps:target,rest,notes:"Gym Log aerobic phases: 5 min gradual warm-up, "+main+" min conversational main work, 3 min easy cooldown. Reduce intensity if speaking comfortably is difficult.",targets:[{type:"warm-up",reps:"5 min",rest,load:"",rpe:"3"},{type:"normal",reps:target,rest,load:"",rpe:"5"},{type:"normal",reps:"3 min",rest,load:"",rpe:"2"}]});
  }
- const cap=a.level==="Beginner"?7:8;
+ const cap=mindBodyGoal(a)&&a.level==="Beginner"?5:a.level==="Beginner"?7:8;
  const rpe=Math.max(1,Math.min(cap,base+phase.rpeDelta));
  const sets=phase.deload?Math.max(1,Math.ceil(Number(e.sets)*0.6)):Number(e.sets);
  return prescriptionWithRpe(e.name,sets,phase.deload?e.reps:progressedRepTarget(a,e.name,e.reps,i),parseInt(e.rest,10)||0,rpe);
@@ -486,7 +498,7 @@ export function qualityReview(a:AiInput,week:AiSession[]){
  const muscles=new Map<string,number>();
  for(const w of ordered)for(const line of w.exercises){const e=readPrescription(line);const master=MASTER_EXERCISES.find(x=>x.name===e.name);for(const muscle of master?.primaryMuscles||[]){const k=muscle.toLowerCase();muscles.set(k,(muscles.get(k)||0)+Number(e.sets));}}
  if(a.goal==="Strength"||a.goal==="Hypertrophy"){const high=[...muscles].filter(([m,n])=>n>22&&!["core","back"].includes(m)).map(([m,n])=>m+" ("+n+" sets)");if(high.length)warnings.push("Review high weekly primary-muscle volume: "+high.join(", ")+". Compound sets can overlap.");}
- return {warnings,movementVolume:weeklyMovementVolume(week),progression:simpleAerobic(a)?"Gym Log increases conversational main-work duration gradually across the first three weeks, then consolidates at a comfortable effort within the time limit. Each workout includes explicit warm-up and cooldown targets.":a.goal==="Hypertrophy"&&a.weeks>=3?"Gym Log progresses within the original rep ranges and effort limits, with reduced sets and RPE every fourth week. Increase load only after reaching the top of the range with controlled form.":a.goal==="Strength"&&a.weeks>=3?"Gym Log applies a conservative four-week effort cycle, with reduced sets and RPE every fourth week. Longer intermediate/advanced blocks may shift eligible compound rep ranges lower. No fixed load increases.":a.goal==="General fitness"&&a.level==="Beginner"&&a.weeks>=3?"Build repeatable technique and gradually progress within eligible rep ranges. Keep effort comfortable and avoid forced load increases.":"Repeating base week; adjust targets to the trainee's needs.",requirements:[...(a.mandatory||[]).map(id=>"Include "+(MASTER_EXERCISES.find(e=>e.id===id)?.name||id)+" each week"),...(a.excluded||[]).map(id=>"Exclude "+(MASTER_EXERCISES.find(e=>e.id===id)?.name||id)),...weeklyRequirements(a.instructions).map(r=>r.excluded?"Exclude "+r.family:r.focus?"Include "+r.family+" (one planned training day/week)":r.days+" "+r.family+" training days/week"+(r.split?" (one conventional, one variation)":""))]};
+ return {warnings,movementVolume:weeklyMovementVolume(week),progression:mindBodyProgression(a)?"Gym Log prioritizes controlled breathing, technique and comfortable movement. Where an eligible rep or hold range was prescribed, its lower bound may increase modestly without raising the upper limit or effort; every fourth week returns to the foundation range. Fixed targets are retained. Never force range or hold duration.":simpleAerobic(a)?"Gym Log increases conversational main-work duration gradually across the first three weeks, then consolidates at a comfortable effort within the time limit. Each workout includes explicit warm-up and cooldown targets.":a.goal==="Hypertrophy"&&a.weeks>=3?"Gym Log progresses within the original rep ranges and effort limits, with reduced sets and RPE every fourth week. Increase load only after reaching the top of the range with controlled form.":a.goal==="Strength"&&a.weeks>=3?"Gym Log applies a conservative four-week effort cycle, with reduced sets and RPE every fourth week. Longer intermediate/advanced blocks may shift eligible compound rep ranges lower. No fixed load increases.":a.goal==="General fitness"&&a.level==="Beginner"&&a.weeks>=3?"Build repeatable technique and gradually progress within eligible rep ranges. Keep effort comfortable and avoid forced load increases.":"Repeating base week; adjust targets to the trainee's needs.",requirements:[...(a.mandatory||[]).map(id=>"Include "+(MASTER_EXERCISES.find(e=>e.id===id)?.name||id)+" each week"),...(a.excluded||[]).map(id=>"Exclude "+(MASTER_EXERCISES.find(e=>e.id===id)?.name||id)),...weeklyRequirements(a.instructions).map(r=>r.excluded?"Exclude "+r.family:r.focus?"Include "+r.family+" (one planned training day/week)":r.days+" "+r.family+" training days/week"+(r.split?" (one conventional, one variation)":""))]};
 }
 /** Accept only complete, unambiguous numbering conventions for a locked schedule.
  * Map by the entire set, not by each individual number. Keep server-owned recovery days.

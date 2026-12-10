@@ -4,7 +4,7 @@ import {getProgramWorkouts,isSpecificProgram} from "../workout-programs/programW
 import {readPrescription,validatePrescriptionLines} from "./structuredCoaching";
 import {estimatedSeconds,progressionPhase,weeklyMovementVolume,type AiInput,type AiProgram} from "./aiBuilder";
 
-export const INTELLIGENCE_VERSION="1.5.1";
+export const INTELLIGENCE_VERSION="1.6";
 export const KNOWLEDGE_SOURCES=[
  "https://pubmed.ncbi.nlm.nih.gov/41843416/ (ACSM 2026 healthy-adult resistance training)",
  "https://www.who.int/europe/publications/i/item/9789240014886 (WHO physical activity guidelines)"
@@ -18,8 +18,8 @@ export function coachingGuidance(a:AiInput):string {
  "General fitness":"Cover major movement patterns over the week; prefer simple movements, manageable doses and a mix of strength and aerobic work where requested. Do not prescribe advanced skills without preparation.",
  Endurance:"Prioritize the relevant aerobic modality, duration and recoverable intensity; balance harder sessions with easier work. Use timed aerobic work. For a short aerobic-only session choose 1-2 cardio movements, not strength accessories. Reserve the first and final minutes for gradual warm-up and cooldown; do not force a fixed high intensity.",
  Mobility:"Favor controlled comfortable range of motion and targeted holds or repetitions. Do not force range, use painful positions or imply injury treatment.",
- Pilates:"Use appropriate mat or equipment movements, controlled breathing and stability; sequence simpler foundations before more challenging positions. Use realistic timed holds and rest.",
- Yoga:"Sequence gentle warm-up, appropriate poses and cooldown; use comfortable range and realistic holds. Avoid advanced inversions or extreme positions for beginners."
+ Pilates:"Use appropriate mat or equipment movements, controlled breathing and stability. Begin with breathing and pelvic/rib control, then integrate controlled trunk and hip work, and finish with easy movement. Prefer manageable rep or hold ranges to support skill progression; do not force range, fatigue, or complex positions. Beginner effort should remain gentle to moderate.",
+ Yoga:"Sequence gentle breathing or warm-up, appropriate poses and a restful cooldown; use comfortable ranges and realistic holds. Avoid advanced inversions or extreme positions for beginners. Keep beginner effort gentle to moderate; choose modest hold ranges where appropriate, with no forced progression."
  };
  return common+" "+(rules[a.goal]||rules["General fitness"])+" "+(a.level==="Beginner"?"Start conservatively with low-complexity exercises and submaximal effort.":"Adapt difficulty to experience; do not assume advanced skills or recovery capacity.");
 }

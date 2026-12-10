@@ -104,3 +104,26 @@ const audit=auditIntelligenceLibrary();assert.ok(audit.programs>500&&audit.exerc
 console.log("Gym Log Intelligence library audit:",JSON.stringify(audit));
 const review=JSON.parse(reviewPayload(input,p));assert.equal(review.sessions.length,p.sessions.length);assert.ok(review.sessions.every(w=>w.exercises.every(i=>i>=0&&i<review.entries.length)));
 console.log("Gym Log Intelligence V1 checks passed: bounded references, canonical allowlist, guidance, complete review payload.");
+
+{
+ const {PROGRAMS}=require("../app/lib/programs.ts");
+ const {getProgramWorkouts}=require("../app/workout-programs/programWorkouts.ts");
+ const {MASTER_EXERCISES,getMasterExercise}=require("../app/lib/exerciseRegistry.ts");
+ const {readPrescription,validPrescription,validatePrescriptionLines}=require("../app/lib/structuredCoaching.ts");
+ const missing=MASTER_EXERCISES.filter(e=>!e.details).map(e=>e.name);
+ const names=new Map(),invalid=new Map();let grouped=0,invalidSessions=0;
+ for(const p of PROGRAMS)for(const w of getProgramWorkouts(p)){
+  if(!validatePrescriptionLines(w.exercises))invalidSessions++;
+  for(const line of w.exercises){
+   const e=readPrescription(line);
+   if(!getMasterExercise(e.name)){const k=e.name;let v=names.get(k)||{count:0,sample:line};v.count++;names.set(k,v);}
+   if(!validPrescription(e)){const k=e.sets?"invalid target or metadata":"unparsed";const sample=invalid.get(k)||{count:0,examples:[]};sample.count++;if(sample.examples.length<35&&!sample.examples.includes(line))sample.examples.push(line);invalid.set(k,sample);}
+   else if(e.block)grouped++;
+  }
+ }
+ console.log("Intelligence audit missing identities: "+JSON.stringify(missing));
+ const list=[...names.entries()].sort((a,b)=>b[1].count-a[1].count);
+ for(let i=0;i<list.length;i+=50)console.log("Intelligence audit unresolved "+i+": "+JSON.stringify(list.slice(i,i+50).map(([name,v])=>[name,v.count,v.sample.slice(0,140)])));
+ console.log("Intelligence audit invalid: "+JSON.stringify([...invalid]));
+ console.log("Intelligence audit grouped slots: "+grouped+"; invalid full sessions: "+invalidSessions);
+}

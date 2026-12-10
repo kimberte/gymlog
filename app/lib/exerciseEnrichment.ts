@@ -80,6 +80,7 @@ export const ENRICHED_EXERCISES:Exercise[]=groups.flatMap(g=>g.variants.map(([na
 // These do not use a guessed movement family or equipment inferred from the name.
 type Row=[string,Exercise["category"],string,string,Exercise["difficulty"],Exercise["exerciseType"],string,string,string,string];
 const rows:Row[]=[
+["Single-arm dumbbell row","Back","Horizontal pull","Dumbbells|Bench","Beginner","Compound","Lats|Upper back","Biceps|Rear delts","Support one hand on a stable bench with feet planted. Pull the dumbbell toward the hip with torso steady. Lower under control without rotating the trunk.","Twisting or jerking the dumbbell"],
 ["Air bike","Cardio","Cycling","Air bike","Beginner","Cardio","Quadriceps|Glutes","Shoulders|Arms","Adjust saddle and grip the moving handles. Pedal smoothly while pushing and pulling handles. Match the effort to the planned duration.","Starting too hard or losing control of the pedals"],
 ["Bike intervals","Cardio","Cycling","Stationary bike","Intermediate","Cardio","Quadriceps|Glutes","Calves","Adjust saddle and warm up. Alternate prescribed harder and easier intervals. Cool down at an easy pace.","Skipping the recovery intervals"],
 ["Bike sprint","Cardio","Cycling","Stationary bike","Advanced","Cardio","Quadriceps|Glutes","Calves","Warm up thoroughly and use manageable resistance. Increase cadence for a short controlled effort. Recover fully before repeating.","All-out efforts before warming up"],

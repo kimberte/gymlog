@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "npm run test:schedule && npm run test:programs && npm run test:sharing && npm run test:account-billing && npm run test:ai-builder && node scripts/run-ai-benchmark-pilot.cjs && next build --webpack",
+    "build": "npm run test:schedule && npm run test:programs && npm run test:sharing && npm run test:account-billing && npm run test:ai-builder && next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "test:programs": "node scripts/validate-program-library.cjs",

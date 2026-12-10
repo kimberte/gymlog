@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import {accountClosing} from "../../../lib/accountBillingClosure";
-import {adminClient,authenticatedTrainer,plans,stripeClient,checkoutEnabled,origin,type TrainerPlan} from "../shared";
+import {adminClient,authenticatedTrainer,plans,stripeClient,checkoutEnabled,origin,trainerCheckoutPrice,trainerCheckoutAmount,type TrainerPlan} from "../shared";
 export const runtime="nodejs";
 export async function POST(request:Request){
  let lease:string|null=null,trainer:string|null=null;
@@ -19,7 +19,7 @@ export async function POST(request:Request){
   if(typeof sessionId==="string"&&/^\d{9,12}$/.test(sessionId))analytics.ga_session_id=sessionId;
  }
  if(!Object.prototype.hasOwnProperty.call(plans,plan))return reply("Invalid plan",400);
- const price=process.env[plans[plan].priceEnv]!;
+ const price=trainerCheckoutPrice(plan);
  const admin=adminClient();const stripe=stripeClient();
  if(await accountClosing(admin,user.id))return reply("Your account is being closed. New subscriptions are unavailable.",409);
  const trialEnd=profile.trial_ends_at?Math.floor(new Date(profile.trial_ends_at).getTime()/1000):0;
@@ -30,7 +30,7 @@ export async function POST(request:Request){
  if(rosterError)throw rosterError;
  if((count??0)>plans[plan].limit)return reply("Your current client roster exceeds this plan. Choose a larger plan or reduce your roster.",409);
  const productPrice=await stripe.prices.retrieve(price);
- if(!productPrice.active||productPrice.currency!=="usd"||productPrice.unit_amount!==plans[plan].amount||productPrice.recurring?.interval!=="month"||productPrice.recurring.interval_count!==1||productPrice.tax_behavior!=="exclusive")return reply("Selected plan is unavailable.",503);
+ if(!productPrice.active||productPrice.currency!=="usd"||productPrice.unit_amount!==trainerCheckoutAmount(plan)||productPrice.recurring?.interval!=="month"||productPrice.recurring.interval_count!==1||productPrice.tax_behavior!=="exclusive")return reply("Selected plan is unavailable.",503);
  const attempt=crypto.randomUUID();
  const {data:claimed,error:claimError}=await admin.rpc("claim_trainer_checkout",{p_trainer:user.id,p_lease:attempt});
  if(claimError)throw claimError;if(!claimed)return reply("A billing request is already in progress or your account requires review.",409);
@@ -50,7 +50,7 @@ export async function POST(request:Request){
  if(open.has_more)return reply("An existing checkout needs review.",409);
  for(const session of open.data){
  if(session.mode!=="subscription")continue;
- if(session.metadata?.app==="gym_log_trainers"&&session.metadata?.plan===plan&&session.url)return NextResponse.json({url:session.url});
+ if(session.metadata?.app==="gym_log_trainers"&&session.metadata?.plan===plan&&session.url){const items=await stripe.checkout.sessions.listLineItems(session.id,{limit:2});if(!items.has_more&&items.data.length===1&&items.data[0].price?.id===price)return NextResponse.json({url:session.url});return reply("An earlier-price checkout is still open. Please wait for it to expire before choosing the new plan.",409);}
  return reply("Another checkout is still open. Complete it or wait for it to expire before choosing another plan.",409);
  }
  const trialSettings=remaining>=49*3600&&!billing.stripe_subscription_id?{trial_end:trialEnd}:{};

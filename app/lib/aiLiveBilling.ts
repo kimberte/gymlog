@@ -69,6 +69,14 @@ export async function readLivePaidPeriod(s:LiveAiSession,mode:LiveAiMode){
  const item=sub.items.data[0],start=item.current_period_start,end=item.current_period_end,now=Date.now()/1000;
  if(!start||!end||start>now||Math.min(end,sub.cancel_at??end)<=now)return null;
  const invoiceId=idOf(sub.latest_invoice);if(!invoiceId)return null;
+ const invoice=await verifyPaidAiInvoice(stripe,sub,customer,plan,start,end,invoiceId);if(!invoice)return null;
+ const periodStart=new Date(start*1000).toISOString(),periodEnd=new Date(Math.min(end,sub.cancel_at??end)*1000).toISOString();
+ const used=await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode",mode).eq("credit_source","live_paid").is("support_recredited_at",null).eq("paid_subscription",sub.id).eq("paid_period_start",periodStart).not("status","in","(invalid,failed)");
+ if(used.error)throw used.error;
+ return {subscription:sub.id,invoice:invoice.id,periodStart,periodEnd,remaining:Math.max(0,plan.credits-(used.data||[]).reduce((n,r)=>n+r.credits,0)),allowance:plan.credits};
+}
+
+export async function verifyPaidAiInvoice(stripe:Stripe,sub:Stripe.Subscription,customer:string,plan:{price:string;amount:number},start:number,end:number,invoiceId:string){
  const invoice=await stripe.invoices.retrieve(invoiceId);
  if(!invoice.livemode||idOf(invoice.customer)!==customer||idOf(invoice.parent?.subscription_details?.subscription)!==sub.id||invoice.status!=="paid"||invoice.currency!=="usd"||invoice.amount_paid<plan.amount||!["subscription_create","subscription_cycle"].includes(invoice.billing_reason||"")||invoice.lines.has_more||!invoice.lines.data.some(l=>l.period.start===start&&l.period.end===end&&l.pricing?.price_details?.price===plan.price&&l.amount>=plan.amount))return null;
  // Fail closed on out-of-band settlement or missing payment proof; deny refunded or disputed charges.
@@ -79,8 +87,5 @@ export async function readLivePaidPeriod(s:LiveAiSession,mode:LiveAiMode){
  const chargeId=idOf(intent.latest_charge);if(intent.status!=="succeeded"||!chargeId)return null;
  const charge=await stripe.charges.retrieve(chargeId);
  if(!charge.livemode||idOf(charge.customer)!==customer||!charge.paid||!charge.captured||charge.refunded||charge.amount_refunded>0||charge.disputed||charge.currency!=="usd"||charge.amount<invoice.amount_paid)return null;
- const periodStart=new Date(start*1000).toISOString(),periodEnd=new Date(Math.min(end,sub.cancel_at??end)*1000).toISOString();
- const used=await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode",mode).eq("credit_source","live_paid").is("support_recredited_at",null).eq("paid_subscription",sub.id).eq("paid_period_start",periodStart).not("status","in","(invalid,failed)");
- if(used.error)throw used.error;
- return {subscription:sub.id,invoice:invoice.id,periodStart,periodEnd,remaining:Math.max(0,plan.credits-(used.data||[]).reduce((n,r)=>n+r.credits,0)),allowance:plan.credits};
+ return invoice;
 }

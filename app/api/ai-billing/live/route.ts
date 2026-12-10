@@ -31,6 +31,7 @@ export async function POST(req:Request){
  let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return json({error:"Invalid request."},400);}
  if(!isLiveAiMode(body?.mode)||!["checkout","portal"].includes(body?.action))return json({error:"Invalid request."},400);
  mode=body.mode as LiveAiMode;const pilot=await ownerBillingPilot(s,mode);
+ if(mode==="trainer"&&body.action==="checkout")return json({error:"Trainer AI is included in Gym Log trainer memberships. Choose a trainer plan in Settings."},409);
  if(body.action==="checkout"&&!pilot&&!liveAiEnabled("checkout"))return json({error:"Public checkout is disabled."},403);
  const stripe=liveAiStripe(),plan=liveAiPlan(mode),metadata=liveAiMetadata(s.user.id,mode),portalConfig=process.env.GYMLOG_AI_LIVE_PORTAL_CONFIGURATION_ID;
  // Portal remains available to existing subscribers even if their trainer membership has ended.

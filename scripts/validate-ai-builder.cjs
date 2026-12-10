@@ -200,3 +200,5 @@ const bandOnlyV15=candidates(parseInput({...input,equipment:"Custom equipment",a
 const anchorV15=candidates(parseInput({...input,equipment:"Custom equipment",availableEquipment:["resistance bands","band anchor"],goal:"General fitness",level:"Beginner"}),"");assert.ok(anchorV15.some(e=>e.name==="Band Row"));
 const regV15=require("../app/lib/exerciseRegistry.ts");const builderV15=require("../app/lib/aiBuilder.ts");assert.equal(builderV15.movementGroup(regV15.getMasterExercise("Reverse Nordic Curl")),"knee dominant");assert.ok(builderV15.candidates(parseInput({...input,equipment:"Bodyweight",goal:"General fitness",level:"Beginner"}),"").some(e=>/prone [tw] raise/i.test(e.name)));
 console.log("V1.5 anchor and movement classification tests passed.");
+
+const benchmarkV15=require("./ai-benchmark-scenarios.cjs").scenarios;assert.equal(benchmarkV15.length,60);assert.equal(new Set(benchmarkV15.map(c=>c.id)).size,60);for(const c of benchmarkV15)parseInput(c.input);console.log("60 unique benchmark scenarios passed input validation.");

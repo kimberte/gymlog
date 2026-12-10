@@ -480,6 +480,20 @@ for(const e of [...ENRICHED_EXERCISES,...ADDITIONAL_ENRICHED_EXERCISES]){
  row.details={...e,slug,name:row.name};row.slug=slug;row.primaryMuscles=[...e.primaryMuscles];row.equipment=[...e.equipment];oldSlugs.set(slug,row.id);
 }
 for(const [name,...other] of EXERCISE_ALIAS_GROUPS){const row=ensure(name);for(const a of other)if(a!==name&&!row.aliases.includes(a))row.aliases.push(a);}
+// Explicitly verified setup requirements: keep the exercise identity and URL intact.
+const setupRequirements:Record<string,string[]>={
+ "Barbell bench press":["Barbell","Bench","Rack"],
+ "Incline barbell bench press":["Barbell","Incline bench","Rack"],
+ "Close-grip bench press":["Barbell","Bench","Rack"],
+ "Pause bench press":["Barbell","Bench","Rack"],
+ "Chest-supported dumbbell row":["Dumbbells","Incline bench"],
+ "Band Pull Through":["Resistance bands","Band anchor"],
+ "Banded face pull":["Resistance bands","Band anchor"]
+};
+for(const [name,equipment] of Object.entries(setupRequirements)){
+ const row=records.get(exerciseIdentityKey(name));if(!row?.details)continue;
+ row.equipment=[...equipment];row.details={...row.details,equipment:[...equipment]};
+}
 export const MASTER_EXERCISES=Array.from(records.values()).sort((a,b)=>a.name.localeCompare(b.name));
 export const MASTER_EXERCISE_NAMES=MASTER_EXERCISES.map(e=>e.name);
 export const LEGACY_EXERCISE_SLUGS=Array.from(oldSlugs.keys());

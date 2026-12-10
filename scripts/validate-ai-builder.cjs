@@ -176,3 +176,9 @@ const factsV12=JSON.parse(reviewPayload(input,p));assert.equal(factsV12.schedule
 const aerobicV12=parseInput({...input,goal:"Endurance",level:"Beginner",minutes:30,instructions:"Treadmill walking and stationary cycling"});assert.ok(candidates(aerobicV12,"").length>0&&candidates(aerobicV12,"").every(e=>e.kind==="Cardio"));
 const beginnerV12=prepare(parseInput({...input,goal:"General fitness",level:"Beginner",equipment:"Bodyweight",minutes:30,instructions:"Full body"}),"");assert.ok(beginnerV12.allowed.some(e=>e.movement==="horizontal push"));
 console.log("Goal-specific and grounded review tests passed.");
+
+const {estimatedSeconds,fitSessionTime}=require("../app/lib/aiBuilder.ts");
+assert.equal(estimatedSeconds(["Barbell bench press · 3 sets × 5 reps · Rest: 180 sec"]),960);
+const shortFit={...input,minutes:20};const lengthy=[{offset:0,title:"Test",exercises:["Barbell bench press · 6 sets × 8 reps · Rest: 180 sec","Cable row (seated) · 3 sets × 12 reps · Rest: 90 sec"]}];
+assert.ok(fitSessionTime(shortFit,lengthy,null).length);assert.ok(estimatedSeconds(lengthy[0].exercises)<=1200);
+console.log("Session time fitting tests passed.");

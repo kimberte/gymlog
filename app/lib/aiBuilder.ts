@@ -247,7 +247,8 @@ export function planRequiredWeek(a:AiInput,allowed:ReturnType<typeof candidates>
 }
 export function estimatedSeconds(lines:string[]){
  return lines.reduce((seconds,line)=>{const e=readPrescription(line),n=Number(e.sets),m=e.reps.match(/^(\d+)(?:\s*[-–]\s*(\d+))?/);const count=Number(m?.[2]||m?.[1]||10);
- const work=isTimedTarget(e.reps)?count*(/min$/i.test(e.reps)?60:1):Math.max(20,count*3);
+ const unilateral=/\b(?:single.arm|single.leg|one.arm|one.leg|split squat|lunge|step.up|pallof press)\b/i.test(e.name);
+ const work=(isTimedTarget(e.reps)?count*(/min$/i.test(e.reps)?60:1):Math.max(20,count*3))*(unilateral?2:1);
  return seconds+n*work+Math.max(0,n-1)*(parseInt(e.rest,10)||0)+60;},8*60);
 }
 const groupOfLine=(line:string)=>{const e=masterByName.get(normalized(readPrescription(line).name));return e?movementGroup(e):"other";};
@@ -344,6 +345,32 @@ export function validateExactExercises(a:AiInput,week:AiSession[]){
  if((a.mandatory||[]).some(id=>!ids.has(id)))throw new AiValidationError("required_exercise_missing");
  if((a.excluded||[]).some(id=>ids.has(id)))throw new AiValidationError("excluded_exercise_present");
 }
+// Preserve required movements; trim nonrequired accessories only when a session exceeds the estimate.
+export function fitSessionTime(a:AiInput,week:AiSession[],planned:PlannedSlot[]|null){
+ let edits=0;const rules=weeklyRequirements(a.instructions).filter(r=>!r.excluded);
+ for(const w of week){
+  const fixed=planned?.find(p=>p.day===w.offset)?.main.length||0;
+  const protectedLine=(line:string,i:number)=>i<fixed||(a.mandatory||[]).includes(getMasterExercise(readPrescription(line).name)?.id||"")||rules.some(r=>liftMatches(readPrescription(line).name,r.family));
+  while(estimatedSeconds(w.exercises)>a.minutes*60){
+   let idx=-1;for(let i=w.exercises.length-1;i>=0;i--)if(!protectedLine(w.exercises[i],i)){idx=i;break;}
+   if(idx<0)return reject("session_time");
+   const e=readPrescription(w.exercises[idx]),n=Number(e.sets),rpe=Number(e.targets?.[0]?.rpe||6);
+   if(n>1)w.exercises[idx]=prescriptionWithRpe(e.name,n-1,e.reps,parseInt(e.rest,10)||0,rpe);
+   else if(w.exercises.length>1)w.exercises.splice(idx,1);
+   else return reject("session_time");
+   edits++;
+  }
+ }
+ return edits?["Gym Log reduced "+edits+" nonrequired set or accessory selections to fit the estimated session time."]:[];
+}
+export function fillBeginnerPush(a:AiInput,week:AiSession[],allowed:ReturnType<typeof candidates>){
+ if(a.goal!=="General fitness"||a.level!=="Beginner"||!/\b(?:full.body|balanced)\b/i.test(a.instructions)||/\b(?:no|avoid|exclude)\s+(?:push|press|upper.body)/i.test(a.instructions)||a.limitations?.trim())return [];
+ if(week.some(w=>w.exercises.some(l=>upperPush(groupOfLine(l)))))return [];
+ const move=allowed.find(e=>/^(?:knee push up|push up|push up incline|band chest press|dumbbell bench press|machine chest press)$/.test(normalized(e.name))&&upperPush(e.movement));if(!move)return ["Available equipment or exercise restrictions limited upper-body pushing options."];
+ const line=prescriptionWithRpe(move.name,2,"6-10",60,6);let edits=0;
+ for(const w of week){if(w.exercises.length<10&&estimatedSeconds([...w.exercises,line])<=a.minutes*60){w.exercises.push(line);edits++;}}
+ return edits?["Gym Log added "+edits+" beginner upper-body push exposures."]:[];
+}
 export function qualityReview(a:AiInput,week:AiSession[]){
  const warnings:string[]=[];
  if(a.limitations?.trim())warnings.push("Review movement limitations before training. Use comfortable, pain-free movements and adjust or omit any exercise that aggravates symptoms. The AI does not assess injuries.");
@@ -353,11 +380,7 @@ export function qualityReview(a:AiInput,week:AiSession[]){
  const deadliftDays=ordered.filter(w=>w.exercises.some(l=>liftMatches(readPrescription(l).name,"deadlift")));
  if(deadliftDays.some((w,i)=>deadliftDays.some((v,j)=>i!==j&&((v.offset-w.offset+7)%7===1))))warnings.push("Deadlift sessions are adjacent across the repeating week; consider an intervening recovery day.");
  for(const w of ordered){
- let seconds=8*60;
- for(const line of w.exercises){const e=readPrescription(line),n=Number(e.sets),m=e.reps.match(/^(\d+)(?:\s*[-–]\s*(\d+))?/);const count=Number(m?.[2]||m?.[1]||10);
- const work=isTimedTarget(e.reps)?count*(/min$/i.test(e.reps)?60:1):Math.max(20,count*3);
- seconds+=n*work+Math.max(0,n-1)*(parseInt(e.rest,10)||0)+60;
- }
+ const seconds=estimatedSeconds(w.exercises);
  if(seconds>a.minutes*60)warnings.push("Day "+(w.offset+1)+" may exceed "+a.minutes+" minutes including warm-up, work, rest and transitions (estimated "+Math.ceil(seconds/60)+" min).");
  }
  const muscles=new Map<string,number>();
@@ -419,7 +442,8 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  }else week.push({offset:w.day,title:w.title.trim(),exercises:lines});
  }
  week.sort((x,y)=>x.offset-y.offset);
- const balanceNotes=balanceStrengthWeek(a,week,allowed,planned);
+ const timeNotes=fitSessionTime(a,week,planned);
+ const balanceNotes=[...timeNotes,...fillBeginnerPush(a,week,allowed),...balanceStrengthWeek(a,week,allowed,planned)];
  // Titles are never proof of lift inclusion. Repair misleading titles after all exercise adjustments.
  let titleCorrections=0;
  for(const w of week){
@@ -436,6 +460,7 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  const sessions=expandAiWeek(a,week);
  for(let w=0;w<a.weeks;w++)validateExactExercises(a,sessions.filter(s=>Math.floor(s.offset/7)===w));
  if(sessions.some(w=>!validatePrescriptionLines(w.exercises)))return reject("progression_format");
+ if(sessions.some(w=>estimatedSeconds(w.exercises)>a.minutes*60))return reject("session_time");
  if(new TextEncoder().encode(JSON.stringify(sessions)).length>60000)return reject("program_size");
- const review=qualityReview(a,week);review.warnings.push(...balanceNotes);if(planned)review.warnings.unshift("Required lifts were scheduled by Gym Log; the AI supplied the supporting exercises."+(adjusted?" "+adjusted+" duplicate, conflicting or over-budget accessory selections were omitted from the base week.":""));return {name:String(v.name).trim(),weeks:a.weeks,sessions,review};
+ const review=qualityReview(a,week);if(a.goal==="Endurance")review.warnings.unshift("Allow about 5 minutes to warm up gradually and 3 minutes to cool down in each session; these are included in the time estimate.");review.warnings.push(...balanceNotes);if(planned)review.warnings.unshift("Required lifts were scheduled by Gym Log; the AI supplied the supporting exercises."+(adjusted?" "+adjusted+" duplicate, conflicting or over-budget accessory selections were omitted from the base week.":""));return {name:String(v.name).trim(),weeks:a.weeks,sessions,review};
 }

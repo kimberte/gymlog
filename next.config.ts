@@ -22,6 +22,9 @@ try {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [{ source: "/community", destination: "/", permanent: true }];
+  },
   env: { NEXT_PUBLIC_APP_VERSION: "2.2" + (process.env.VERCEL_GIT_COMMIT_SHA ? " (" + process.env.VERCEL_GIT_COMMIT_SHA.slice(0,7) + ")" : " (local)") },
 };
 

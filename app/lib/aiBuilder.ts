@@ -94,6 +94,16 @@ export function movementGroup(e:Master):Movement{
  return "other";
 }
 const resistanceGoal=(a:AiInput)=>a.goal==="Strength"||a.goal==="Hypertrophy";
+// V1.3: narrow, explicitly steady beginner cardio mode, not a generic replacement for all endurance plans.
+export const simpleAerobic=(a:AiInput)=>a.goal==="Endurance"&&a.level==="Beginner"&&a.minutes<=45&&!(a.mandatory||[]).length&&!a.limitations?.trim()&&!/\b(?:strength|resistance training|hybrid|weights|lifting|muscle building|intervals|sprints|sprinting|hiit)\b/i.test(a.instructions.replace(/\bno\s+(?:high.intensity\s+)?(?:sprints?|sprinting|intervals|hiit)\b/gi,""));
+export function requestedAerobic(a:AiInput){
+ if(!simpleAerobic(a))return [];
+ const q=a.instructions.toLowerCase(),out:string[]=[];
+ for(const [pattern,name] of [[/\btreadmill walk(?:ing)?\b/i,"Treadmill walk"],[/\b(?:stationary cycl(?:ing|e)|stationary bik(?:e|ing)|exercise bike)\b/i,"Cycling (stationary bike)"]] as const){
+  if(pattern.test(q)&&!(new RegExp("(?:no|avoid|exclude|without|do not use)\\s+(?:the\\s+)?"+pattern.source,"i")).test(q)){const id=getMasterExercise(name)?.id;if(id)out.push(id);}
+ }
+ return out;
+}
 const mindBody=(e:Master)=>/^(pilates|yoga)-/.test(e.details?.slug||"")||/reformer|pilates|yoga|cadillac|wunda chair|springboard|ladder barrel/i.test([e.name,...e.equipment].join(" "));
 const balancedRequested=(a:AiInput)=>resistanceGoal(a)&&a.days>=3&&/\b(?:balanced|powerbuilding|full.body)\b/i.test(a.instructions)&&!/\b(?:only|no upper body|no lower body|no back|avoid back|no arms|avoid arms|no shoulders|avoid shoulders|no pull|avoid pull|no biceps|no triceps)\b/i.test(a.instructions);
 const movementPriority:Movement[]=["horizontal pull","vertical pull","horizontal push","vertical push","knee dominant","hip dominant","hamstring curl","shoulder isolation","biceps","triceps","calves","core"];
@@ -120,6 +130,8 @@ export function candidates(a:AiInput,source:string){
  const ranked=MASTER_EXERCISES.filter(e=>!(a.excluded||[]).includes(e.id)&&e.details&&e.equipment.length&& (a.equipment==="Custom equipment"?exactEquipmentCompatible(e.equipment,a.availableEquipment||[]):a.equipment==="Full gym"||e.equipment.every(q=>a.equipment==="Dumbbells"?/dumbbell|bodyweight|bench|mat/i.test(q):a.equipment==="Resistance bands"?/band|bodyweight|mat/i.test(q):/bodyweight|mat|none/i.test(q)))).filter(e=>a.level!=="Beginner"||e.details?.difficulty!=="Advanced").filter(e=>!aerobicOnly||e.details?.exerciseType==="Cardio"||(a.mandatory||[]).includes(e.id)).filter(e=>!resistanceGoal(a)||!mindBody(e)||/\b(?:pilates|yoga|reformer)\b/i.test(a.instructions)).filter(e=>!rules.some(r=>r.excluded&&liftMatches(e.name,r.family))).filter(e=>!gymBeginner||!/(?:archer|pistol|muscle.up|handstand|planche|human flag|front lever|back lever|reformer)/i.test(e.name)||a.instructions.toLowerCase().includes(e.name.toLowerCase())).map(e=>({e,score:(resistanceGoal(a)||gymBeginner?standardRank(e):0)+rules.reduce((n,r)=>n+(!r.excluded&&liftMatches(e.name,r.family)?(r.split&&conventionalDeadlift(e.name)?10000:1000):0),0)+words.reduce((n,w)=>n+(e.name.toLowerCase().includes(w)?5:e.primaryMuscles.join(" ").toLowerCase().includes(w)?2:0),0)+(isMind&&/pilates|yoga|mobility|stretch/i.test(JSON.stringify(e.details?.category))?8:0)})).sort((a,b)=>b.score-a.score);
  const result:Master[]=[];const seen=new Set<string>();
  const add=(e:Master)=>{if(!seen.has(e.id)&&result.length<125){seen.add(e.id);result.push(e);}};
+ // Requested aerobic modalities are protected from candidate truncation.
+ for(const id of requestedAerobic(a)){const entry=ranked.find(({e})=>e.id===id);if(!entry)throw new AiValidationError("incompatible_requirements");add(entry.e);}
  // Exact selected requirements take priority over general ranking and truncation.
  for(const id of a.mandatory||[]){const entry=ranked.find(({e})=>e.id===id);if(!entry)throw new AiValidationError("incompatible_requirements");add(entry.e);}
  // Preserve required lift families first, then round-robin across movement patterns.
@@ -246,6 +258,7 @@ export function planRequiredWeek(a:AiInput,allowed:ReturnType<typeof candidates>
  return slots;
 }
 export function estimatedSeconds(lines:string[]){
+ if(lines.length&&lines.every(line=>readPrescription(line).notes.includes("Gym Log aerobic phases"))){return lines.reduce((sum,line)=>{const e=readPrescription(line);return sum+60+(e.targets||[]).reduce((n,t)=>n+parseInt(t.reps,10)*(/min$/i.test(t.reps)?60:1),0);},0);}
  return lines.reduce((seconds,line)=>{const e=readPrescription(line),n=Number(e.sets),m=e.reps.match(/^(\d+)(?:\s*[-–]\s*(\d+))?/);const count=Number(m?.[2]||m?.[1]||10);
  const unilateral=/\b(?:single.arm|single.leg|one.arm|one.leg|split squat|lunge|step.up|pallof press)\b/i.test(e.name);
  const work=(isTimedTarget(e.reps)?count*(/min$/i.test(e.reps)?60:1):Math.max(20,count*3))*(unilateral?2:1);
@@ -328,11 +341,41 @@ function prescriptionWithRpe(name:string,sets:number,reps:string,rest:number,rpe
  const restText=rest+" sec";
  return writePrescription({name,sets:String(sets),reps,load:"",rest:restText,notes:""})+" · Uniform set target: "+JSON.stringify(["normal",reps,"",restText,String(rpe)]);
 }
+export function normalizeAerobicWeek(a:AiInput,week:AiSession[],allowed:ReturnType<typeof candidates>){
+ if(!simpleAerobic(a))return [];
+ const required=requestedAerobic(a),pool=allowed.filter(e=>e.kind==="Cardio"),selected:string[]=[];
+ if(required.length>a.days)return reject("incompatible_requirements");
+ for(let i=0;i<week.length;i++){
+  const e=week[i].exercises.map(readPrescription).find(x=>pool.some(p=>p.id===getMasterExercise(x.name)?.id));
+  const pick=e&&pool.find(p=>p.id===getMasterExercise(e.name)?.id);
+  if(!pick)return reject("exercise_id");
+  selected.push(pick.id);
+ }
+ for(const id of required)if(!selected.includes(id)){
+  const idx=selected.findIndex((old,i)=>!required.includes(old)||selected.indexOf(old)!==i);
+  if(idx<0||!pool.some(e=>e.id===id))return reject("incompatible_requirements");
+  selected[idx]=id;
+ }
+ for(let i=0;i<week.length;i++){
+  const picked=pool.find(e=>e.id===selected[i])!;
+  const raw=week[i].exercises.map(readPrescription).find(e=>getMasterExercise(e.name)?.id===picked.id);
+  const rawMinutes=raw?.reps.endsWith("min")?parseInt(raw.reps,10):15;
+  const max=Math.min(30,a.minutes-9),base=Math.max(5,Math.min(rawMinutes||15,max-(a.weeks>=3?2:0)));
+  week[i].title=picked.name+" — aerobic";
+  week[i].exercises=[prescriptionWithRpe(picked.name,1,base+" min",0,5)];
+ }
+ return ["Gym Log scheduled requested aerobic modalities and explicit gradual warm-up, steady work and cooldown phases."];
+}
 export function expandAiWeek(a:AiInput,week:AiSession[]){
  return Array.from({length:a.weeks},(_,i)=>{
  const phase=progressionPhase(a,i);
  return week.map(w=>({...w,offset:w.offset+i*7,exercises:w.exercises.map(line=>{
  const e=readPrescription(line),base=Number(e.targets?.[0]?.rpe||7);
+ if(simpleAerobic(a)&&getMasterExercise(e.name)?.details?.exerciseType==="Cardio"&&e.reps.endsWith("min")){
+  const main=Math.min(30,a.minutes-9,parseInt(e.reps,10)+Math.min(i,2));
+  const rest="0 sec",target=main+" min";
+  return writePrescription({...e,sets:"3",reps:target,rest,notes:"Gym Log aerobic phases: 5 min gradual warm-up, "+main+" min conversational main work, 3 min easy cooldown. Reduce intensity if speaking comfortably is difficult.",targets:[{type:"warm-up",reps:"5 min",rest,load:"",rpe:"3"},{type:"normal",reps:target,rest,load:"",rpe:"5"},{type:"normal",reps:"3 min",rest,load:"",rpe:"2"}]});
+ }
  const cap=a.level==="Beginner"?7:8;
  const rpe=Math.max(1,Math.min(cap,base+phase.rpeDelta));
  const sets=phase.deload?Math.max(1,Math.ceil(Number(e.sets)*0.6)):Number(e.sets);
@@ -386,7 +429,7 @@ export function qualityReview(a:AiInput,week:AiSession[]){
  const muscles=new Map<string,number>();
  for(const w of ordered)for(const line of w.exercises){const e=readPrescription(line);const master=MASTER_EXERCISES.find(x=>x.name===e.name);for(const muscle of master?.primaryMuscles||[]){const k=muscle.toLowerCase();muscles.set(k,(muscles.get(k)||0)+Number(e.sets));}}
  if(a.goal==="Strength"||a.goal==="Hypertrophy"){const high=[...muscles].filter(([m,n])=>n>22&&!["core","back"].includes(m)).map(([m,n])=>m+" ("+n+" sets)");if(high.length)warnings.push("Review high weekly primary-muscle volume: "+high.join(", ")+". Compound sets can overlap.");}
- return {warnings,movementVolume:weeklyMovementVolume(week),progression:(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3?"Gym Log applies a conservative four-week effort cycle, with reduced sets and RPE every fourth week. No fixed load increases.":"Repeating base week; adjust targets to the trainee's needs.",requirements:[...(a.mandatory||[]).map(id=>"Include "+(MASTER_EXERCISES.find(e=>e.id===id)?.name||id)+" each week"),...(a.excluded||[]).map(id=>"Exclude "+(MASTER_EXERCISES.find(e=>e.id===id)?.name||id)),...weeklyRequirements(a.instructions).map(r=>r.excluded?"Exclude "+r.family:r.focus?"Include "+r.family+" (one planned training day/week)":r.days+" "+r.family+" training days/week"+(r.split?" (one conventional, one variation)":""))]};
+ return {warnings,movementVolume:weeklyMovementVolume(week),progression:simpleAerobic(a)?"Gym Log increases conversational main-work duration gradually across the first three weeks, then consolidates at a comfortable effort within the time limit. Each workout includes explicit warm-up and cooldown targets.":(a.goal==="Strength"||a.goal==="Hypertrophy")&&a.weeks>=3?"Gym Log applies a conservative four-week effort cycle, with reduced sets and RPE every fourth week. No fixed load increases.":"Repeating base week; adjust targets to the trainee's needs.",requirements:[...(a.mandatory||[]).map(id=>"Include "+(MASTER_EXERCISES.find(e=>e.id===id)?.name||id)+" each week"),...(a.excluded||[]).map(id=>"Exclude "+(MASTER_EXERCISES.find(e=>e.id===id)?.name||id)),...weeklyRequirements(a.instructions).map(r=>r.excluded?"Exclude "+r.family:r.focus?"Include "+r.family+" (one planned training day/week)":r.days+" "+r.family+" training days/week"+(r.split?" (one conventional, one variation)":""))]};
 }
 /** Accept only complete, unambiguous numbering conventions for a locked schedule.
  * Map by the entire set, not by each individual number. Keep server-owned recovery days.
@@ -442,8 +485,9 @@ export function validateProgram(raw:unknown,a:AiInput,allowed:ReturnType<typeof 
  }else week.push({offset:w.day,title:w.title.trim(),exercises:lines});
  }
  week.sort((x,y)=>x.offset-y.offset);
+ const aerobicNotes=normalizeAerobicWeek(a,week,allowed);
  const timeNotes=fitSessionTime(a,week,planned);
- const balanceNotes=[...timeNotes,...fillBeginnerPush(a,week,allowed),...balanceStrengthWeek(a,week,allowed,planned)];
+ const balanceNotes=[...aerobicNotes,...timeNotes,...fillBeginnerPush(a,week,allowed),...balanceStrengthWeek(a,week,allowed,planned)];
  // Titles are never proof of lift inclusion. Repair misleading titles after all exercise adjustments.
  let titleCorrections=0;
  for(const w of week){

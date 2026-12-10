@@ -1,6 +1,6 @@
 // One-time, synthetic benchmark. Ordinary builds do not spend credits.
-const RUN="intelligence-v1.2-retest-20261210";
-const COMMIT_MESSAGE="Run bounded V1.2 retest of six previously rejected scenarios";
+const RUN="intelligence-v1.3-aerobic-20261210";
+const COMMIT_MESSAGE="Run focused V1.3 aerobic programming regression";
 if(process.env.VERCEL_ENV!=="production"||process.env.VERCEL_GIT_COMMIT_MESSAGE?.trim()!==COMMIT_MESSAGE){process.exit(0);}
 const fs=require("node:fs"),ts=require("typescript");
 require.extensions[".ts"]=(mod,filename)=>mod._compile(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,filename);
@@ -17,13 +17,13 @@ const allCases=[
  {id:"endurance-01",input:{...base,goal:"Endurance",level:"Beginner",equipment:"Full gym",days:3,minutes:30,instructions:"Improve aerobic fitness with treadmill walking and stationary cycling. Keep most work conversational, include warm-up and cooldown. No high-intensity sprinting."}}
 ];
 const comparisonCases=[...allCases,{id:"custom-flat-bench",input:{...base,goal:"Hypertrophy",equipment:"Custom equipment",availableEquipment:["dumbbells","bench"],days:3,minutes:45,instructions:"Only dumbbells and a flat bench. No incline bench, pull-up bar, bands, cables, barbells or machines. Full body with balanced muscle growth."}},{id:"custom-bands-only",input:{...base,goal:"General fitness",level:"Beginner",equipment:"Custom equipment",availableEquipment:["resistance bands"],days:3,minutes:30,instructions:"Only resistance bands and floor space. No bench, dumbbells, rack, pull-up bar or cable machine. Simple repeatable workouts."}}];
-const cases=comparisonCases.filter(c=>!['yoga-01','custom-bands-only'].includes(c.id));
+const cases=comparisonCases.filter(c=>c.id==='endurance-01');
 async function main(){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(url!=="https://nhqzdmivnfxjkokxqxqf.supabase.co"||!key||!process.env.GYMLOG_AI_LIVE_GATEWAY_KEY||process.env.GYMLOG_AI_OWNER_BILLING_TEST!=="true"){console.log("Benchmark blocked: owner production environment is not configured; no calls made.");return;}
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  const cost=cases.reduce((n,c)=>n+creditsFor(c.input.weeks),0);
- if(cost!==12)throw Error("Unexpected benchmark allocation");
+ if(cost!==2)throw Error("Unexpected benchmark allocation");
  const budget=await db.from("gl_ai_budget").select("enabled,funded_cents,reserved_cents").eq("id",true).single();
  if(budget.error||!budget.data?.enabled||budget.data.funded_cents-budget.data.reserved_cents<cost*5){console.log("Benchmark blocked: insufficient existing global headroom.");return;}
  // Atomic one-time claim: a repeated build cannot claim the same run or resend a request.

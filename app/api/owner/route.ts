@@ -56,7 +56,7 @@ export async function POST(req:Request){
  try{const s=await ownerSession(req);if(!s?.access.admin)return json({error:"Owner access required."},403);
  const reader=req.body?.getReader();if(!reader)return json({error:"Missing request."},400);const chunks:Uint8Array[]=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2048){await reader.cancel();return json({error:"Request too large."},413);}chunks.push(value);}
  const d=JSON.parse(Buffer.concat(chunks).toString("utf8"));
- if(s.environment==="production")return json({error:"Production owner controls are not enabled yet."},403);
+ if(s.environment==="production"&&d?.action!=="resend_verification")return json({error:"Production owner controls are not enabled yet."},403);
  if(d?.action==="resend_verification"){
   if(d.confirm!=="RESEND_VERIFICATION"||typeof d.userId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(d.userId))return json({error:"Confirm a valid account before resending."},400);
   const {data,error}=await s.db.auth.admin.getUserById(d.userId);const u=data?.user;

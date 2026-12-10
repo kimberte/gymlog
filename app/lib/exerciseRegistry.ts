@@ -1,4 +1,4 @@
-import {ENRICHED_EXERCISES} from "./exerciseEnrichment";
+import {ADDITIONAL_ENRICHED_EXERCISES,ENRICHED_EXERCISES} from "./exerciseEnrichment";
 import {MIND_BODY_EXERCISES} from "./mindBodyExercises";
 // One exercise identity registry, backed by the existing authored source records.
 // Exact/explicit aliases only. Do not infer ambiguous equipment or movement variants.
@@ -458,7 +458,7 @@ export const EXERCISE_ALIAS_GROUPS:readonly (readonly string[])[]=[
 ];
 const aliases=new Map<string,string>();
 for(const [name,...other] of EXERCISE_ALIAS_GROUPS)for(const a of [name,...other])aliases.set(key(a),name);
-const rawPublic=Array.from(new Map([...EXERCISE_DATABASE,...CORE_EXERCISES,...CORE_EXERCISES_2,...MIND_BODY_EXERCISES,...ENRICHED_EXERCISES].map(e=>[e.slug,e])).values());
+const rawPublic=Array.from(new Map([...EXERCISE_DATABASE,...CORE_EXERCISES,...CORE_EXERCISES_2,...MIND_BODY_EXERCISES].map(e=>[e.slug,e])).values());
 const names=new Map<string,string>();
 for(const n of EXERCISES)names.set(key(n),n);
 for(const e of rawPublic)if(!names.has(key(e.name)))names.set(key(e.name),e.name);
@@ -472,6 +472,12 @@ const oldSlugs=new Map<string,string>();
 for(const e of rawPublic){const row=ensure(e.name);oldSlugs.set(e.slug,row.id);
  // Prefer the directly corresponding authored record; otherwise keep the first real record.
  if(!row.details||key(e.name)===key(row.name)&&key(row.details.name)!==key(row.name)){row.details=e;row.slug=e.slug;row.primaryMuscles=[...e.primaryMuscles];row.equipment=[...e.equipment];}
+}
+// Preserve existing detailed records and public slugs; only enrich name-only identities.
+for(const e of [...ENRICHED_EXERCISES,...ADDITIONAL_ENRICHED_EXERCISES]){
+ const row=records.get(exerciseIdentityKey(e.name));if(!row||row.details)continue;
+ const slug=oldSlugs.has(e.slug)&&oldSlugs.get(e.slug)!==row.id?"gym-log-"+e.slug:e.slug;
+ row.details={...e,slug,name:row.name};row.slug=slug;row.primaryMuscles=[...e.primaryMuscles];row.equipment=[...e.equipment];oldSlugs.set(slug,row.id);
 }
 for(const [name,...other] of EXERCISE_ALIAS_GROUPS){const row=ensure(name);for(const a of other)if(a!==name&&!row.aliases.includes(a))row.aliases.push(a);}
 export const MASTER_EXERCISES=Array.from(records.values()).sort((a,b)=>a.name.localeCompare(b.name));

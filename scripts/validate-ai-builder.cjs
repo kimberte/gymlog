@@ -202,3 +202,6 @@ const regV15=require("../app/lib/exerciseRegistry.ts");const builderV15=require(
 console.log("V1.5 anchor and movement classification tests passed.");
 
 const benchmarkV15=require("./ai-benchmark-scenarios.cjs").scenarios;assert.equal(benchmarkV15.length,60);assert.equal(new Set(benchmarkV15.map(c=>c.id)).size,60);for(const c of benchmarkV15)parseInput(c.input);console.log("60 unique benchmark scenarios passed input validation.");
+
+assert.equal(exactEquipmentCompatible(["Cable machine or resistance bands + band anchor"],["resistance bands"]),false);assert.equal(exactEquipmentCompatible(["Cable machine or resistance bands + band anchor"],["resistance bands","band anchor"]),true);assert.equal(exactEquipmentCompatible(["Cable machine or resistance bands + band anchor"],["cable machine"]),true);assert.equal(exactEquipmentCompatible(["Cable machine or resistance bands + band anchor"],["band anchor"]),false);
+const noAnchorV151=candidates(parseInput({...input,equipment:"Custom equipment",availableEquipment:["resistance bands"],goal:"General fitness",level:"Beginner"}),"");assert.ok(!noAnchorV151.some(e=>/^pallof press$/i.test(e.name)));console.log("Compound equipment alternative tests passed.");

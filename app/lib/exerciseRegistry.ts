@@ -489,6 +489,7 @@ const setupRequirements:Record<string,string[]>={
  "Chest-supported dumbbell row":["Dumbbells","Incline bench"],
  "Band Pull Through":["Resistance bands","Band anchor"],
  "Banded face pull":["Resistance bands","Band anchor"],
+ "Pallof press":["Cable machine or resistance bands + band anchor"],
  "Band Row":["Resistance bands","Band anchor"],
  "Band Lat Pulldown":["Resistance bands","Band anchor"],
  "Band Chest Press":["Resistance bands","Band anchor"],

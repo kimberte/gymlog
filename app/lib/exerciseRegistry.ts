@@ -475,7 +475,7 @@ for(const e of rawPublic){const row=ensure(e.name);oldSlugs.set(e.slug,row.id);
 }
 // Preserve existing detailed records and public slugs; only enrich name-only identities.
 for(const e of [...ENRICHED_EXERCISES,...ADDITIONAL_ENRICHED_EXERCISES]){
- const row=records.get(exerciseIdentityKey(e.name));if(!row||row.details)continue;
+ const row=records.get(exerciseIdentityKey(e.name))||(e.name==="Reverse hack squat"?ensure(e.name):undefined);if(!row||row.details)continue;
  const slug=oldSlugs.has(e.slug)&&oldSlugs.get(e.slug)!==row.id?"gym-log-"+e.slug:e.slug;
  row.details={...e,slug,name:row.name};row.slug=slug;row.primaryMuscles=[...e.primaryMuscles];row.equipment=[...e.equipment];oldSlugs.set(slug,row.id);
 }

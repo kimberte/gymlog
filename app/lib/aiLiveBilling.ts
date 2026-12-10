@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import {INDIVIDUAL_PRO} from "./individualProPlan";
 import {findAccountBilling} from "./accountBillingClosure";
 import {createClient} from "@supabase/supabase-js";
 export type LiveAiMode="individual"|"trainer";
@@ -13,9 +14,9 @@ export function liveAiStripe(){
  return new Stripe(key!,{timeout:12000,maxNetworkRetries:0});
 }
 export function liveAiPlan(mode:LiveAiMode){
- const price=mode==="trainer"?process.env.GYMLOG_AI_LIVE_TRAINER_PRICE_ID:process.env.GYMLOG_AI_LIVE_INDIVIDUAL_PRICE_ID;
- if(!price?.startsWith("price_")||process.env.GYMLOG_AI_LIVE_INDIVIDUAL_PRICE_ID===process.env.GYMLOG_AI_LIVE_TRAINER_PRICE_ID)throw Error("Live AI prices not configured");
- return {price,amount:mode==="trainer"?999:599,credits:mode==="trainer"?300:100,product:mode==="trainer"?"prod_Vm97YJ6XmENjJK":"prod_Vm97fSVaxj8At7",taxCode:mode==="trainer"?"txcd_10103001":"txcd_10103000"};
+ const price=mode==="trainer"?process.env.GYMLOG_AI_LIVE_TRAINER_PRICE_ID:INDIVIDUAL_PRO.price;
+ if(!price?.startsWith("price_")||INDIVIDUAL_PRO.price===process.env.GYMLOG_AI_LIVE_TRAINER_PRICE_ID)throw Error("Live AI prices not configured");
+ return {price,amount:mode==="trainer"?999:INDIVIDUAL_PRO.amount,credits:mode==="trainer"?300:INDIVIDUAL_PRO.credits,product:mode==="trainer"?"prod_Vm97YJ6XmENjJK":"prod_Vm97fSVaxj8At7",taxCode:mode==="trainer"?"txcd_10103001":"txcd_10103000"};
 }
 export async function liveAiSession(req:Request,ignoreAiGenerationBlock=false){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -55,7 +56,7 @@ export async function existingPro(s:LiveAiSession,stripe:Stripe){return Boolean(
 export async function liveAiSubscriptions(stripe:Stripe,s:LiveAiSession,mode:LiveAiMode,customer:string){
  const c=await stripe.customers.retrieve(customer);if(c.deleted||!c.livemode||!liveAiMatches(c.metadata,s.user.id,mode))throw Error("Unexpected AI customer");
  const plan=liveAiPlan(mode),list=await stripe.subscriptions.list({customer,status:"all",limit:100});
- if(list.has_more||list.data.some(x=>!x.livemode||!liveAiMatches(x.metadata,s.user.id,mode)||x.items.data.length!==1||x.items.data[0].price.id!==plan.price||x.items.data[0].price.unit_amount!==plan.amount||x.items.data[0].price.currency!=="usd"||x.items.data[0].price.recurring?.interval!=="month"||x.items.data[0].price.recurring?.interval_count!==1||x.items.data[0].quantity!==1))throw Error("Unexpected live AI subscription");
+ if(list.has_more||list.data.some(x=>!x.livemode||!liveAiMatches(x.metadata,s.user.id,mode)||x.items.data.length!==1||!((x.items.data[0].price.id===plan.price&&x.items.data[0].price.unit_amount===plan.amount)||(mode==="individual"&&["canceled","incomplete_expired"].includes(x.status)&&x.items.data[0].price.id===INDIVIDUAL_PRO.legacyAiPrice&&x.items.data[0].price.unit_amount===599))||x.items.data[0].price.currency!=="usd"||x.items.data[0].price.recurring?.interval!=="month"||x.items.data[0].price.recurring?.interval_count!==1||x.items.data[0].quantity!==1))throw Error("Unexpected live AI subscription");
  const active=list.data.filter(x=>!["canceled","incomplete_expired"].includes(x.status));if(active.length>1)throw Error("Duplicate live AI subscription");
  return active[0]??null;
 }
@@ -88,4 +89,14 @@ export async function verifyPaidAiInvoice(stripe:Stripe,sub:Stripe.Subscription,
  const charge=await stripe.charges.retrieve(chargeId);
  if(!charge.livemode||idOf(charge.customer)!==customer||!charge.paid||!charge.captured||charge.refunded||charge.amount_refunded>0||charge.disputed||charge.currency!=="usd"||charge.amount<invoice.amount_paid)return null;
  return invoice;
+}
+
+/** Only a verified authenticated account may receive the one-time trial allowance. */
+export async function readIndividualIncludedPeriod(s:LiveAiSession){
+ const paid=await readLivePaidPeriod(s,"individual");if(paid)return {...paid,source:"live_paid" as const};
+ const confirmed=s.user.email_confirmed_at,now=Date.now(),start=Date.parse(confirmed||"");
+ if(!Number.isFinite(start)||start>now||start+INDIVIDUAL_PRO.trialDays*86400000<=now)return null;
+ const used=await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode","individual").eq("credit_source","individual_trial").is("support_recredited_at",null).not("status","in","(invalid,failed)");
+ if(used.error)throw used.error;
+ return {source:"individual_trial" as const,subscription:null,invoice:null,periodStart:null,periodEnd:new Date(start+INDIVIDUAL_PRO.trialDays*86400000).toISOString(),allowance:INDIVIDUAL_PRO.trialCredits,remaining:Math.max(0,INDIVIDUAL_PRO.trialCredits-(used.data||[]).reduce((n,r)=>n+r.credits,0))};
 }

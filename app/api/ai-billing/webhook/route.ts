@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import {INDIVIDUAL_PRO} from "../../../lib/individualProPlan";
 import {stopLateClosedSubscription,stopDependentTrainerAi} from "../../../lib/accountBillingClosure";
 import {createClient} from "@supabase/supabase-js";
 
@@ -17,10 +18,10 @@ function config(){
  const key=live?process.env.STRIPE_SECRET_KEY:process.env.GYMLOG_AI_SANDBOX_STRIPE_KEY;
  const secret=live?process.env.GYMLOG_AI_LIVE_WEBHOOK_SECRET:process.env.GYMLOG_AI_SANDBOX_WEBHOOK_SECRET;
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
- const individual=live?process.env.GYMLOG_AI_LIVE_INDIVIDUAL_PRICE_ID:"price_1UkUo3H9kXz57LDNdNubpb5K";
+ const individual=live?INDIVIDUAL_PRO.price:"price_1UkUo3H9kXz57LDNdNubpb5K";
  const trainer=live?process.env.GYMLOG_AI_LIVE_TRAINER_PRICE_ID:"price_1UkUo5H9kXz57LDNu15ar0eS";
  if(!key||!(live?/^[sr]k_live_/:/^[sr]k_test_/).test(key)||!secret?.startsWith("whsec_")||!individual?.startsWith("price_")||!trainer?.startsWith("price_")||individual===trainer||url!=="https://nhqzdmivnfxjkokxqxqf.supabase.co"||!service)return null;
- return {live,environment:live?"live":"sandbox",app:live?"gym_log_ai_live":"gym_log_ai_sandbox",table:live?"gl_ai_live_billing":"gl_ai_sandbox_billing",plans:{individual:{price:individual,amount:599},trainer:{price:trainer,amount:999}},secret,key,url,service};
+ return {live,environment:live?"live":"sandbox",app:live?"gym_log_ai_live":"gym_log_ai_sandbox",table:live?"gl_ai_live_billing":"gl_ai_sandbox_billing",plans:{individual:{price:individual,amount:live?INDIVIDUAL_PRO.amount:599},trainer:{price:trainer,amount:999}},secret,key,url,service};
 }
 export async function POST(req:Request){
  const cfg=config();if(!cfg)return response("AI billing webhook not configured",503);
@@ -58,7 +59,7 @@ export async function POST(req:Request){
   const cust=await stripe.customers.retrieve(customer);
   if(cust.deleted||cust.livemode!==cfg.live||!matches(cust.metadata))throw Error("Unexpected AI customer");
   const list=await stripe.subscriptions.list({customer,status:"all",limit:100});
-  if(list.has_more||list.data.some(s=>s.livemode!==cfg.live||!matches(s.metadata)||s.items.data.length!==1||s.items.data[0].price.id!==expected.price||s.items.data[0].price.currency!=="usd"||s.items.data[0].price.unit_amount!==expected.amount||s.items.data[0].price.recurring?.interval!=="month"||s.items.data[0].price.recurring?.interval_count!==1||s.items.data[0].quantity!==1))throw Error("Unexpected AI subscriptions");
+  if(list.has_more||list.data.some(s=>s.livemode!==cfg.live||!matches(s.metadata)||s.items.data.length!==1||!((s.items.data[0].price.id===expected.price&&s.items.data[0].price.unit_amount===expected.amount)||(cfg.live&&mode==="individual"&&["canceled","incomplete_expired"].includes(s.status)&&s.items.data[0].price.id===INDIVIDUAL_PRO.legacyAiPrice&&s.items.data[0].price.unit_amount===599))||s.items.data[0].price.currency!=="usd"||s.items.data[0].price.recurring?.interval!=="month"||s.items.data[0].price.recurring?.interval_count!==1||s.items.data[0].quantity!==1))throw Error("Unexpected AI subscriptions");
   const active=list.data.filter(s=>!["canceled","incomplete_expired"].includes(s.status));
   if(active.length>1)throw Error("Duplicate AI subscriptions");
   const sub=active[0]??list.data.sort((a,b)=>b.created-a.created)[0];

@@ -75,7 +75,7 @@ export async function POST(req:Request){
  if(sessionId){
  const previous=await stripe.checkout.sessions.retrieve(sessionId);
  if(!verify(previous))throw Error("Unexpected stored checkout");
- if(previous.status==="open"&&safeLink(previous.url,"checkout"))return json({url:previous.url});
+ if(previous.status==="open"&&safeLink(previous.url,"checkout")){const items=await stripe.checkout.sessions.listLineItems(previous.id,{limit:2});if(!items.has_more&&items.data.length===1&&items.data[0].price?.id===plan.price)return json({url:previous.url});return json({error:"An earlier checkout is still open. Please wait for it to expire."},409);}
  if(previous.status!=="expired"&&previous.status!=="complete")throw Error("Unexpected checkout status");
  if(previous.status==="complete"&&idOf(previous.subscription)){
  const previousSub=await stripe.subscriptions.retrieve(idOf(previous.subscription)!);

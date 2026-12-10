@@ -1,6 +1,6 @@
 // One-time, synthetic benchmark. Ordinary builds do not spend credits.
-const RUN="intelligence-v1.5.1-anchor-20261210";
-const COMMIT_MESSAGE="Verify anchor-free band plan with compound equipment alternatives";
+const RUN="intelligence-v1.6-mindbody-20261210";
+const COMMIT_MESSAGE="Run bounded V1.6 mind-body and hypertrophy comparison";
 if(process.env.VERCEL_ENV!=="production"||process.env.VERCEL_GIT_COMMIT_MESSAGE?.trim()!==COMMIT_MESSAGE){process.exit(0);}
 const fs=require("node:fs"),ts=require("typescript");
 require.extensions[".ts"]=(mod,filename)=>mod._compile(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,filename);
@@ -8,21 +8,21 @@ const {createClient}=require("@supabase/supabase-js");
 const {parseInput,creditsFor}=require("../app/lib/aiBuilder.ts");
 const {prepare,generate}=require("../app/lib/aiBuilderServer.ts");
 const {scenarios}=require("./ai-benchmark-scenarios.cjs");
-const selected=["custom-bands-only"];
+const selected=["yoga-01","pilates-mat-01","yoga-restorative","pilates-intermediate","yoga-short","hypertrophy-ppl","hypertrophy-glutes","hypertrophy-20min"];
 const cases=selected.map(id=>{const c=scenarios.find(s=>s.id===id);if(!c)throw Error("Unknown benchmark case");return c;});
 async function main(){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(url!=="https://nhqzdmivnfxjkokxqxqf.supabase.co"||!key||!process.env.GYMLOG_AI_LIVE_GATEWAY_KEY||process.env.GYMLOG_AI_OWNER_BILLING_TEST!=="true"){console.log("Benchmark blocked: owner production environment is not configured; no calls made.");return;}
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  const cost=cases.reduce((n,c)=>n+creditsFor(c.input.weeks),0);
- if(cost!==2)throw Error("Unexpected benchmark allocation");
+ if(cost!==14)throw Error("Unexpected benchmark allocation");
  const budget=await db.from("gl_ai_budget").select("enabled,funded_cents,reserved_cents").eq("id",true).single();
  if(budget.error||!budget.data?.enabled||budget.data.funded_cents-budget.data.reserved_cents<cost*5){console.log("Benchmark blocked: insufficient existing global headroom.");return;}
  // Atomic one-time claim: a repeated build cannot claim the same run or resend a request.
  const claim=await db.from("gl_ai_benchmark_runs").update({status:"running",started_at:new Date().toISOString()}).eq("id",RUN).eq("status","pending").eq("pilot_credits",cost).eq("max_credits",120).select("id").maybeSingle();
  if(claim.error||!claim.data){console.log("Benchmark not claimed; no calls made.");return;}
  const results=[];
- // At most two concurrent calls, at most six total scenarios, no retries.
+ // At most two concurrent calls, at most eight total scenarios, no retries.
  for(let i=0;i<cases.length;i+=2){
   const batch=await Promise.all(cases.slice(i,i+2).map(async c=>{
    const start=Date.now();let input,prepared;const observations=[];

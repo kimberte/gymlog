@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import AiBuilder from "./components/AiBuilder";
+import {trackActivation} from "./lib/activation";
 import MyPrograms from "./components/MyPrograms";
 import useAiPreviewAccess,{useAiOfferVisibility} from "./components/useAiPreviewAccess";
 import type {AiProgram} from "./lib/aiBuilder";
@@ -210,7 +211,7 @@ export default function HomePage() {
     setConfirmBulkDelete(false); setMultiSelect(false); setSelectedDates([]);
     showToast(removedIds.length?"Workouts deleted. Trainer assignments require new approval.":"Workouts deleted — Undo available");
   }
-  function importAi(p:AiProgram,start:string){if(!sessionUserId||localStorage.getItem("gym-log-workouts-owner")!==sessionUserId)return;const result=importAiCalendar(workouts,p,start);if("error" in result){window.alert(result.error);return;}if(!window.confirm("Add "+result.count+" editable personal workouts without replacing existing entries?"))return;setUndoSnapshot(workouts);setWorkouts(result.workouts);void requestBackup(result.workouts);setAiOpen(false);setMyProgramsOpen(false);showToast("Program added — Undo available");}
+  function importAi(p:AiProgram,start:string){if(!sessionUserId||localStorage.getItem("gym-log-workouts-owner")!==sessionUserId)return;const result=importAiCalendar(workouts,p,start);if("error" in result){window.alert(result.error);return;}if(!window.confirm("Add "+result.count+" editable personal workouts without replacing existing entries?"))return;setUndoSnapshot(workouts);setWorkouts(result.workouts);void requestBackup(result.workouts);setAiOpen(false);setMyProgramsOpen(false);showToast("Program added — Undo available");void trackActivation("program_imported");}
   function beginMove(dates:string[],entryId?:string){const chosen=dates.filter(key=>getDayEntries(workouts,key).length).sort();if(!chosen.length){showToast("No workouts to move");return;}setMoveRequest({dates:chosen,entryId});setMoveDate(chosen[0]);setMoveError("");setHoldDate(null);}
   function confirmMove(){if(!moveRequest)return;const result=moveWorkoutDates(workouts,moveRequest.dates,moveDate,moveRequest.entryId);if("error" in result){setMoveError(result.error);return;}setUndoSnapshot(workouts);setWorkouts(result.workouts);void requestBackup(result.workouts);setMoveRequest(null);setMultiSelect(false);setSelectedDates([]);showToast("Workouts moved — Undo available");}
   function undoBulkChange() {

@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {supabase} from "../lib/supabaseClient";
+import {trackActivation} from "../lib/activation";
 import {PROGRAMS} from "../lib/programs";
 import {describeAttempt,supportDraftKey,type SupportDraft} from "../lib/supportDraft";
 import AiExercisePicker from "./AiExercisePicker";
@@ -18,6 +19,7 @@ export async function aiFetch(path:string,body?:unknown){
 }
 export function AiSample(){return <section className="gl-ai-panel"><div className="gl-ai-kicker">✦ AI BUILDER · DEMO</div><h3>From training goals to an editable program</h3><p>Example request: 4 weeks of full-body strength, 3 days per week, 60 minutes, full gym.</p><div className="gl-ai-summary"><strong>{example.name}</strong><small>4 weeks · 12 workouts · structured targets</small></div><details><summary>See a sample workout</summary><ul>{example.sessions[0].exercises.map(e=><li key={e}>{formatProgramPrescription(e)}</li>)}</ul></details></section>;}
 export default function AiBuilder({mode,onApply,onClose,testFixture}:{mode:AiMode;onApply?:(p:AiProgram,start:string)=>void;onClose?:()=>void;testFixture?:AiProgram}){
+ useEffect(()=>{if(mode==="individual"&&!testFixture)void trackActivation("ai_opened")},[mode,testFixture]);
  const [input,setInput]=useState<AiInput>({goal:"Strength",level:"Intermediate",equipment:"Full gym",weeks:4,days:3,minutes:60,instructions:"",source:""});
  const [remaining,setRemaining]=useState<number|null>(null),[enabled,setEnabled]=useState(false),[saved,setSaved]=useState<{id:string;name:string}[]>([]),[admin,setAdmin]=useState(false),[message,setMessage]=useState("Checking AI access…"),[busy,setBusy]=useState(false),[result,setResult]=useState<AiProgram|null>(null),[reviewWeek,setReviewWeek]=useState(0),[start,setStart]=useState(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");});
  const release=useAiRelease();const live=release.environment==="live";const api=live?"/api/ai-builder/live":"/api/ai-builder";

@@ -66,6 +66,8 @@ export default function SettingsModal({
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [sessionUserId, setSessionUserId] = useState<string | null>(null);
+  const [ownerAccess,setOwnerAccess]=useState(false);
+  useEffect(()=>{let alive=true;setOwnerAccess(false);if(!sessionUserId)return;void(async()=>{try{const {data}=await supabase.auth.getSession();if(data.session?.user.id!==sessionUserId)return;const r=await fetch("/api/owner/access",{headers:{Authorization:"Bearer "+data.session.access_token},cache:"no-store"});const x=await r.json();if(alive&&r.ok)setOwnerAccess(x.owner===true);}catch{}})();return()=>{alive=false}},[sessionUserId]);
 
   const [authLoading, setAuthLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -744,7 +746,7 @@ async function updatePassword() {
           {sessionEmail ? (
             <div style={{ marginTop: 8, fontSize: 13 }}>
               Signed in as <strong>{sessionEmail}</strong>
-              {sessionUserId&&<ProfilePhotoSettings key={sessionUserId} userId={sessionUserId}/>}
+              {sessionUserId&&<ProfilePhotoSettings key={sessionUserId} userId={sessionUserId}/>} {ownerAccess&&<p><Link className="app-link" href="/owner">Owner dashboard →</Link></p>}
               <button
                 onClick={signOut}
                 style={{

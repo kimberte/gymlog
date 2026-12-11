@@ -1,4 +1,6 @@
 "use client";
+
+import {trackActivation} from "../lib/activation";
 import {
   useEffect,
   useMemo,
@@ -1077,6 +1079,7 @@ function exerciseGroupVolume(indices: number[]) {
     setEntries(nextEntries);
     persistEntriesToWorkouts(nextEntries,confirmedDraft);
     if(nextCompletedAt&&workoutRest&&!demoMode)toolTimer.reset();if(nextCompletedAt&&demoMode&&uxPreview)setDemoRestUntil(null);
+    if(nextCompletedAt&&!demoMode)void trackActivation("workout_completed");
     toast(nextCompletedAt?"Workout completed":"Workout reopened — logged sets kept");
     }catch(err){toast("Could not update workout. Please try again.");}finally{completionLock.current=false;setCompletionBusy(false);}
   }

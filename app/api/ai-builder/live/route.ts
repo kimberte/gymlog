@@ -1,3 +1,4 @@
+import {AI_NOTICE_VERSION} from "../../../lib/aiNotice";
 import {NextResponse} from "next/server";
 import {liveAiEnabled,liveAiSession,readIndividualIncludedPeriod,isLiveAiMode,ownerBillingPilot} from "../../../lib/aiLiveBilling";
 import {readTrainerIncludedPeriod} from "../../../lib/trainerAiEntitlement";
@@ -39,12 +40,14 @@ export async function POST(req:Request){
  const mode=body?.mode,id=body?.requestId;if(!isLiveAiMode(mode)||typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return json({error:"Invalid request."},400);
  const owner=await ownerBillingPilot(s,mode),ownerTest=body.ownerTest===true;
  if(ownerTest&&!owner)return json({error:"Owner test access required."},403);
+ if(!owner&&(body?.acknowledged!==true||body?.noticeVersion!==AI_NOTICE_VERSION))return json({error:"Review and accept the AI safety and privacy notice before generating."},400);
  const pilot=owner&&(ownerTest||!liveAiEnabled("generation"));
  if(!pilot&&!liveAiEnabled("generation"))return json({error:"AI generation has not been released."},403);
  if(await accountClosing(s.db,s.user.id))return json({error:"Account closure in progress."},409);
  // Owner test source is restricted to the verified owner; all other requests require current paid entitlement.
  let a,p;try{a=parseInput(body.input);p=prepare(a,await sourceFor(s,a,mode));}catch(e){return json({error:e instanceof AiValidationError&&e.code==="incompatible_requirements"?"Your required and excluded exercises conflict, or do not fit the selected equipment or schedule. No credits used.":"Review your program preferences. No credits used."},400);}
  const period=ownerTest?null:mode==="trainer"?await readTrainerIncludedPeriod(s):await readIndividualIncludedPeriod(s);if(!ownerTest&&!period)return json({error:mode==="trainer"?"An active trainer membership or trial is required.":"An active Pro subscription or trial is required.",remaining:0},403);
+ if(!owner){const ack=await s.db.from("gl_ai_notice_acceptance").upsert({user_id:s.user.id,mode,version:AI_NOTICE_VERSION},{onConflict:"user_id,mode,version",ignoreDuplicates:true});if(ack.error)return json({error:"Could not record AI notice acceptance. Please try again; no credits used."},503);}
  const source=ownerTest?"owner_test":period&&"source" in period?period.source:"live_paid";
  const {data:r,error}=ownerTest?await s.db.rpc("gl_ai_reserve",{p_user:s.user.id,p_mode:mode,p_id:id,p_weeks:a.weeks}):source==="individual_trial"?await s.db.rpc("gl_ai_reserve_individual_trial",{p_user:s.user.id,p_id:id,p_weeks:a.weeks,p_confirmed_at:s.user.email_confirmed_at}):source==="trainer_bundle"||source==="trainer_trial"?await s.db.rpc("gl_ai_reserve_trainer_bundle",{p_user:s.user.id,p_id:id,p_weeks:a.weeks,p_source:source,p_subscription:period!.subscription,p_period_start:period!.periodStart,p_period_end:period!.periodEnd,p_invoice:period!.invoice}):await s.db.rpc("gl_ai_reserve_live_paid",{p_user:s.user.id,p_mode:mode,p_id:id,p_weeks:a.weeks,p_subscription:period!.subscription,p_period_start:period!.periodStart,p_period_end:period!.periodEnd,p_invoice:period!.invoice});
  if(error||!r)return json({error:"Credit or spending reservation unavailable; no AI request made."},503);

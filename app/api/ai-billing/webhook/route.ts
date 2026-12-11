@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import {verifyPaidAiInvoice} from "../../../lib/aiLiveBilling";
 import {INDIVIDUAL_PRO} from "../../../lib/individualProPlan";
 import {stopLateClosedSubscription,stopDependentTrainerAi} from "../../../lib/accountBillingClosure";
 import {createClient} from "@supabase/supabase-js";
@@ -70,6 +71,7 @@ export async function POST(req:Request){
   // This is an observational snapshot only. Access remains gated by a fresh paid invoice and the generation ledger.
   const result=await db.rpc("gl_ai_record_billing_event",{p_environment:cfg.environment,p_event:event.id,p_type:event.type,p_user:user,p_mode:mode,p_customer:customer,p_subscription:sub.id,p_status:sub.status,p_start:iso(item.current_period_start),p_end:iso(item.current_period_end),p_cancel:iso(sub.cancel_at),p_cancel_end:sub.cancel_at_period_end,p_invoice:invoiceId,p_invoice_status:invoice?.status??null,p_observed:observed});
   if(result.error||!result.data?.ok)throw Error("Snapshot not stored");
+  if(cfg.live&&mode==="individual"&&user!==process.env.GYMLOG_OWNER_ID&&sub.status==="active"&&invoiceId&&item.current_period_start&&item.current_period_end){try{const proof=await verifyPaidAiInvoice(stripe,sub,customer,expected,item.current_period_start,item.current_period_end,invoiceId);if(proof)await db.from("gl_activation_milestones").upsert({user_id:user,stage:"pro_paid"},{onConflict:"user_id,stage",ignoreDuplicates:true});}catch{/* telemetry is not billing fulfillment */}}
   if(cfg.live&&mode==="trainer"&&!["canceled","incomplete_expired"].includes(sub.status)){
    const [p,b]=await Promise.all([db.from("trainer_profiles").select("subscription_status,trial_ends_at").eq("user_id",user).maybeSingle(),db.from("trainer_billing").select("stripe_subscription_id,status").eq("trainer_id",user).maybeSingle()]);
    if(p.error||b.error)throw Error("Trainer membership unavailable");

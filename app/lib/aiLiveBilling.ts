@@ -72,6 +72,7 @@ export async function readLivePaidPeriod(s:LiveAiSession,mode:LiveAiMode){
  const invoiceId=idOf(sub.latest_invoice);if(!invoiceId)return null;
  const invoice=await verifyPaidAiInvoice(stripe,sub,customer,plan,start,end,invoiceId);if(!invoice)return null;
  const periodStart=new Date(start*1000).toISOString(),periodEnd=new Date(Math.min(end,sub.cancel_at??end)*1000).toISOString();
+ if(mode==="individual"&&s.user.id!==process.env.GYMLOG_OWNER_ID){try{await s.db.from("gl_activation_milestones").upsert({user_id:s.user.id,stage:"pro_paid"},{onConflict:"user_id,stage",ignoreDuplicates:true});}catch{}}
  const used=await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode",mode).eq("credit_source","live_paid").is("support_recredited_at",null).eq("paid_subscription",sub.id).eq("paid_period_start",periodStart).not("status","in","(invalid,failed)");
  if(used.error)throw used.error;
  return {subscription:sub.id,invoice:invoice.id,periodStart,periodEnd,remaining:Math.max(0,plan.credits-(used.data||[]).reduce((n,r)=>n+r.credits,0)),allowance:plan.credits};

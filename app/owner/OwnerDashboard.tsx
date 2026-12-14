@@ -1,5 +1,6 @@
 "use client";
 import ClosureAudit from "./ClosureAudit";
+import EngagementPanel from "./EngagementPanel";
 import SupportInbox from "./SupportInbox";
 import {useEffect,useState} from "react";
 import Link from "next/link";
@@ -15,7 +16,7 @@ type AnalyticsRow={snapshot:AnalyticsSnapshot;captured_at:string};
 type Cohort={date:string;registered:number;verified:number;verifiedTrainer:number;verifiedIndividual:number};
 type Data={activation:{since:string;registered:number;verified:number;counts:Record<string,number>}|null;adDaily:Ad[]|null;acquisitionDaily:Cohort[];analytics:AnalyticsRow|null;asOf:string;today:string;month:string;summary:Record<string,number>;accounts:Account[];trainerRows:{user_id:string;email:string;status:string;plan:string|null;trial_ends_at:string|null;renews:string|null;cancelAtEnd:boolean}[];budget:{funded_cents:number;reserved_cents:number;enabled:boolean};settings:{monthly_cap_cents:number};monthReserved:number;usage:Usage[];requests:RequestRow[];adjustments:{id:string;mode:string;credits:number;reason:string;created_at:string}[];ads:Ad[];denials:{user_id:string;day:string;reason:string;count:number}[];events:{id:number;action:string;amount_cents:number;created_at:string}[];content:{programs:number;exercises:number}};
 import AiTestingLab from "./AiTestingLab";
-const tabs=["Overview","Users & trainers","Account deletions","Support","AI & credits","Budget controls","Billing","Advertising","Analytics & engagement","Platform health"] as const;
+const tabs=["Overview","Users & trainers","Account deletions","Support","AI & credits","Budget controls","Billing","Advertising","Analytics & engagement","User engagement","Platform health"] as const;
 type Tab=typeof tabs[number];
 const dollars=(c:number)=>"$"+(c/100).toFixed(2);
 const currency=(n:number,c:string)=>new Intl.NumberFormat("en-CA",{style:"currency",currency:c,currencyDisplay:"code",maximumFractionDigits:2}).format(n);
@@ -92,6 +93,7 @@ export default function OwnerDashboard({production=false}:{production?:boolean})
  {tab==="Account deletions"&&<ClosureAudit/>}{tab==="Support"&&<SupportInbox/>}
  {tab==="Advertising"&&<AdvertisingPanel data={data}/>}
  {tab==="Analytics & engagement"&&<><ActivationPanel data={data.activation}/><AnalyticsPanel data={data.analytics}/></>}
+ {tab==="User engagement"&&<EngagementPanel/>}
  {tab==="Platform health"&&<section className="owner-panel"><h2>Content and service health</h2><div className="owner-metrics"><Metric label="Workout programs in this build" value={data.content.programs}/><Metric label="Canonical exercise entries" value={data.content.exercises}/><Metric label="Database read" value="Connected"/><Metric label="Production deployment status" value="Not connected"/><Metric label="Blog publishing status" value="Not connected"/></div><p>Counts reflect this deployed code version. Production deployments, error monitoring, notification checks and publishing history require separate live integrations.</p></section>}
  </>}</main>;
 }

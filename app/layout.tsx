@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import Script from "next/script";
 import type { Metadata, Viewport } from "next";
 import Analytics from "./components/Analytics";
+import EngagementHeartbeat from "./components/EngagementHeartbeat";
 import SiteBrandHeader from "./components/SiteBrandHeader";
 import ConsumerAccess from "./components/ConsumerAccess";
 import ThemeControl, { ToolTimerProvider } from "./components/ThemeControl";
@@ -100,7 +101,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </ToolTimerProvider>
         </ConsumerAccess>
         <ThemeControl />
-        <Suspense fallback={null}><Analytics /></Suspense>
+        <Suspense fallback={null}><Analytics /><EngagementHeartbeat /></Suspense>
       </body>
     </html>
   );

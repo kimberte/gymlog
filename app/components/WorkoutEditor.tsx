@@ -1,6 +1,7 @@
 "use client";
 
 import {trackActivation} from "../lib/activation";
+import {trackEngagement} from "../lib/engagement";
 import {
   useEffect,
   useMemo,
@@ -1139,6 +1140,7 @@ function exerciseGroupVolume(indices: number[]) {
 
     setWorkouts(next as any);
     onSaved?.(next as any);
+    if(!demoMode&&cleaned.length>0)void trackEngagement("workout_saved");
     // Best-effort: publish/remove community snapshot if enabled
     if(!demoMode)void publishWorkoutDay({ dateKey: date, workouts: next as any });
     toast("Saved");

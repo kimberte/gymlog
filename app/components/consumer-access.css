@@ -37,12 +37,15 @@
 .consumer-start-strip{grid-template-columns:1fr;padding:18px;gap:14px}
 .consumer-landing .consumer-section{padding-top:24px;padding-bottom:24px}
 .consumer-device-strip{padding:12px 4px}
-.consumer-visual-features article{display:grid;grid-template-columns:minmax(104px,40%) minmax(0,1fr);column-gap:12px;row-gap:3px;align-content:center;padding:12px}
-.consumer-visual-features article>.pp-feature-visual{grid-column:1;grid-row:1/5;align-self:center;margin:0;padding:7px 5px;min-width:0}
-.consumer-visual-features .pp-feature-visual .pp-phone{width:142px;max-width:100%;border-width:3px;border-radius:15px}
+.consumer-visual-features article{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);column-gap:12px;row-gap:3px;align-content:center;padding:12px}
+.consumer-visual-features article>.pp-feature-visual{grid-column:1;grid-row:1/5;align-self:center;display:flex;justify-content:center;align-items:center;box-sizing:border-box;width:100%;max-width:100%;margin:0;padding:7px 5px;min-width:0;overflow:visible}
+.consumer-visual-features .pp-feature-visual .pp-phone{width:120px;max-width:100%;min-width:0;flex:0 1 120px;align-self:center;margin:0;border-width:3px;border-radius:15px;box-shadow:0 4px 10px #1a24331a}
 .consumer-visual-features article>.consumer-eyebrow,.consumer-visual-features article>h2,.consumer-visual-features article>p,.consumer-visual-features article>a{grid-column:2;margin:0}
 .consumer-visual-features article>h2{font-size:19px;line-height:1.2}
 .consumer-visual-features article>p{font-size:12px;line-height:1.5}
 .consumer-visual-features article>a{font-size:12px;line-height:1.4}
 .consumer-log-benefits{gap:10px}
 }
+
+/* Very narrow phones: allow the preview to shrink inside the available track. */
+@media(max-width:340px){.consumer-visual-features article{column-gap:8px;padding:10px}.consumer-visual-features article>.pp-feature-visual{padding:5px 3px}.consumer-visual-features .pp-feature-visual .pp-phone{width:105px;flex-basis:105px}}

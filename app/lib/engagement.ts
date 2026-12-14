@@ -2,8 +2,11 @@
 import {supabase} from "./supabaseClient";
 type Stage="active"|"workout_saved"|"workout_completed"|"program_imported"|"ai_opened";
 const sent=new Map<string,number>();
+let lastAttempt=0;
 export async function trackEngagement(stage:Stage){
  try{
+ if(stage==="active"&&Date.now()-lastAttempt<30000)return;
+ if(stage==="active")lastAttempt=Date.now();
  const {data}=await supabase.auth.getSession();const session=data.session;if(!session?.user.email_confirmed_at||!session.access_token)return;
  const key=session.user.id+":"+stage;
  if(Date.now()-(sent.get(key)||0)<300000)return;

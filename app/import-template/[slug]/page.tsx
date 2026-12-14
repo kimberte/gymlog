@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {trackActivation} from "../../lib/activation";
 import { useMemo, useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { getSeoTemplateBySlug } from "../../lib/seoWorkoutTemplates";
@@ -66,6 +67,7 @@ export default function ImportTemplatePage() {
       if(importedDates.length<days.length&&!window.confirm(`Only ${importedDates.length} of ${days.length} sessions fit. Import these and skip full dates?`)){setBusy(false);return;}
       localStorage.setItem("gym-log-workouts", JSON.stringify(next));
       localStorage.removeItem("gym-log-template-import-pending");
+      void trackActivation("program_imported");
       setStatus(`Imported ${importedDates.length} workout day${importedDates.length === 1 ? "" : "s"}. Opening Gym Log…`);
       window.setTimeout(() => { window.location.href = `/?imported=1&start=${encodeURIComponent(startDate)}`; }, 150);
     } catch { setStatus("Import failed. Please try again."); setBusy(false); }

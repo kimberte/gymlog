@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import type {User} from "@supabase/supabase-js";
 import {engagementOwner,torontoDay} from "../../../lib/engagementSession";
 export const dynamic="force-dynamic";export const runtime="nodejs";
 const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -21,7 +22,7 @@ export async function GET(req:Request){
   }
   throw Error("Engagement reporting capacity exceeded.");
  }
- const users:Awaited<ReturnType<typeof db.auth.admin.listUsers>>["data"]["users"]=[];
+ const users:User[]=[];
  let complete=false;for(let i=1;i<=20;i++){const r=await db.auth.admin.listUsers({page:i,perPage:500});if(r.error)throw r.error;users.push(...r.data.users);if(r.data.users.length<500){complete=true;break;}}if(!complete)throw Error("Account reporting capacity exceeded.");
  const [admins,trainers,billing,clients,templates,assigned,programs,workouts,milestones,ai]=await Promise.all([
  read("gl_ai_access","user_id,admin",["user_id"]),read("trainer_profiles","user_id,subscription_status,trial_ends_at,trial_terms_accepted_at,trial_started_at",["user_id"]),read("trainer_billing","trainer_id,status,current_period_end,risk_hold,stripe_subscription_id,plan",["trainer_id"]),

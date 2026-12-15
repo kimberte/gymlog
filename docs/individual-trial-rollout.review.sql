@@ -7,13 +7,47 @@ CREATE TABLE IF NOT EXISTS gym_log_media_private.individual_trial_campaign (
 );
 REVOKE ALL ON gym_log_media_private.individual_trial_campaign FROM PUBLIC, anon, authenticated;
 INSERT INTO gym_log_media_private.individual_trial_campaign(singleton,starts_at) VALUES(true,now()) ON CONFLICT(singleton) DO NOTHING;
+-- Persist the first grant: re-confirming or changing email cannot reset it.
+CREATE TABLE IF NOT EXISTS gym_log_media_private.individual_trial_grants (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  started_at timestamptz NOT NULL
+);
+REVOKE ALL ON gym_log_media_private.individual_trial_grants FROM PUBLIC, anon, authenticated;
+INSERT INTO gym_log_media_private.individual_trial_grants(user_id,started_at)
+SELECT u.id,greatest(u.email_confirmed_at,c.starts_at)
+FROM auth.users u CROSS JOIN gym_log_media_private.individual_trial_campaign c
+WHERE c.singleton AND u.email_confirmed_at IS NOT NULL
+  AND u.email_confirmed_at<=now() AND NOT coalesce(u.is_anonymous,false)
+ON CONFLICT(user_id) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION gym_log_media_private.issue_individual_trial_grant()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $fn$
+BEGIN
+  IF NEW.email_confirmed_at IS NOT NULL AND NEW.email_confirmed_at<=now()
+     AND NOT coalesce(NEW.is_anonymous,false) THEN
+    INSERT INTO gym_log_media_private.individual_trial_grants(user_id,started_at)
+    SELECT NEW.id,greatest(NEW.email_confirmed_at,c.starts_at)
+    FROM gym_log_media_private.individual_trial_campaign c WHERE c.singleton
+    ON CONFLICT(user_id) DO NOTHING;
+  END IF;
+  RETURN NEW;
+END
+$fn$;
+REVOKE ALL ON FUNCTION gym_log_media_private.issue_individual_trial_grant() FROM PUBLIC,anon,authenticated;
+DROP TRIGGER IF EXISTS gym_log_issue_individual_trial_grant ON auth.users;
+CREATE TRIGGER gym_log_issue_individual_trial_grant
+AFTER INSERT OR UPDATE OF email_confirmed_at,is_anonymous ON auth.users
+FOR EACH ROW EXECUTE FUNCTION gym_log_media_private.issue_individual_trial_grant();
+
 CREATE OR REPLACE FUNCTION gym_log_media_private.individual_trial_start(p_user uuid)
 RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
 AS $fn$
-  SELECT greatest(u.email_confirmed_at,c.starts_at)
-  FROM auth.users u CROSS JOIN gym_log_media_private.individual_trial_campaign c
-  WHERE u.id=p_user AND u.email_confirmed_at IS NOT NULL
-    AND u.email_confirmed_at<=now() AND NOT coalesce(u.is_anonymous,false) AND c.singleton
+  SELECT g.started_at
+  FROM gym_log_media_private.individual_trial_grants g JOIN auth.users u ON u.id=g.user_id
+  WHERE g.user_id=p_user AND g.started_at<=now()
+    AND u.email_confirmed_at IS NOT NULL AND u.email_confirmed_at<=now()
+    AND NOT coalesce(u.is_anonymous,false)
 $fn$;
 REVOKE ALL ON FUNCTION gym_log_media_private.individual_trial_start(uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION gym_log_media_private.individual_trial_start(uuid) TO service_role;
@@ -90,9 +124,11 @@ begin
     limit_count:=20;
     if p_name !~ ('^'||uid::text||'/[0-9]{4}-[0-9]{2}-[0-9]{2}_(progress|physique|training)_[0-9a-f-]{36}\.(mp4|mov)$') then return false; end if;
   end if;
+  -- Independently verify identity: paid users must not depend on a trial grant.
+  if not exists(select 1 from auth.users u where u.id=uid and u.email_confirmed_at is not null
+      and u.email_confirmed_at<=now() and not coalesce(u.is_anonymous,false)) then return false; end if;
   confirmed:=gym_log_media_private.individual_trial_start(uid);
-  if confirmed is null then return false; end if;
-  if confirmed <= now()-interval '720 hours' and not exists (
+  if (confirmed is null or confirmed <= now()-interval '720 hours') and not exists (
     select 1 from public.subscriptions s where s.user_id=uid and
     ((s.status='active' and (s.current_period_end is null or s.current_period_end>now())) or
      (s.status='trialing' and s.trial_end>now()))

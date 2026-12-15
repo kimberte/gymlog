@@ -42,7 +42,24 @@ require("node:assert/strict").match(addOnSource,/mode==="trainer"&&body.action==
 console.log("Trainer bundle pricing, trial allowance and retired checkout guard verified.");
 
 const individualPlanSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/lib/individualProPlan.ts"),"utf8");
-require("node:assert/strict").match(individualPlanSource,/amount:399,credits:50,trialCredits:5,trialDays:7/);
+assert.match(individualPlanSource,/amount:399,credits:50,trialCredits:INDIVIDUAL_TRIAL_CREDITS,trialDays:INDIVIDUAL_TRIAL_DAYS/);
+const trialExports={};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync("app/lib/individualTrial.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:trialExports,Date,Number});
+assert.equal(trialExports.INDIVIDUAL_TRIAL_CREDITS,10);
+assert.equal(trialExports.INDIVIDUAL_TRIAL_DAYS,30);
+const t0=Date.parse("2026-12-15T12:00:00Z"), tiso=new Date(t0).toISOString();
+assert.equal(trialExports.trialWindow(tiso,t0).active,true);
+assert.equal(trialExports.trialWindow(tiso,t0+30*86400000-1).active,true);
+assert.equal(trialExports.trialWindow(tiso,t0+30*86400000).active,false);
+assert.equal(trialExports.trialWindow(tiso,t0-1),null);
+assert.equal(trialExports.trialWindow(null,t0),null);
+assert.equal(trialExports.trialWindow("invalid",t0),null);
+const trialSql=fs.readFileSync("docs/individual-trial-rollout.review.sql","utf8");
+assert.match(trialSql,/lim:=10;/);
+assert.match(trialSql,/interval '720 hours'/);
+assert.match(trialSql,/created_at>=trial_start/);
+assert.match(trialSql,/ON CONFLICT\(singleton\) DO NOTHING/);
+console.log("30-day trial duration, expiry boundary, invalid identity timestamp, credit limit and staged SQL invariants verified.");
 const individualRouteSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/api/ai-builder/live/route.ts"),"utf8");
 require("node:assert/strict").match(individualRouteSource,/gl_ai_reserve_individual_trial/);require("node:assert/strict").match(individualRouteSource,/p_confirmed_at:s.user.email_confirmed_at/);
 const subscribeSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../app/subscribe/SubscribeClient.tsx"),"utf8");

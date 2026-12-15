@@ -28,10 +28,13 @@ export async function getProStatus(userId?: string | null): Promise<ProStatus> {
     .maybeSingle();
 
   const status = (sub?.status ?? null) ? String(sub!.status) : null;
-  if (status === "active" || status === "trialing") {
+  const now=Date.now();
+  const paidActive=status==="active"&&(!sub?.current_period_end||Date.parse(sub.current_period_end)>now);
+  const stripeTrialActive=status==="trialing"&&Date.parse(sub?.trial_end||"")>now;
+  if (paidActive || stripeTrialActive) {
     return {
       isPro: true,
-      reason: status === "active" ? "active" : "trialing",
+      reason: paidActive ? "active" : "trialing",
       subscriptionStatus: status,
       trialEndsAt: (sub?.trial_end ?? null) as any,
     };

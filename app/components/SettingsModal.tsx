@@ -1,4 +1,5 @@
 "use client";
+import {useAppLanguage} from "../lib/interfaceLanguage";
 import Link from "next/link";
 import ProfilePhotoSettings from "./ProfilePhoto";
 import AppNavIcon, {type AppNavIconName} from "./AppNavIcon";
@@ -58,6 +59,7 @@ export default function SettingsModal({
   setWeekStart,
   lastBackupAt,
 }: Props) {
+  const {language,setLanguage,uiText}=useAppLanguage();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [defaultWorkoutMode,setDefaultWorkoutMode]=useState<DefaultWorkoutMode>(loadDefaultWorkoutMode);
 
@@ -715,10 +717,10 @@ async function updatePassword() {
   }
   return (
     <div className={pageMode?"settings-page-shell":`overlay ${closing ? "closing" : ""}`}>
-      {pageMode&&<><header className="settings-page-heading"><div><h1>Settings</h1><p>Manage your Gym Log experience.</p></div><Link href="/" className="settings-back">← Back to calendar</Link></header><nav className="settings-page-nav" aria-label="Settings sections">{settingsSections.map(([id,label,icon])=><button type="button" key={id} aria-current={activeSection===id?"location":undefined} aria-controls={"settings-panel-"+id} onClick={()=>selectSettingsSection(id)}><AppNavIcon view={icon}/><span>{label}</span></button>)}</nav><div className="settings-mobile-picker"><label htmlFor="settings-section-select">Settings section</label><select id="settings-section-select" value={activeSection} onChange={e=>selectSettingsSection(e.target.value)}>{settingsSections.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></div></>}
+      {pageMode&&<><header className="settings-page-heading"><div><h1>{uiText("Settings")}</h1><p>{uiText("Manage your Gym Log experience.")}</p></div><Link href="/" className="settings-back">{uiText("← Back to calendar")}</Link></header><nav className="settings-page-nav" aria-label={uiText("Settings sections")}>{settingsSections.map(([id,label,icon])=><button type="button" key={id} aria-current={activeSection===id?"location":undefined} aria-controls={"settings-panel-"+id} onClick={()=>selectSettingsSection(id)}><AppNavIcon view={icon}/><span>{uiText(label)}</span></button>)}</nav><div className="settings-mobile-picker"><label htmlFor="settings-section-select">{uiText("Settings section")}</label><select id="settings-section-select" value={activeSection} onChange={e=>selectSettingsSection(e.target.value)}>{settingsSections.map(([id,label])=><option key={id} value={id}>{uiText(label)}</option>)}</select></div></>}
       <div className={pageMode?"settings settings-page-content":`settings settings-scroll ${closing ? "closing" : ""}`}>
-        {!pageMode&&<><button className="close" onClick={requestClose} aria-label="Close settings">✕</button><h3>Settings</h3></>}
-        <section className="settings-page-section" id={pageMode?"settings-panel-account":undefined} hidden={pageMode&&activeSection!=="account"} aria-label="Account & profile">{pageMode&&<h2>Account & profile</h2>}
+        {!pageMode&&<><button className="close" onClick={requestClose} aria-label={uiText("Close settings")}>✕</button><h3>{uiText("Settings")}</h3></>}
+        <section className="settings-page-section" id={pageMode?"settings-panel-account":undefined} hidden={pageMode&&activeSection!=="account"} aria-label={uiText("Account & profile")}>{pageMode&&<h2>{uiText("Account & profile")}</h2>}<div style={{margin:"12px 0",padding:12,border:"1px solid var(--border)",borderRadius:12}}><label htmlFor="gym-log-language" style={{display:"block",fontWeight:600,marginBottom:8}}>{uiText("App language")}</label><select id="gym-log-language" value={language} onChange={e=>setLanguage(e.target.value==="es"?"es":"en")} style={{width:"100%",padding:10,borderRadius:10,background:"var(--surface)",color:"var(--text)",border:"1px solid var(--border)"}}><option value="en" lang="en">English</option><option value="es" lang="es">Español</option></select><p style={{fontSize:12,color:"var(--muted)",margin:"8px 0 0"}}>{uiText("Language preference is saved on this device. Workout names, exercise names and program content remain unchanged.")}</p></div>
         {/* AUTH SECTION */}
         <div
           style={{
@@ -730,7 +732,7 @@ async function updatePassword() {
           }}
         >
           <div style={{ fontSize: 13, color: "var(--muted)" }}>
-            <strong>Account access</strong>
+            <strong>{uiText("Account access")}</strong>
           </div>
 
           {!supabaseConfigured && (
@@ -745,8 +747,8 @@ async function updatePassword() {
 
           {sessionEmail ? (
             <div style={{ marginTop: 8, fontSize: 13 }}>
-              Signed in as <strong>{sessionEmail}</strong>
-              {sessionUserId&&<ProfilePhotoSettings key={sessionUserId} userId={sessionUserId}/>} {ownerAccess&&<p><Link className="app-link" href="/owner">Owner dashboard →</Link></p>}
+              {uiText("Signed in as")} <strong>{sessionEmail}</strong>
+              {sessionUserId&&<ProfilePhotoSettings key={sessionUserId} userId={sessionUserId}/>} {ownerAccess&&<p><Link className="app-link" href="/owner">{uiText("Owner dashboard →")}</Link></p>}
               <button
                 onClick={signOut}
                 style={{
@@ -760,7 +762,7 @@ async function updatePassword() {
                   cursor: "pointer",
                 }}
               >
-                Sign out
+                {uiText("Sign out")}
               </button>
             </div>
           ) : (
@@ -794,7 +796,7 @@ async function updatePassword() {
       }}
       type="button"
     >
-      Sign in
+      {uiText("Sign in")}
     </button>
 
     <button
@@ -814,7 +816,7 @@ async function updatePassword() {
       }}
       type="button"
     >
-      Free sign up
+      {uiText("Free sign up")}
     </button>
 
     <button
@@ -834,7 +836,7 @@ async function updatePassword() {
       }}
       type="button"
     >
-      Reset
+      {uiText("Reset")}
     </button>
   </div>
 
@@ -860,7 +862,7 @@ async function updatePassword() {
     <input
       value={password}
       onChange={(e) => setPassword(e.target.value)}
-      placeholder="Password"
+      placeholder={uiText("Password")}
       type="password"
       autoComplete={authMode === "signup" ? "new-password" : "current-password"}
       style={{
@@ -880,7 +882,7 @@ async function updatePassword() {
     <input
       value={newPassword}
       onChange={(e) => setNewPassword(e.target.value)}
-      placeholder="New password"
+      placeholder={uiText("New password")}
       type="password"
       autoComplete="new-password"
       style={{
@@ -997,7 +999,7 @@ async function updatePassword() {
 
 
 
-{pageMode?<Link className="app-link settings-progress-link" href="/progress">View My Progress →</Link>:null}{!pageMode&&<>        {/* PROGRESS (all-time) */}
+{pageMode?<Link className="app-link settings-progress-link" href="/progress">{uiText("View My Progress →")}</Link>:null}{!pageMode&&<>        {/* PROGRESS (all-time) */}
         {(workoutCount > 0 || totalWorkoutDays > 0) && (
           <div
             style={{
@@ -1010,14 +1012,14 @@ async function updatePassword() {
               opacity: 0.95,
             }}
           >
-            <strong>Progress</strong>
+            <strong>{uiText("Progress")}</strong>
             <div style={{ marginTop: 6 }}>🏆 Best streak: {bestStreak} days</div>
             <div>📌 Completed workouts: {completedWorkoutCount}</div>
-            <div>📆 Completed workout days: {totalWorkoutDays}</div><a href="/progress" style={{display:"inline-block",marginTop:8,color:"var(--text)",fontWeight:650}}>Open My Progress →</a>
+            <div>📆 Completed workout days: {totalWorkoutDays}</div><a href="/progress" style={{display:"inline-block",marginTop:8,color:"var(--text)",fontWeight:650}}>{uiText("Open My Progress →")}</a>
           </div>
         )}
 
-</>}</section><section className="settings-page-section" id={pageMode?"settings-panel-membership":undefined} hidden={pageMode&&activeSection!=="membership"} aria-label="Subscription">{pageMode&&<h2>Subscription</h2>}
+</>}</section><section className="settings-page-section" id={pageMode?"settings-panel-membership":undefined} hidden={pageMode&&activeSection!=="membership"} aria-label={uiText("Subscription")}>{pageMode&&<h2>{uiText("Subscription")}</h2>}
         <div
           style={{
             border: "1px solid rgba(255,255,255,0.12)",
@@ -1047,13 +1049,13 @@ async function updatePassword() {
           {sessionUserId ? (
             <div style={{ marginTop: 10, fontSize: 13, opacity: 0.9 }}>
               <a className="app-link" href="/account/billing">
-                Manage or cancel subscriptions
+                {uiText("Manage or cancel subscriptions")}
               </a>
             </div>
           ) : null}
         </div>
 
-</section><section className="settings-page-section" id={pageMode?"settings-panel-workouts":undefined} hidden={pageMode&&activeSection!=="workouts"} aria-label="Workout preferences">{pageMode&&<h2>Workout preferences</h2>}<p><Link href="/?myPrograms=1" className="app-link">My Programs — saved workout plans →</Link></p>
+</section><section className="settings-page-section" id={pageMode?"settings-panel-workouts":undefined} hidden={pageMode&&activeSection!=="workouts"} aria-label={uiText("Workout preferences")}>{pageMode&&<h2>{uiText("Workout preferences")}</h2>}<p><Link href="/?myPrograms=1" className="app-link">{uiText("My Programs — saved workout plans →")}</Link></p>
         {/* GENERAL (NON-PRO) */}
         <div
           style={{
@@ -1065,14 +1067,14 @@ async function updatePassword() {
           }}
         >
           <div style={{ fontSize: 13, color: "var(--muted)" }}>
-            <strong>General</strong>
+            <strong>{uiText("General")}</strong>
           </div>
 
-          <a href="/tools" style={{ display: "inline-block", marginTop: 12, padding: "9px 12px", borderRadius: 10, color: "var(--text)", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", textDecoration: "none", fontSize: 13, fontWeight: 600 }}>Open workout tools →</a>
+          <a href="/tools" style={{ display: "inline-block", marginTop: 12, padding: "9px 12px", borderRadius: 10, color: "var(--text)", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", textDecoration: "none", fontSize: 13, fontWeight: 600 }}>{uiText("Open workout tools →")}</a>
 
-          <div style={{marginTop:16,display:"grid",gap:8}}><strong style={{fontSize:13}}>Default workout format</strong><p style={{margin:0,fontSize:12,color:"var(--muted)"}}>New personal workouts open in Structured by default. Choose Notes if you prefer free-form logging. You can change the format per workout. Trainer-assigned workouts always use structured logging.</p><div role="group" aria-label="Default workout format" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{([{value:"plain",title:"Notes",description:"Write workouts freely."},{value:"structured",title:"Structured",description:"Exercises, sets, targets and timers."}] as const).map(x=><button type="button" key={x.value} aria-pressed={defaultWorkoutMode===x.value} onClick={()=>{setDefaultWorkoutMode(x.value);saveDefaultWorkoutMode(x.value)}} style={{textAlign:"left",display:"grid",gap:5,padding:12,borderRadius:10,border:defaultWorkoutMode===x.value?"1px solid var(--accent)":"1px solid var(--border)",background:defaultWorkoutMode===x.value?"rgba(249,115,22,.10)":"var(--surface)",color:"var(--text)",cursor:"pointer"}}><strong>{defaultWorkoutMode===x.value?"✓ ":""}{x.title}</strong><small style={{color:"var(--muted)",fontSize:11,lineHeight:1.4}}>{x.description}</small></button>)}</div></div>
+          <div style={{marginTop:16,display:"grid",gap:8}}><strong style={{fontSize:13}}>{uiText("Default workout format")}</strong><p style={{margin:0,fontSize:12,color:"var(--muted)"}}>{uiText("New personal workouts open in Structured by default. Choose Notes if you prefer free-form logging. You can change the format per workout. Trainer-assigned workouts always use structured logging.")}</p><div role="group" aria-label={uiText("Default workout format")} style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{([{value:"plain",title:"Notes",description:"Write workouts freely."},{value:"structured",title:"Structured",description:"Exercises, sets, targets and timers."}] as const).map(x=><button type="button" key={x.value} aria-pressed={defaultWorkoutMode===x.value} onClick={()=>{setDefaultWorkoutMode(x.value);saveDefaultWorkoutMode(x.value)}} style={{textAlign:"left",display:"grid",gap:5,padding:12,borderRadius:10,border:defaultWorkoutMode===x.value?"1px solid var(--accent)":"1px solid var(--border)",background:defaultWorkoutMode===x.value?"rgba(249,115,22,.10)":"var(--surface)",color:"var(--text)",cursor:"pointer"}}><strong>{defaultWorkoutMode===x.value?"✓ ":""}{uiText(x.title)}</strong><small style={{color:"var(--muted)",fontSize:11,lineHeight:1.4}}>{uiText(x.description)}</small></button>)}</div></div>
           <div style={{ marginTop: 10, fontSize: 13, opacity: 0.9 }}>
-            Week starts on
+            {uiText("Week starts on")}
           </div>
 
           <select
@@ -1090,8 +1092,8 @@ async function updatePassword() {
               cursor: "pointer",
             }}
           >
-            <option value="sunday">Sunday</option>
-            <option value="monday">Monday</option>
+            <option value="sunday">{uiText("Sunday")}</option>
+            <option value="monday">{uiText("Monday")}</option>
           </select>
 
           <div
@@ -1101,23 +1103,23 @@ async function updatePassword() {
               color: "var(--muted)",
             }}
           >
-            Saved on this device.
+            {uiText("Saved on this device.")}
           </div>
         </div>
 
         <WorkoutScheduleSettings />
         <RestTimerSettings />
-</section><section className="settings-page-section" id={pageMode?"settings-panel-appearance":undefined} hidden={pageMode&&activeSection!=="appearance"} aria-label="Appearance">{pageMode&&<h2>Appearance</h2>}
+</section><section className="settings-page-section" id={pageMode?"settings-panel-appearance":undefined} hidden={pageMode&&activeSection!=="appearance"} aria-label={uiText("Appearance")}>{pageMode&&<h2>{uiText("Appearance")}</h2>}
         <div className="settings-appearance-slot" style={{width:"100%"}} />
-</section><section className="settings-page-section" id={pageMode?"settings-panel-notifications":undefined} hidden={pageMode&&activeSection!=="notifications"} aria-label="Notifications & coaching">{pageMode&&<h2>Notifications & coaching</h2>}
+</section><section className="settings-page-section" id={pageMode?"settings-panel-notifications":undefined} hidden={pageMode&&activeSection!=="notifications"} aria-label={uiText("Notifications & coaching")}>{pageMode&&<h2>{uiText("Notifications & coaching")}</h2>}
         {sessionUserId&&<CoachingNotificationPreferences key={sessionUserId} role="client"/>}
         {/* Trainer connections are available even when the consumer Pro subscription is inactive. */}
         <div style={{ marginTop: 18, padding: 14, border: "1px solid rgba(255,255,255,0.16)", borderRadius: 12 }}>
-          <div style={{ fontWeight: 700, marginBottom: 5 }}>Trainer connections</div>
-          <p style={{ fontSize: 13, opacity: .8, margin: "0 0 10px" }}>Review trainer access requests and manage connected trainers.</p>
-          <a href="/trainers/connections" className="app-link" style={{ display: "inline-block", padding: "9px 12px", borderRadius: 8, background: "#ff6b22", color: "#161616", fontWeight: 700 }}>View trainer requests</a>
+          <div style={{ fontWeight: 700, marginBottom: 5 }}>{uiText("Trainer connections")}</div>
+          <p style={{ fontSize: 13, opacity: .8, margin: "0 0 10px" }}>{uiText("Review trainer access requests and manage connected trainers.")}</p>
+          <a href="/trainers/connections" className="app-link" style={{ display: "inline-block", padding: "9px 12px", borderRadius: 8, background: "#ff6b22", color: "#161616", fontWeight: 700 }}>{uiText("View trainer requests")}</a>
         </div>
-</section><section className="settings-page-section" id={pageMode?"settings-panel-data":undefined} hidden={pageMode&&activeSection!=="data"} aria-label="Backup & data">{pageMode&&<h2>Backup & data</h2>}
+</section><section className="settings-page-section" id={pageMode?"settings-panel-data":undefined} hidden={pageMode&&activeSection!=="data"} aria-label={uiText("Backup & data")}>{pageMode&&<h2>{uiText("Backup & data")}</h2>}
         {/* AUTO BACKUP */}
         <div style={{ marginTop: 14 }}>
           <div
@@ -1195,7 +1197,7 @@ async function updatePassword() {
                 border: "1px solid rgba(255,87,33,0.25)",
               }}
             >
-              <strong>Restore from backup?</strong>
+              <strong>{uiText("Restore from backup?")}</strong>
               <p style={{ margin: "6px 0" }}>
                 This will overwrite your entire calendar with the latest cloud backup{" "}
                 {prettyBackup ? (
@@ -1240,7 +1242,7 @@ async function updatePassword() {
                   cursor: "pointer",
                 }}
               >
-                Cancel
+                {uiText("Cancel")}
               </button>
             </div>
           )}
@@ -1259,8 +1261,8 @@ async function updatePassword() {
           </div>
 
           <div style={!isPro ? proDisabledStyle : undefined}>
-            <button onClick={handleExport}>Export workouts (CSV)</button>
-            <button onClick={downloadTemplate}>Download CSV template</button>
+            <button onClick={handleExport}>{uiText("Export workouts (CSV)")}</button>
+            <button onClick={downloadTemplate}>{uiText("Download CSV template")}</button>
 
             <label style={{ display: "block", marginTop: 14, fontSize: 13 }}>
               Import workouts (CSV)
@@ -1293,7 +1295,7 @@ async function updatePassword() {
               border: "1px solid rgba(255,87,33,0.25)",
             }}
           >
-            <strong>Warning</strong>
+            <strong>{uiText("Warning")}</strong>
             <p style={{ margin: "6px 0" }}>
               Importing will overwrite existing workouts for matching dates.
               This cannot be undone.
@@ -1328,12 +1330,12 @@ async function updatePassword() {
               }}
               onClick={cancelImport}
             >
-              Cancel
+              {uiText("Cancel")}
             </button>
           </div>
         )}
 
-</section><section className="settings-page-section" id={pageMode?"settings-panel-privacy":undefined} hidden={pageMode&&activeSection!=="privacy"} aria-label="Privacy & security">{pageMode&&<h2>Privacy & security</h2>}
+</section><section className="settings-page-section" id={pageMode?"settings-panel-privacy":undefined} hidden={pageMode&&activeSection!=="privacy"} aria-label={uiText("Privacy & security")}>{pageMode&&<h2>{uiText("Privacy & security")}</h2>}
         {sessionUserId&&<SharedLinksManager key={sessionUserId}/> }
         {/* DANGER ZONE */}
         <div style={{ marginTop: 18 }}>
@@ -1432,7 +1434,7 @@ async function updatePassword() {
                     cursor: "pointer",
                   }}
                 >
-                  Cancel
+                  {uiText("Cancel")}
                 </button>
               </div>
             )}

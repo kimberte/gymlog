@@ -915,7 +915,7 @@ async function updatePassword() {
       }}
       type="button"
     >
-      {authLoading ? "Signing in…" : "Sign in"}
+      {uiText(authLoading ? "Signing in…" : "Sign in")}
     </button>
   )}
 
@@ -936,7 +936,7 @@ async function updatePassword() {
       }}
       type="button"
     >
-      {authLoading ? "Creating…" : "Create free account"}
+      {uiText(authLoading ? "Creating…" : "Create free account")}
     </button>
   )}
 
@@ -957,7 +957,7 @@ async function updatePassword() {
       }}
       type="button"
     >
-      {authLoading ? "Sending…" : "Send reset email"}
+      {uiText(authLoading ? "Sending…" : "Send reset email")}
     </button>
   )}
 
@@ -978,7 +978,7 @@ async function updatePassword() {
       }}
       type="button"
     >
-      {authLoading ? "Updating…" : "Update password"}
+      {uiText(authLoading ? "Updating…" : "Update password")}
     </button>
   )}
 
@@ -990,7 +990,7 @@ async function updatePassword() {
         color: authError ? "var(--settings-error, #d35d39)" : "var(--muted)",
       }}
     >
-      {authError || authMessage}
+      {uiText(authError || authMessage || "")}
     </div>
   )}
 </>
@@ -1013,9 +1013,9 @@ async function updatePassword() {
             }}
           >
             <strong>{uiText("Progress")}</strong>
-            <div style={{ marginTop: 6 }}>🏆 Best streak: {bestStreak} days</div>
-            <div>📌 Completed workouts: {completedWorkoutCount}</div>
-            <div>📆 Completed workout days: {totalWorkoutDays}</div><a href="/progress" style={{display:"inline-block",marginTop:8,color:"var(--text)",fontWeight:650}}>{uiText("Open My Progress →")}</a>
+            <div style={{ marginTop: 6 }}>🏆 {uiText("Best streak")}: {bestStreak} {uiText("days")}</div>
+            <div>📌 {uiText("Completed workouts")}: {completedWorkoutCount}</div>
+            <div>📆 {uiText("Training days")}: {totalWorkoutDays}</div><a href="/progress" style={{display:"inline-block",marginTop:8,color:"var(--text)",fontWeight:650}}>{uiText("Open My Progress →")}</a>
           </div>
         )}
 
@@ -1033,13 +1033,13 @@ async function updatePassword() {
             <div style={{ minWidth: 220 }}>
               <div className="badge">
                 <span aria-hidden>⚡</span>
-                {planUi.badge}
+                {uiText(planUi.badge)}
               </div>
-              <div style={{ marginTop: 8, opacity: 0.85, fontSize: 13, lineHeight: 1.5 }}>{planUi.detail}</div>
+              <div style={{ marginTop: 8, opacity: 0.85, fontSize: 13, lineHeight: 1.5 }}>{uiText(planUi.detail)}</div>
             </div>
 
             <a href="/subscribe" className="btn btnPrimary">
-              {planUi.cta}
+              {uiText(planUi.cta)}
               <span aria-hidden style={{ opacity: 0.9 }}>
                 →
               </span>
@@ -1129,7 +1129,7 @@ async function updatePassword() {
               marginBottom: 8,
             }}
           >
-            Auto-backup
+            {uiText("Auto-backup")}
           </div>
 
           <div
@@ -1143,13 +1143,13 @@ async function updatePassword() {
           >
             <div style={{ fontSize: 13, opacity: 0.95 }}>
               {backupLoading ? (
-                "Loading backup status…"
+                uiText("Loading backup status…")
               ) : prettyBackup ? (
                 <>
-                  Last Backup {prettyBackup} ({workoutCount} workout logs)
+                  {uiText("Last Backup")} {prettyBackup} ({workoutCount} {uiText("workout logs")})
                 </>
               ) : (
-                "No backup yet"
+                uiText("No backup yet")
               )}
             </div>
 
@@ -1167,9 +1167,9 @@ async function updatePassword() {
                 opacity: backupIso ? 1 : 0.6,
               }}
               disabled={!backupIso}
-              title={!backupIso ? "No backup available yet" : "Restore from auto-backup"}
+              title={uiText(!backupIso ? "No backup available yet" : "Restore from auto-backup")}
             >
-              Restore from auto-backup
+              {uiText("Restore from auto-backup")}
             </button>
 
             {!isPro && (
@@ -1180,7 +1180,7 @@ async function updatePassword() {
                   color: "var(--muted)",
                 }}
               >
-                Sign in below to enable auto-backup & restore.
+                {uiText("Sign in below to enable auto-backup & restore.")}
               </div>
             )}
           </div>
@@ -1199,15 +1199,15 @@ async function updatePassword() {
             >
               <strong>{uiText("Restore from backup?")}</strong>
               <p style={{ margin: "6px 0" }}>
-                This will overwrite your entire calendar with the latest cloud backup{" "}
+                {uiText("This will overwrite your entire calendar with the latest cloud backup")}{" "}
                 {prettyBackup ? (
                   <>
-                    from <strong>{prettyBackup}</strong>
+                    {uiText("from")} <strong>{prettyBackup}</strong>
                   </>
                 ) : (
-                  "from your latest backup"
+                  uiText("from your latest backup")
                 )}
-                . We recommend exporting CSV first.
+                . {uiText("We recommend exporting CSV first.")}
               </p>
 
               <button
@@ -1225,7 +1225,7 @@ async function updatePassword() {
                   opacity: restoreBusy ? 0.8 : 1,
                 }}
               >
-                {restoreBusy ? "Restoring…" : "Confirm restore"}
+                {uiText(restoreBusy ? "Restoring…" : "Confirm restore")}
               </button>
 
               <button
@@ -1257,7 +1257,7 @@ async function updatePassword() {
               marginBottom: 8,
             }}
           >
-            Pro features
+            {uiText("Pro features")}
           </div>
 
           <div style={!isPro ? proDisabledStyle : undefined}>
@@ -1265,7 +1265,7 @@ async function updatePassword() {
             <button onClick={downloadTemplate}>{uiText("Download CSV template")}</button>
 
             <label style={{ display: "block", marginTop: 14, fontSize: 13 }}>
-              Import workouts (CSV)
+              {uiText("Import workouts (CSV)")}
             </label>
 
             <input
@@ -1278,7 +1278,7 @@ async function updatePassword() {
 
           {!isPro && (
             <div style={{ marginTop: 10, fontSize: 13, color: "var(--muted)" }}>
-              Sign in above to unlock these.
+              {uiText("Sign in above to unlock these.")}
             </div>
           )}
         </div>
@@ -1297,8 +1297,7 @@ async function updatePassword() {
           >
             <strong>{uiText("Warning")}</strong>
             <p style={{ margin: "6px 0" }}>
-              Importing will overwrite existing workouts for matching dates.
-              This cannot be undone.
+              {uiText("Importing will overwrite existing workouts for matching dates. This cannot be undone.")}
             </p>
 
             <button
@@ -1314,7 +1313,7 @@ async function updatePassword() {
               }}
               onClick={handleConfirmImport}
             >
-              Confirm Import
+              {uiText("Confirm Import")}
             </button>
 
             <button
@@ -1346,7 +1345,7 @@ async function updatePassword() {
               marginBottom: 8,
             }}
           >
-            Danger zone
+            {uiText("Danger zone")}
           </div>
 
           <div style={!sessionUserId ? proDisabledStyle : undefined}>
@@ -1364,7 +1363,7 @@ async function updatePassword() {
                   cursor: "pointer",
                 }}
               >
-                Delete account & server data
+                {uiText("Delete account & server data")}
               </button>
             ) : (
               <div
@@ -1377,11 +1376,11 @@ async function updatePassword() {
                 }}
               >
                 <div style={{ fontSize: 13, marginBottom: 8 }}>
-                  This immediately cancels all recurring Gym Log subscriptions, including trainer and AI plans, and permanently deletes your account and server data. Cancellation is verified before deletion. Download your data first if you want a copy.
+                  {uiText("This immediately cancels all recurring Gym Log subscriptions, including trainer and AI plans, and permanently deletes your account and server data. Cancellation is verified before deletion. Download your data first if you want a copy.")}
                 </div>
 
                 <div style={{ fontSize: 13, marginTop: 10, opacity: 0.9 }}>
-                  Type <strong>DELETE</strong> to confirm:
+                  {uiText("Type")} <strong>DELETE</strong> {uiText("to confirm:")}
                 </div>
 
                 <input
@@ -1415,7 +1414,7 @@ async function updatePassword() {
                     opacity: deleteBusy ? 0.8 : 1,
                   }}
                 >
-                  {deleteBusy ? "Deleting…" : "Confirm delete"}
+                  {uiText(deleteBusy ? "Deleting…" : "Confirm delete")}
                 </button>
 
                 <button
@@ -1442,7 +1441,7 @@ async function updatePassword() {
 
           {!sessionUserId && (
             <div style={{ marginTop: 10, fontSize: 13, color: "var(--muted)" }}>
-              Sign in above to manage your account.
+              {uiText("Sign in above to manage your account.")}
             </div>
           )}
         </div>
@@ -1462,14 +1461,14 @@ async function updatePassword() {
         >
           <div className="settings-legal-links" style={{ display: "grid", gap: 10, width: "100%" }}>
             <a className="app-link" href="/terms">
-              Terms
+              {uiText("Terms")}
             </a>
             <a className="app-link" href="/privacy">
-              Privacy
+              {uiText("Privacy")}
             </a>
           </div>
 
-          <div style={{ width: "100%", fontSize: 12, opacity: 0.7, letterSpacing: 0.2 }}>Version {process.env.NEXT_PUBLIC_APP_VERSION || "2.2"}</div>
+          <div style={{ width: "100%", fontSize: 12, opacity: 0.7, letterSpacing: 0.2 }}>{uiText("Version")} {process.env.NEXT_PUBLIC_APP_VERSION || "2.2"}</div>
         </div>
 </section>
       </div>

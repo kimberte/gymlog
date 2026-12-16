@@ -1,4 +1,5 @@
 "use client";
+import {useAppLanguage} from "../lib/interfaceLanguage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toDateKey } from "../lib/date";
 import { getDayEntries, WorkoutEntry, WorkoutMap } from "../lib/storage";
@@ -17,12 +18,12 @@ function startOfWeek(d: Date, weekStart: "sunday" | "monday") {
   return copy;
 }
 
-function formatMonthYear(d: Date) {
-  return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+function formatMonthYear(d: Date,locale: string) {
+  return d.toLocaleDateString(locale, { month: "long", year: "numeric" });
 }
 
-function formatStackedDate(d: Date) {
-  return d.toLocaleDateString("en-US", {
+function formatStackedDate(d: Date,locale: string) {
+  return d.toLocaleDateString(locale, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -49,10 +50,10 @@ function markerType(e: WorkoutEntry): "full" | "half" | null {
 
 import {formatWorkoutTime} from "../lib/workoutSchedule";
 
-function summarizeTitles(entries: WorkoutEntry[]) {
+function summarizeTitles(entries: WorkoutEntry[], notesLabel: string) {
   const active = entries.filter(hasWorkoutContent);
-  const titles = active.map(e=>[String(e.title??"").trim()||"Notes",formatWorkoutTime(e.scheduledTime)].filter(Boolean).join(" · "));
-  const displayTitles = titles.length ? titles : active.length ? ["Notes"] : [];
+  const titles = active.map(e=>[String(e.title??"").trim()||notesLabel,formatWorkoutTime(e.scheduledTime)].filter(Boolean).join(" · "));
+  const displayTitles = titles.length ? titles : active.length ? [notesLabel] : [];
 
   const first = displayTitles[0] ?? "";
   const extra = Math.max(0, active.length - 1);
@@ -103,6 +104,7 @@ export default function WorkoutCalendar({
   multiSelect = false,
   selectedDates = [],
 }: Props) {
+  const {language,locale,uiText}=useAppLanguage();
   // IMPORTANT:
   // Next.js can pre-render client components on the server. If we initialize dates
   // during that render, the serialized state can be "stale" (e.g., the day the HTML
@@ -176,10 +178,11 @@ export default function WorkoutCalendar({
   const [stackedScope, setStackedScope] = useState<"week" | "month">("week");
 
   const labels = useMemo(() => {
+    if(language==="es")return weekStart==="monday"?["Lu","Ma","Mi","Ju","Vi","Sá","Do"]:["Do","Lu","Ma","Mi","Ju","Vi","Sá"];
     return weekStart === "monday"
       ? ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
       : ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-  }, [weekStart]);
+  }, [weekStart,language]);
 
   const monthDays = useMemo(() => {
     const start = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
@@ -246,7 +249,7 @@ export default function WorkoutCalendar({
     return count;
   }, [monthDays, workouts, trainerPlans]);
 
-  const monthWorkoutLabel = monthWorkoutCount === 1 ? "1 workout this month" : `${monthWorkoutCount} workouts this month`;
+  const monthWorkoutLabel = monthWorkoutCount === 1 ? uiText("1 workout this month") : `${monthWorkoutCount} ${uiText("workouts this month")}`;
 
   const now = new Date();
   const isCurrentMonth = cursor.getFullYear() === now.getFullYear() && cursor.getMonth() === now.getMonth();
@@ -257,30 +260,30 @@ export default function WorkoutCalendar({
   }
 
   return (
-    <div className="calendar">
+    <div className="calendar" lang={language}>
       <header>
         <button
           onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-          aria-label="Previous month"
+          aria-label={uiText("Previous month")}
         >
           ‹
         </button>
 
         <div className="month-title">
-          <h2>{formatMonthYear(cursor)}</h2>
+          <h2>{formatMonthYear(cursor,locale)}</h2>
           {monthWorkoutCount > 0 && <div className="month-subtitle">{monthWorkoutLabel}</div>}
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {!isCurrentMonth && (
-            <button onClick={jumpToToday} aria-label="Jump to current month" title="Jump to current month">
-              Today
+            <button onClick={jumpToToday} aria-label={uiText("Jump to current month")} title={uiText("Jump to current month")}>
+              {uiText("Today")}
             </button>
           )}
 
           <button
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
-            aria-label="Next month"
+            aria-label={uiText("Next month")}
           >
             ›
           </button>
@@ -306,7 +309,7 @@ export default function WorkoutCalendar({
               const assigned=trainerPlans.filter(p=>p.date_key===key);
               const markers = [...entries, ...assigned.map(p=>({title:p.title,notes:"",completedAt:p.completed_at||undefined} as WorkoutEntry))].slice(0,3).map((entry) => ({ entry, type: markerType(entry) })).filter((marker) => marker.type !== null);
 
-              const { first, extra, activeCount } = summarizeTitles(entries);
+              const { first, extra, activeCount } = summarizeTitles(entries,uiText("Notes"));
               const isSelected = multiSelect ? selectedDates.includes(key) : Boolean(selectedDate && key === selectedDate);
 
               const { hasPhoto, hasVideo } = getMediaFlags(workouts, key);
@@ -343,7 +346,7 @@ export default function WorkoutCalendar({
                     >
                       {hasPhoto && (
                         <span
-                          title="Photo attached"
+                          title={uiText("Photo attached")}
                           style={{
                             width: 20,
                             height: 20,
@@ -362,7 +365,7 @@ export default function WorkoutCalendar({
                       )}
                       {hasVideo && (
                         <span
-                          title="Video attached"
+                          title={uiText("Video attached")}
                           style={{
                             width: 20,
                             height: 20,
@@ -425,7 +428,7 @@ export default function WorkoutCalendar({
         <div className="stacked-wrap">
           <div className="stacked-scope-toggle">
             <button type="button" className="stacked-toggle-btn" onClick={toggleStackedScope}>
-              {stackedScope === "week" ? "View full month" : "View current week"}
+              {uiText(stackedScope === "week" ? "View full month" : "View current week")}
             </button>
           </div>
 
@@ -435,12 +438,12 @@ export default function WorkoutCalendar({
               const entries = getDayEntries(workouts, key).slice(0, 3);
               const markers = entries.map((entry) => ({ entry, type: markerType(entry) })).filter((marker) => marker.type !== null);
 
-              const titles = summarizeTitles(entries).titles;
+              const titles = summarizeTitles(entries,uiText("Notes")).titles;
 
               const displayTitles = titles.length
                 ? titles
                 : entries.some((e) => Boolean(String(e.notes ?? "").trim()))
-                  ? ["Notes"]
+                  ? [uiText("Notes")]
                   : [];
               const titleLines = displayTitles.length ? displayTitles : ["—"];
 
@@ -463,7 +466,7 @@ export default function WorkoutCalendar({
                 >
                   {/* ✅ DATE FIRST, icons AFTER */}
                   <div className="stacked-date">
-                    <span style={{ marginRight: 10 }}>{formatStackedDate(d)}</span>
+                    <span style={{ marginRight: 10 }}>{formatStackedDate(d,locale)}</span>
 
                     {markers.length > 0 && (
                       <span className="workout-dots-inline" aria-hidden="true">
@@ -477,7 +480,7 @@ export default function WorkoutCalendar({
                       <span style={{ display: "inline-flex", gap: 6, marginLeft: 8, alignItems: "center" }}>
                         {hasPhoto && (
                           <span
-                            title="Photo attached"
+                            title={uiText("Photo attached")}
                             style={{
                               display: "inline-flex",
                               alignItems: "center",
@@ -497,7 +500,7 @@ export default function WorkoutCalendar({
                         )}
                         {hasVideo && (
                           <span
-                            title="Video attached"
+                            title={uiText("Video attached")}
                             style={{
                               display: "inline-flex",
                               alignItems: "center",

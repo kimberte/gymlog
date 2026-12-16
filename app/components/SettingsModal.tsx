@@ -59,7 +59,7 @@ export default function SettingsModal({
   setWeekStart,
   lastBackupAt,
 }: Props) {
-  const {language,setLanguage,uiText}=useAppLanguage();
+  const {language,setLanguage,uiText,locale}=useAppLanguage();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [defaultWorkoutMode,setDefaultWorkoutMode]=useState<DefaultWorkoutMode>(loadDefaultWorkoutMode);
 
@@ -650,7 +650,7 @@ async function updatePassword() {
 
   const planUi = useMemo(() => {
     const ends = trialEndsAt ? new Date(trialEndsAt) : null;
-    const endsLabel = ends && isFinite(ends.getTime()) ? ends.toLocaleDateString() : null;
+    const endsLabel = ends && isFinite(ends.getTime()) ? ends.toLocaleDateString(locale) : null;
 
     if (!sessionUserId) {
       return {
@@ -671,7 +671,7 @@ async function updatePassword() {
       // trialing (Stripe) or app trial
       return {
         badge: "Pro Trial",
-        detail: endsLabel ? `Trial ends ${endsLabel}.` : "Trial active.",
+        detail: endsLabel ? (language==="es"?`La prueba termina el ${endsLabel}.`:`Trial ends ${endsLabel}.`) : "Trial active.",
         cta: "View Pro",
       };
     }
@@ -679,7 +679,7 @@ async function updatePassword() {
     if (trialEndsAt) {
       return {
         badge: "Trial ended",
-        detail: endsLabel ? `Trial ended ${endsLabel}. Upgrade to keep backups + CSV.` : "Your trial has ended.",
+        detail: endsLabel ? (language==="es"?`La prueba terminó el ${endsLabel}. Mejora tu plan para conservar las copias y las herramientas CSV.`:`Trial ended ${endsLabel}. Upgrade to keep backups + CSV.`) : "Your trial has ended.",
         cta: "Upgrade",
       };
     }
@@ -689,7 +689,7 @@ async function updatePassword() {
       detail: "Unlimited local logging. Upgrade for cloud backups + CSV tools.",
       cta: "Get Pro",
     };
-  }, [isPro, proStatus.isPro, proStatus.reason, sessionUserId, trialEndsAt]);
+  }, [isPro, proStatus.isPro, proStatus.reason, sessionUserId, trialEndsAt, language, locale]);
 
   function requestClose() {
     if(pageMode){onClose();return;}

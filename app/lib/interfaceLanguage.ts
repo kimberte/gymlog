@@ -536,7 +536,24 @@ const spanish: Record<string,string> = {
   "reps": "reps",
   "workouts": "entrenamientos",
   "days": "días",
-  "Completed Notes workouts count toward workout totals, training days and streaks. Exercise charts, volume, muscle-group breakdowns and automatic personal records require completed sets in Structured workouts. Planned targets, skipped sets and future sessions are excluded. No need to convert your existing notes.": "Los entrenamientos de Notas completados cuentan para los totales, días y rachas. Los gráficos, volumen, grupos musculares y récords automáticos requieren series estructuradas completadas. Se excluyen objetivos planificados, series omitidas y sesiones futuras. No necesitas convertir tus notas."
+  "Completed Notes workouts count toward workout totals, training days and streaks. Exercise charts, volume, muscle-group breakdowns and automatic personal records require completed sets in Structured workouts. Planned targets, skipped sets and future sessions are excluded. No need to convert your existing notes.": "Los entrenamientos de Notas completados cuentan para los totales, días y rachas. Los gráficos, volumen, grupos musculares y récords automáticos requieren series estructuradas completadas. Se excluyen objetivos planificados, series omitidas y sesiones futuras. No necesitas convertir tus notas.",
+  "Signed out": "Sesión cerrada",
+  "Sign in to start your 7‑day trial and enable Pro features.": "Inicia sesión para comenzar tu prueba de 7 días y activar las funciones Pro.",
+  "Get Pro": "Obtener Pro",
+  "Pro Active": "Pro activo",
+  "Cloud backup, restore, CSV tools & media are unlocked.": "Tienes acceso a copias en la nube, restauración, herramientas CSV, fotos y videos.",
+  "Manage Pro": "Gestionar Pro",
+  "Pro Trial": "Prueba Pro",
+  "Trial active.": "Prueba activa.",
+  "View Pro": "Ver Pro",
+  "Trial ended": "Prueba finalizada",
+  "Your trial has ended.": "Tu prueba ha finalizado.",
+  "Upgrade": "Mejorar plan",
+  "Lite": "Lite",
+  "Unlimited local logging. Upgrade for cloud backups + CSV tools.": "Registro local ilimitado. Mejora tu plan para acceder a copias en la nube y herramientas CSV.",
+  "Trial ends {date}.": "La prueba termina el {date}.",
+  "Trial ended {date}. Upgrade to keep backups + CSV.": "La prueba terminó el {date}. Mejora tu plan para conservar las copias y las herramientas CSV.",
+  "Gym Log calendar": "Calendario de Gym Log"
 };
 function snapshot():AppLanguage {try{return localStorage.getItem(KEY)==="es"?"es":"en";}catch{return "en";}}
 function serverSnapshot():AppLanguage{return "en";}

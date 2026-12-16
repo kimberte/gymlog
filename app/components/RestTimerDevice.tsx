@@ -1,4 +1,5 @@
 "use client";
+import {useAppLanguage} from "../lib/interfaceLanguage";
 import {useEffect,useRef,useState} from "react";
 
 type Preferences={notifications:boolean;wake:boolean};
@@ -23,7 +24,7 @@ async function registration():Promise<ServiceWorkerRegistration>{
  });
  return reg;
 }
-export function RestTimerSettings(){
+export function RestTimerSettings(){const {uiText}=useAppLanguage();
  const prefs=usePreferences();
  const [status,setStatus]=useState(""),[busy,setBusy]=useState(false);
  async function toggle(){
@@ -36,7 +37,7 @@ export function RestTimerSettings(){
    await registration();save({...read(),notifications:true});setStatus("Rest notifications enabled on this device.");
   }catch(e){setStatus(e instanceof Error?e.message:"Could not enable notifications.");}finally{setBusy(false);}
  }
- return <section style={{display:"grid",gap:8,margin:"12px 0"}}><strong>Rest timer</strong><small>Device-only settings for standalone and workout rest timers.</small><button type="button" className="btn btnSoft" disabled={busy} onClick={()=>void toggle()}>{busy?"Checking…":prefs.notifications?"Disable rest notifications":"Enable rest notifications"}</button><small>Shows a rest-end time in your notification tray. Completion alerts may be delayed until Gym Log resumes if your browser sleeps.</small><label style={{display:"flex",alignItems:"center",gap:10}}><input type="checkbox" checked={prefs.wake} onChange={e=>save({...read(),wake:e.target.checked})}/> Keep screen awake during rest (supported browsers)</label>{status&&<small role="status">{status}</small>}</section>;
+ return <section style={{display:"grid",gap:8,margin:"12px 0"}}><strong>{uiText("Rest timer")}</strong><small>{uiText("Device-only settings for standalone and workout rest timers.")}</small><button type="button" className="btn btnSoft" disabled={busy} onClick={()=>void toggle()}>{uiText(busy?"Checking…":prefs.notifications?"Disable rest notifications":"Enable rest notifications")}</button><small>{uiText("Shows a rest-end time in your notification tray. Completion alerts may be delayed until Gym Log resumes if your browser sleeps.")}</small><label style={{display:"flex",alignItems:"center",gap:10}}><input type="checkbox" checked={prefs.wake} onChange={e=>save({...read(),wake:e.target.checked})}/> {uiText("Keep screen awake during rest (supported browsers)")}</label>{status&&<small role="status">{uiText(status)}</small>}</section>;
 }
 type RestNotice={endAt:number|null;running:boolean;finishedAt?:number;url:string};
 let noticeQueue=Promise.resolve();

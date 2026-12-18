@@ -2,6 +2,7 @@
 "use client";
 
 import { supabase } from "./supabaseClient";
+import { trialWindow } from "./individualTrial";
 
 export type ProStatus = {
   isPro: boolean;
@@ -13,30 +14,8 @@ export type ProStatus = {
   subscriptionStatus?: string | null;
 };
 
-const TRIAL_DAYS = 7;
-
-function addDaysIso(startIso: string, days: number) {
-  const d = new Date(startIso);
-  d.setDate(d.getDate() + days);
-  return d.toISOString();
-}
-
-export async function ensureTrialStarted(userId: string) {
-  // best-effort: if trial_started_at missing, set it
-  const { data: prof, error } = await supabase
-    .from("profiles")
-    .select("trial_started_at")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (error) return;
-  if (prof?.trial_started_at) return;
-
-  await supabase
-    .from("profiles")
-    .update({ trial_started_at: new Date().toISOString() })
-    .eq("id", userId);
-}
+// Legacy callers remain compatible; trial starts are assigned by verified identity in the database.
+export async function ensureTrialStarted(_userId: string) { }
 
 export async function getProStatus(userId?: string | null): Promise<ProStatus> {
   if (!userId) return { isPro: false, reason: "signed_out" };
@@ -49,10 +28,13 @@ export async function getProStatus(userId?: string | null): Promise<ProStatus> {
     .maybeSingle();
 
   const status = (sub?.status ?? null) ? String(sub!.status) : null;
-  if (status === "active" || status === "trialing") {
+  const now=Date.now();
+  const paidActive=status==="active"&&(!sub?.current_period_end||Date.parse(sub.current_period_end)>now);
+  const stripeTrialActive=status==="trialing"&&Date.parse(sub?.trial_end||"")>now;
+  if (paidActive || stripeTrialActive) {
     return {
       isPro: true,
-      reason: status === "active" ? "active" : "trialing",
+      reason: paidActive ? "active" : "trialing",
       subscriptionStatus: status,
       trialEndsAt: (sub?.trial_end ?? null) as any,
     };
@@ -72,25 +54,8 @@ export async function getProStatus(userId?: string | null): Promise<ProStatus> {
     }
   }catch{/* Preserve the existing app-managed trial even when Pro+ is unavailable. */}
 
-  // 2) App-managed 7-day trial
-  const { data: prof } = await supabase
-    .from("profiles")
-    .select("trial_started_at")
-    .eq("id", userId)
-    .maybeSingle();
-
-  const trialStartedAt = (prof?.trial_started_at ?? null) as any as string | null;
-  if (!trialStartedAt) {
-    return { isPro: false, reason: "free", trialStartedAt: null, trialEndsAt: null };
-  }
-
-  const trialEndsAt = addDaysIso(trialStartedAt, TRIAL_DAYS);
-  const now = new Date();
-  const ends = new Date(trialEndsAt);
-
-  if (now < ends) {
-    return { isPro: true, reason: "trial", trialStartedAt, trialEndsAt };
-  }
-
-  return { isPro: false, reason: "free", trialStartedAt, trialEndsAt };
+  // Database-issued start, based on verified identity and the one-time rollout.
+  const {data,error}=await supabase.rpc("gl_individual_trial_window");
+  const window=error?null:trialWindow(typeof data==="string"?data:null);
+  return {isPro:Boolean(window?.active),reason:window?.active?"trial":"free",trialStartedAt:window?.startedAt??null,trialEndsAt:window?.endsAt??null};
 }

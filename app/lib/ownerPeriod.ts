@@ -16,3 +16,8 @@ export function rangeFromUrl(url:URL,today=torontoDate()):OwnerRange|null{
 // A Toronto midnight can be 04:00 or 05:00 UTC. Calculate each boundary separately for DST.
 function midnight(day:string){for(const hour of [4,5]){const t=new Date(day+"T"+String(hour).padStart(2,"0")+":00:00Z");const local=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(t);if(local==="00:00"&&torontoDate(t)===day)return t.toISOString()}throw Error("Date boundary unavailable")}
 export function ownerRangeBounds(range:OwnerRange){return {from:midnight(range.start),until:midnight(shiftDate(range.end,1))}}
+
+export const ownerRangeQuery=(range:OwnerRange)=>new URLSearchParams({from:range.start,to:range.end}).toString();
+export const sameOwnerRange=(a:OwnerRange|null|undefined,b:OwnerRange)=>!!a&&a.start===b.start&&a.end===b.end;
+export function ownerAccountActivity(account:{created:string;emailConfirmedAt?:string|null;lastSignIn?:string|null},range:OwnerRange){return [account.created,account.emailConfirmedAt,account.lastSignIn].some(value=>inOwnerRange(value,range))}
+export function ownerClosureActivity(record:{requestedAt:string;deletedAt:string|null;billingStoppedAt:string|null},range:OwnerRange){return [record.requestedAt,record.deletedAt,record.billingStoppedAt].some(value=>inOwnerRange(value,range))}

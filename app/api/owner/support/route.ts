@@ -32,9 +32,14 @@ export async function GET(req:Request){try{
  const page=Math.min(1000,Math.max(0,Number.parseInt(url.searchParams.get("page")||"0",10)||0));
  let ticketsQuery=s.db.from("gl_support_tickets").select("id,user_id,category,mode,status,created_at,reply_email_status,message",{count:"exact"});
  let legacyQuery=s.db.from("gym_log_owner_alerts").select("id,subject,body,created_at,state").eq("kind","feedback").not("body","like","New support ticket%");
- if(url.searchParams.has("from")||url.searchParams.has("to")){const range=rangeFromUrl(url);if(!range)return json({error:"Invalid reporting dates."},400);const {from,until}=ownerRangeBounds(range);ticketsQuery=ticketsQuery.or("status.neq.resolved,and(created_at.gte."+from+",created_at.lt."+until+")");legacyQuery=legacyQuery.gte("created_at",from).lt("created_at",until);}
+ const range=rangeFromUrl(url);if(!range)return json({error:"Invalid reporting dates."},400);
+ const {from,until}=ownerRangeBounds(range),scope=url.searchParams.get("scope")||"period",status=url.searchParams.get("status")||"all";
+ if(!["period","queue"].includes(scope)||!["all","open","in_review","resolved"].includes(status))return json({error:"Invalid support filter."},400);
+ if(scope==="queue")ticketsQuery=ticketsQuery.in("status",["open","in_review"]);else ticketsQuery=ticketsQuery.gte("created_at",from).lt("created_at",until);
+ if(status!=="all")ticketsQuery=ticketsQuery.eq("status",status);
+ legacyQuery=legacyQuery.gte("created_at",from).lt("created_at",until);
  const [tickets,legacy]=await Promise.all([ticketsQuery.order("created_at",{ascending:false}).range(page*50,page*50+49),legacyQuery.order("created_at",{ascending:false}).limit(50)]);
- if(tickets.error||legacy.error)throw Error("Support inbox unavailable");return json({tickets:tickets.data||[],total:tickets.count||0,legacy:page===0?legacy.data||[]:[]});
+ if(tickets.error||legacy.error)throw Error("Support inbox unavailable");return json({range,scope,tickets:tickets.data||[],total:tickets.count||0,legacy:page===0&&scope==="period"?legacy.data||[]:[]});
  }catch{return json({error:"Unable to load support inbox."},503)}}
 export async function POST(req:Request){try{
  const s=await ownerSession(req);if(!s?.access.admin||s.environment!=="production")return json({error:"Owner access required."},403);

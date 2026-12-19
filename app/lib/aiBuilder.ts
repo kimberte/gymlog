@@ -4,7 +4,7 @@ import {writePrescription,readPrescription,validatePrescriptionLines,validTarget
 export type AiMode="trainer"|"individual";
 export type AiSession={offset:number;title:string;exercises:string[]};
 export type AiProgram={name:string;weeks:number;sessions:AiSession[];review?:{warnings:string[];progression:string;requirements:string[];movementVolume?:Partial<Record<Movement,number>>;substitutions?:{exercise:string;alternatives:string[]}[]}};
-export type AiInput={goal:string;level:string;equipment:string;weeks:number;days:number;minutes:number;instructions:string;source:string;mandatory?:string[];excluded?:string[];limitations?:string;availableEquipment?:string[]};
+export type AiInput={goal:string;level:string;equipment:string;weeks:number;days:number;minutes:number;instructions:string;source:string;mandatory?:string[];excluded?:string[];limitations?:string;availableEquipment?:string[];scheduleNote?:string};
 export const goals=["Strength","Hypertrophy","General fitness","Endurance","Mobility","Pilates","Yoga"];
 export const levels=["Beginner","Intermediate","Advanced"];
 export const equipmentOptions=["Full gym","Dumbbells","Bodyweight","Resistance bands","Custom equipment"];
@@ -15,6 +15,27 @@ export const MODEL_INPUT_MICROUSD=0.25;
 export const MODEL_OUTPUT_MICROUSD=1.5;
 export const MAX_INPUT_BYTES=12000,MAX_OUTPUT_TOKENS=6500;
 const text=(x:unknown,max:number)=>typeof x==="string"&&x.length<=max&&!/[\r\n·]/.test(x)&&x.trim().length>0;
+// Only resolve clearly stated total program schedules; lift frequencies and existing routines
+// must not silently change the number of workouts. The server and form share this resolution.
+export function resolveSchedulePreference(days:number,instructions:string):{days:number;note?:string}{
+ const numbers:Record<string,number>={one:1,two:2,three:3,four:4,five:5,six:6,seven:7};
+ const exact:number[]=[],caps:number[]=[];
+ for(const clause of instructions.toLowerCase().replace(/[‐‑‒–—−]/g,"-").split(/[\n;.!?,]+/)){
+  const q=clause.trim().replace(/-/g," ").replace(/\s+/g," ");
+  const m=q.match(/^(?:(this is|this should be|make (?:it|this)|give me|build(?: me)?|create(?: me)?|design(?: me)?|i (?:want|need)(?: to train)?|i can train|i can only train|i only have|train|training|work out)\s+)?(?:a\s+)?(?:(at most|up to|no more than|maximum(?: of)?|max(?:imum)?|only)\s+)?(one|two|three|four|five|six|seven|[1-7])\s+days?\s*(?:(?:a|per|each)\s+week|\/\s*week)\b(?:\s+(max(?:imum)?|at most|only)\b)?/i);
+  if(!m)continue;
+  // Avoid scoped activity counts such as "two days a week of deadlifts".
+  const tail=q.slice(m[0].length).trim();
+  if(/^(?:of|for)\s+(?:my\s+|the\s+)?(?:deadlifts?|squats?|bench|leg press|lifting|strength training|cardio|running|cycling|yoga|pilates)\b/.test(tail))continue;
+  const value=numbers[m[3]]||Number(m[3]);
+  if(m[2]||m[4]||/only/.test(m[1]||""))caps.push(value);else exact.push(value);
+ }
+ const unique=[...new Set(exact)],cap=caps.length?Math.min(...caps):7;
+ // Don't guess between incompatible explicit instructions.
+ if(unique.length>1||unique.length===1&&unique[0]>cap)return {days};
+ const resolved=unique[0]??Math.min(days,cap);
+ return resolved===days?{days}:{days:resolved,note:"Your written instructions requested "+resolved+" training day"+(resolved===1?"":"s")+" per week, so Gym Log will use "+resolved+" instead of the selected "+days+"."};
+}
 export function parseInput(x:unknown):AiInput{
  if(!x||typeof x!=="object")throw Error("Invalid request");
  const a=x as AiInput;
@@ -25,7 +46,8 @@ export function parseInput(x:unknown):AiInput{
  if(mandatory.some(id=>excluded.includes(id)))throw new AiValidationError("incompatible_requirements");
  const limitations=a.limitations??"";if(typeof limitations!=="string"||limitations.length>300)throw Error("Review movement limitations.");
  const availableEquipment=a.equipment==="Custom equipment"?parseExactEquipment(a.availableEquipment):undefined;
- return {goal:a.goal,level:a.level,equipment:a.equipment,weeks:a.weeks,days:a.days,minutes:a.minutes,instructions:a.instructions,source:a.source,mandatory,excluded,limitations,...(availableEquipment!==undefined?{availableEquipment}:{})};
+ const schedule=resolveSchedulePreference(a.days,a.instructions);
+ return {goal:a.goal,level:a.level,equipment:a.equipment,weeks:a.weeks,days:schedule.days,minutes:a.minutes,instructions:a.instructions,source:a.source,mandatory,excluded,limitations,...(availableEquipment!==undefined?{availableEquipment}:{}),...(schedule.note?{scheduleNote:schedule.note}:{})};
 }
 // Deterministic checks for supported explicit exercise-frequency instructions.
 type LiftFamily="deadlift"|"squat"|"bench"|"leg press";
@@ -485,6 +507,7 @@ export function fillBeginnerPosterior(a:AiInput,week:AiSession[],allowed:ReturnT
 }
 export function qualityReview(a:AiInput,week:AiSession[]){
  const warnings:string[]=[];
+ if(a.scheduleNote)warnings.push(a.scheduleNote);
  if(a.limitations?.trim())warnings.push("Review movement limitations before training. Use comfortable, pain-free movements and adjust or omit any exercise that aggravates symptoms. The AI does not assess injuries.");
  const ordered=[...week].sort((x,y)=>x.offset-y.offset);
  const heavyLower=ordered.filter(w=>w.exercises.some(line=>{const e=readPrescription(line);return (liftMatches(e.name,"deadlift")||liftMatches(e.name,"squat"))&&Number(e.targets?.[0]?.rpe||0)>=7&&Number(e.sets)>=3;}));

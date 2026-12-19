@@ -208,3 +208,27 @@ const noAnchorV151=candidates(parseInput({...input,equipment:"Custom equipment",
 
 const mindV16={...input,goal:"Yoga",level:"Beginner",equipment:"Bodyweight",weeks:4,instructions:"Gentle yoga"};
 assert.equal(progressedRepTarget(mindV16,"Downward dog","20-40 sec",2),"30-40 sec");assert.equal(progressedRepTarget(mindV16,"Downward dog","20-40 sec",3),"20-40 sec");assert.equal(progressedRepTarget({...mindV16,instructions:"Hold for 20-40 seconds"},"Downward dog","20-40 sec",2),"20-40 sec");assert.equal(progressedRepTarget({...mindV16,instructions:"Restorative yoga"},"Downward dog","20-40 sec",2),"20-40 sec");assert.equal(progressedRepTarget({...mindV16,goal:"Pilates"},"Pilates single leg circle","6-10",2),"8-10");assert.equal(progressedRepTarget({...mindV16,limitations:"Shoulder discomfort"},"Downward dog","20-40 sec",2),"20-40 sec");assert.equal(progressedRepTarget(mindV16,"Downward dog","30 sec",2),"30 sec");console.log("V1.6 mind-body progression and explicit target preservation tests passed.");
+
+// Explicit plan frequency wins over the dropdown, while lift-frequency and existing-routine
+// descriptions still use the selected schedule and all generated weeks remain strictly validated.
+const {resolveSchedulePreference}=require("../app/lib/aiBuilder.ts");
+const conflict={...input,goal:"Endurance",equipment:"Custom equipment",availableEquipment:["treadmill"],minutes:30,instructions:"This is a 2 day a week max cardio supplement to current strength training, treadmill centric"};
+const resolvedConflict=parseInput(conflict);assert.equal(resolvedConflict.days,2);assert.match(resolvedConflict.scheduleNote,/2 instead of the selected 3/);
+assert.equal(resolveSchedulePreference(3,"I want to train four days per week.").days,4);
+assert.equal(resolveSchedulePreference(5,"At most 2 days per week.").days,2);
+assert.equal(resolveSchedulePreference(2,"Maximum 4 days per week.").days,2);
+assert.equal(resolveSchedulePreference(3,"I already lift five days per week.").days,3);
+assert.equal(resolveSchedulePreference(3,"Deadlift twice per week.").days,3);
+assert.equal(resolveSchedulePreference(3,"Squat 2 days per week.").days,3);
+assert.equal(resolveSchedulePreference(3,"2 days per week of deadlifts.").days,3);
+assert.equal(resolveSchedulePreference(3,"I want to train 2 days a week; make it 4 days per week.").days,3);
+assert.equal(parseInput({...input,scheduleNote:"Injected warning"}).scheduleNote,undefined);
+const conflictCtx=prepare(resolvedConflict,"");
+assert.equal(JSON.parse(conflictCtx.body).request.days,2);
+const twoDayDraft={name:"Endurance Supplement Week",workouts:[1,3].map(day=>({day,title:"Treadmill Aerobic Session",exercises:["2|1|20 min|0|5","6|1|10 min|0|4"]}))};
+const twoDayProgram=validateProgram(twoDayDraft,resolvedConflict,conflictCtx.allowed,conflictCtx.planned);
+assert.equal(twoDayProgram.sessions.length,8);
+assert.ok(twoDayProgram.review.warnings.some(w=>w.includes("2 instead of the selected 3")));
+for(let i=0;i<4;i++)assert.equal(twoDayProgram.sessions.filter(s=>Math.floor(s.offset/7)===i).length,2);
+assert.throws(()=>validateProgram({...twoDayDraft,workouts:[...twoDayDraft.workouts,{...twoDayDraft.workouts[0],day:5}]},resolvedConflict,conflictCtx.allowed,conflictCtx.planned),e=>e.code==="day_count");
+console.log("Schedule preference tests passed: explicit weekly limit, actual treadmill failure replay, eight workouts across four weeks, visible adjustment, unchanged exercise-specific frequency and strict day-count validation.");

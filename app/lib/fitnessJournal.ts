@@ -1,5 +1,6 @@
 "use client";
 import {supabase} from "./supabaseClient";
+import {trialWindow} from "./individualTrial";
 import {compressImageToWebp} from "./imageCompress";
 export const JOURNAL={image:{bucket:"fitness-journal-photos",limit:500,max:2000000},video:{bucket:"fitness-journal-videos",limit:20,max:50000000}} as const;
 export type JournalKind=keyof typeof JOURNAL;
@@ -10,7 +11,9 @@ export function journalToday(){const d=new Date();return d.getFullYear()+"-"+Str
 export async function journalAccess(){
  const {data:{user},error}=await supabase.auth.getUser();if(error||!user?.email_confirmed_at)throw Error("Please sign in to your confirmed Gym Log account.");
  const {data:sub,error:subError}=await supabase.from("subscriptions").select("status,current_period_end,trial_end").eq("user_id",user.id).maybeSingle();if(subError)throw subError;
- const now=Date.now(),trial=Date.parse(user.email_confirmed_at)+7*86400000>now;
+ const now=Date.now();
+ const window=await supabase.rpc("gl_individual_trial_window");
+ const trial=!window.error&&Boolean(trialWindow(typeof window.data==="string"?window.data:null,now)?.active);
  const paid=(sub?.status==="active"&&(!sub.current_period_end||Date.parse(sub.current_period_end)>now))||(sub?.status==="trialing"&&Date.parse(sub.trial_end||"")>now);
  if(paid||trial)return {uid:user.id,allowed:true,trial:trial&&!paid};
  // The server verifies the invoice and installs a short-lived storage-policy proof.

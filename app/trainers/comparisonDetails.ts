@@ -9,7 +9,7 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
     ],
     [
       "50-client plan",
-      "$25 USD/month",
+      "$24.99 USD/month",
       "Check current roster quote"
     ],
     [
@@ -83,7 +83,7 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
       ],
       [
         "50-client capacity",
-        "$25/month",
+        "$24.99/month",
         "Pro $135/month"
       ],
       [
@@ -124,7 +124,7 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
       ],
       [
         "50-client capacity",
-        "$25 USD/month",
+        "$24.99 USD/month",
         "Pro plan; check official billing toggle"
       ],
       [
@@ -170,7 +170,7 @@ export const COMPARISON_DETAILS:Record<string,{reviewed:string;rows:string[][];e
       ],
       [
         "50-client monthly plan",
-        "$25 USD",
+        "$24.99 USD",
         "Pro $95"
       ],
       [

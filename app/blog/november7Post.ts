@@ -151,8 +151,8 @@ export const NOVEMBER_7_BLOG_POSTS: BlogPost[] = [
         "href": "/workout-programs"
       },
       {
-        "label": "Find a workout program for your schedule",
-        "href": "/workout-programs"
+        "label": "See the free four-week Return After a Training Break plan",
+        "href": "/workout-programs/gym-log-three-day-return-after-break"
       },
       {
         "label": "Exercise library",

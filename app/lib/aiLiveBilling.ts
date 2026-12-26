@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import {INDIVIDUAL_PRO} from "./individualProPlan";
+import {trialWindow} from "./individualTrial";
 import {findAccountBilling} from "./accountBillingClosure";
 import {createClient} from "@supabase/supabase-js";
 export type LiveAiMode="individual"|"trainer";
@@ -95,9 +96,9 @@ export async function verifyPaidAiInvoice(stripe:Stripe,sub:Stripe.Subscription,
 /** Only a verified authenticated account may receive the one-time trial allowance. */
 export async function readIndividualIncludedPeriod(s:LiveAiSession){
  const paid=await readLivePaidPeriod(s,"individual");if(paid)return {...paid,source:"live_paid" as const};
- const confirmed=s.user.email_confirmed_at,now=Date.now(),start=Date.parse(confirmed||"");
- if(!Number.isFinite(start)||start>now||start+INDIVIDUAL_PRO.trialDays*86400000<=now)return null;
- const used=await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode","individual").eq("credit_source","individual_trial").is("support_recredited_at",null).not("status","in","(invalid,failed)");
+ const issued=await s.db.rpc("gl_individual_trial_window_for_user",{p_user:s.user.id});if(issued.error)throw issued.error;
+ const window=trialWindow(typeof issued.data==="string"?issued.data:null);if(!window?.active)return null;
+ const used=await s.db.from("gl_ai_requests").select("credits").eq("user_id",s.user.id).eq("mode","individual").eq("credit_source","individual_trial").gte("created_at",window.startedAt).is("support_recredited_at",null).not("status","in","(invalid,failed)");
  if(used.error)throw used.error;
- return {source:"individual_trial" as const,subscription:null,invoice:null,periodStart:null,periodEnd:new Date(start+INDIVIDUAL_PRO.trialDays*86400000).toISOString(),allowance:INDIVIDUAL_PRO.trialCredits,remaining:Math.max(0,INDIVIDUAL_PRO.trialCredits-(used.data||[]).reduce((n,r)=>n+r.credits,0))};
+ return {source:"individual_trial" as const,subscription:null,invoice:null,periodStart:null,periodEnd:window.endsAt,allowance:INDIVIDUAL_PRO.trialCredits,remaining:Math.max(0,INDIVIDUAL_PRO.trialCredits-(used.data||[]).reduce((n,r)=>n+r.credits,0))};
 }

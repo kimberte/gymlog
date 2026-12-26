@@ -655,7 +655,7 @@ async function updatePassword() {
     if (!sessionUserId) {
       return {
         badge: "Signed out",
-        detail: "Sign in to start your 7‑day trial and enable Pro features.",
+        detail: "Verify your email to unlock your 30-day Pro trial.",
         cta: "Get Pro",
       };
     }

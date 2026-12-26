@@ -73,7 +73,7 @@ export default function ProConfirmedPage() {
       if (st.isPro && (st.reason === "active" || st.reason === "trialing")) {
         setMsg("✅ Subscription confirmed. Pro is now unlocked.");
       } else if (st.isPro && st.reason === "trial") {
-        setMsg("✅ You’re in your 7‑day trial. Pro is unlocked.");
+        setMsg("✅ Your 30-day Pro trial is active.");
       } else {
         setMsg("We didn’t see an active Pro subscription yet. If you just paid, click refresh in a moment.");
       }

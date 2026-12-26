@@ -85,8 +85,18 @@ class Query{
   maybeSingle(){return this.single()}
   then(resolve){const selected=this.rows.slice(this.offset,this.end);return Promise.resolve({data:this.opts.head?null:this.isSingle?selected[0]||null:selected,count:this.opts.count==="exact"?this.rows.length:null,error:null}).then(resolve)}
 }
-let authorized=true;
-const session={access:{admin:true},environment:"production",user:{id:"owner"},db:{from:table=>new Query(table),auth:{admin:{listUsers:async()=>({data:{users},error:null})}},rpc:async(_name,{p_users})=>({data:[{stage:"ai_opened",accounts:p_users.length}],error:null})}};
+let authorized=true, trialReportingAvailable=true;
+const session={access:{admin:true},environment:"production",user:{id:"owner"},db:{from:table=>new Query(table),auth:{admin:{listUsers:async()=>({data:{users},error:null})}},rpc:async(name,args)=>{
+ if(name==="gl_individual_trial_owner_counts"){
+  assert.ok(args.p_excluded.includes("owner"));
+  if(!trialReportingAvailable)return {data:null,error:{code:"PGRST202"}};
+  const hasToday=stamp(today)>=args.p_from&&stamp(today)<args.p_until;
+  const hasYesterday=stamp(yesterday)>=args.p_from&&stamp(yesterday)<args.p_until;
+  return {data:{started:hasToday?1:0,expired:hasYesterday?1:0,open:2},error:null};
+ }
+ assert.equal(name,"gl_activation_counts");
+ return {data:[{stage:"ai_opened",accounts:args.p_users.length}],error:null};
+}}};
 const api=loadModule("app/api/owner/route.ts",{"next/server":{NextResponse:{json:(data,options)=>({data,status:options.status})}},"@supabase/supabase-js":{},"../../lib/ownerSession":{ownerSession:async()=>authorized?session:null},"../../lib/programs":{PROGRAMS:[]},"../../lib/exerciseRegistry":{MASTER_EXERCISES:[]},"../../lib/ownerPeriod":m.exports});
 async function report(date){const r=await api.GET(new Request("https://example.test/api/owner?"+ownerRangeQuery({start:date,end:date})));assert.equal(r.status,200,JSON.stringify(r.data));return r.data}
 (async()=>{
@@ -103,6 +113,9 @@ async function report(date){const r=await api.GET(new Request("https://example.t
   assert.equal(y.aiDaily[0].attempts,510);
   assert.equal(t.adDaily[0].spend,1);assert.equal(y.adDaily[0].spend,3);
   assert.equal(t.periodBilling.trainerTrials,0);assert.equal(y.periodBilling.trainerTrials,1);
+  assert.deepEqual(t.noCardTrial,{started:1,expired:0,open:2});
+  assert.deepEqual(y.noCardTrial,{started:0,expired:1,open:2});
+  trialReportingAvailable=false;assert.equal((await report(today)).noCardTrial,null);trialReportingAvailable=true;
   assert.equal(t.denials[0].count,1);assert.equal(y.denials[0].count,2);
   assert.equal(t.events.length,0);assert.equal(y.events.length,1);
   assert.equal(t.adjustments.length,0);assert.equal(y.adjustments.length,1);

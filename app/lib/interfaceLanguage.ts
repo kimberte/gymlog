@@ -538,7 +538,7 @@ const spanish: Record<string,string> = {
   "days": "días",
   "Completed Notes workouts count toward workout totals, training days and streaks. Exercise charts, volume, muscle-group breakdowns and automatic personal records require completed sets in Structured workouts. Planned targets, skipped sets and future sessions are excluded. No need to convert your existing notes.": "Los entrenamientos de Notas completados cuentan para los totales, días y rachas. Los gráficos, volumen, grupos musculares y récords automáticos requieren series estructuradas completadas. Se excluyen objetivos planificados, series omitidas y sesiones futuras. No necesitas convertir tus notas.",
   "Signed out": "Sesión cerrada",
-  "Sign in to start your 7‑day trial and enable Pro features.": "Inicia sesión para comenzar tu prueba de 7 días y activar las funciones Pro.",
+  "Verify your email to unlock your 30-day Pro trial.": "Verifica tu correo para activar tu prueba Pro de 30 días.",
   "Get Pro": "Obtener Pro",
   "Pro Active": "Pro activo",
   "Cloud backup, restore, CSV tools & media are unlocked.": "Tienes acceso a copias en la nube, restauración, herramientas CSV, fotos y videos.",

@@ -25,6 +25,122 @@ const programLinks = [
 ];
 
 export const BLOG_POSTS: BlogPost[] = [
+{
+  "slug": "full-body-upper-lower-push-pull-legs-training-split",
+  "title": "Full-Body, Upper/Lower or Push/Pull/Legs: How to Choose a Training Split",
+  "description": "Compare full-body, upper/lower and push/pull/legs workout splits, see realistic weekly schedules for two to six training days, and choose a routine you can repeat.",
+  "keyword": "best workout split",
+  "image": "/empty-gym.png",
+  "imageAlt": "Strength training equipment in an empty gym",
+  "date": "December 28, 2026",
+  "sections": [
+    {
+      "paragraphs": [
+        "Choosing a workout split can feel like choosing sides. Some lifters swear by full-body workouts, others prefer upper/lower, and others organize everything into push, pull and legs. The useful question is not which split looks most advanced. It is how to distribute the training you need across the days you actually have.",
+        "A split is simply a way of assigning exercises and muscle groups to training sessions. The same squat, press and row can appear in different splits. The way you organize those movements changes session length, recovery between sessions and how much a missed workout disrupts your week. Here is how to decide."
+      ]
+    },
+    {
+      "heading": "What does the research say about workout splits?",
+      "paragraphs": [
+        "A 2024 systematic review and meta-analysis by Ramos-Campo and colleagues compared split and full-body resistance training in healthy adults. Across 14 studies involving 392 participants, the authors found no statistically significant difference in strength or muscle growth when training volume was matched. That does not establish that every possible routine is equally effective for everyone. It does suggest that the name of the split alone is not a reliable reason to expect better results.",
+        "The comparison is particularly useful when you are deciding how to organize a reasonable weekly amount of work. Exercise selection, effort, progression, recovery and the amount of training you actually complete still matter. Six days in the gym is not automatically better than three, especially if those six sessions do not fit your life."
+      ]
+    },
+    {
+      "heading": "Full-body: fewer trips, more flexible weeks",
+      "paragraphs": [
+        "Full-body training gives each session a mixture of lower-body work, pushing and pulling. The exercises do not need to be identical every day. A Monday session might prioritize a squat, horizontal press and row, while Wednesday emphasizes a hip hinge, overhead press and pulldown.",
+        "This approach is a practical default when you have two or three days available. Each training day covers several major movement patterns, so one missed session is less likely to leave a whole body region untouched for the week. The trade-off is that sessions can become long if you try to include too many exercises. Keep the main work focused and add accessories only when there is room."
+      ],
+      "bullets": [
+        "Best fit: two or three consistent days, unpredictable schedules, or learning a small set of repeatable movements.",
+        "Example session A: squat variation, chest press, row and trunk exercise.",
+        "Example session B: hip hinge, overhead press, pulldown and split squat."
+      ]
+    },
+    {
+      "heading": "Upper/lower: a balanced four-day structure",
+      "paragraphs": [
+        "An upper/lower split separates most upper-body pushing and pulling from most lower-body work. A typical four-day week gives you two upper sessions and two lower sessions. You can make one of each more focused on heavier lifts and the other on different rep ranges or exercise variations, or keep both similar while learning.",
+        "An upper session might contain a bench press, row, shoulder press and pulldown; a lower session might contain a squat variation, Romanian deadlift, leg curl and calves or trunk work. This is an example rather than a compulsory exercise list. Choose movements that match your experience and equipment.",
+        "This split can help when full-body sessions feel crowded but you do not want to attend the gym six days each week. The main downside is that missing a lower day or upper day may create an uneven week. If you regularly miss the same session, rearrange your split before adding more volume."
+      ]
+    },
+    {
+      "heading": "Push/pull/legs: focused sessions and more scheduling options",
+      "paragraphs": [
+        "Push sessions usually emphasize chest, shoulders and triceps. Pull sessions emphasize back and biceps, with rear shoulder work often included. Leg sessions emphasize quads, hamstrings, glutes and calves. The categories are organizational tools, not rigid boundaries: a deadlift, for example, can affect both back and leg recovery.",
+        "A three-day PPL routine can work if you prefer it and can fit your weekly training into those sessions. A six-day version repeats the cycle twice. Neither arrangement is automatically superior; if you choose six days, make sure the total workload and recovery demands suit you, rather than doubling every session simply because the calendar allows it.",
+        "PPL is appealing when you enjoy focused workouts and have reliable training days. If you miss a leg session almost every week, however, the resulting imbalance is a reason to modify the schedule or choose a different split."
+      ]
+    },
+    {
+      "heading": "Sample weeks: choose by the days you can reliably train",
+      "paragraphs": [
+        "The following examples show how the training days can fit within a seven-day week. Non-listed days can be rest days, light activity or other training that suits your recovery. These are schedules, not complete exercise prescriptions."
+      ],
+      "bullets": [
+        "2 days: Tuesday full-body A; Friday full-body B.",
+        "3 days: Monday full-body A; Wednesday full-body B; Friday full-body C. Alternatively, Monday push; Wednesday pull; Friday legs if you prefer that structure.",
+        "4 days: Monday upper A; Tuesday lower A; Thursday upper B; Friday lower B.",
+        "5 days: Monday upper; Tuesday lower; Thursday push; Friday pull; Saturday legs. This hybrid may suit experienced lifters who want focused sessions without committing to six days.",
+        "6 days: Monday push; Tuesday pull; Wednesday legs; Thursday rest; Friday push; Saturday pull; Sunday legs. Start conservatively and make room for recovery."
+      ]
+    },
+    {
+      "heading": "What happens when you miss a day?",
+      "paragraphs": [
+        "Imagine you planned upper/lower on Monday, Tuesday, Thursday and Friday, but Thursday disappears. Rather than skipping upper body entirely or cramming two full sessions into Friday, consider moving the remaining upper day to the weekend if it works, or resume your sequence next week. For full-body training, you could simply move the missed session and keep the next one sufficiently separated.",
+        "If you repeatedly need to reschedule the same day, treat that as information. A four-day plan completed twice in a typical week may be less practical than a deliberate two- or three-day plan. You can also use a rolling sequence: complete the next scheduled workout instead of restarting the split every Monday."
+      ]
+    },
+    {
+      "heading": "Check your split after four weeks",
+      "paragraphs": [
+        "Choose a routine, start with a manageable workload and give it several weeks before deciding whether the structure fits. Write down your working weights, repetitions and sets so that you have something concrete to evaluate. Keep technique controlled, select difficulty appropriate to your ability and adjust if pain or persistent fatigue develops.",
+        "Review three things: how many sessions you completed, whether your important exercises are progressing or becoming more comfortable, and whether you are recovering in time for the next session. A split that repeatedly conflicts with work or family commitments is worth changing, even if it looks ideal on paper.",
+        "The aim is a sustainable distribution of training, not the most impressive calendar. Browse the free workout program library, compare the days and equipment on each plan, and schedule the one that fits your real week."
+      ]
+    },
+    {
+      "heading": "Reference",
+      "paragraphs": [
+        "Ramos-Campo DJ and colleagues (2024). Efficacy of Split Versus Full-Body Resistance Training on Strength and Muscle Growth: A Systematic Review With Meta-Analysis. Journal of Strength and Conditioning Research, 38(7), 1330–1340. PMID: 38595233. The review compared matched-volume resistance training in healthy adults; it does not test every possible split or individual goal."
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Browse the free workout program library",
+      "href": "/workout-programs"
+    },
+    {
+      "label": "Two-day full-body program",
+      "href": "/workout-programs/2-day-full-body"
+    },
+    {
+      "label": "Beginner three-day full-body program",
+      "href": "/workout-programs/beginner-full-body-3"
+    },
+    {
+      "label": "Four-day upper/lower split",
+      "href": "/workout-programs/upper-lower-split"
+    },
+    {
+      "label": "Push/pull/legs program",
+      "href": "/workout-programs/push-pull-legs"
+    },
+    {
+      "label": "Plan your first week of workouts",
+      "href": "/blog/first-week-workout-calendar"
+    },
+    {
+      "label": "Read the 2024 systematic review (PubMed)",
+      "href": "https://pubmed.ncbi.nlm.nih.gov/38595233/"
+    }
+  ]
+},
   {
     slug: "why-track-your-workouts",
     title: "Why You Need to Track Your Workouts — And How Gym Log Helps Keep You Honest",

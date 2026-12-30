@@ -1,10 +1,14 @@
 # Gym Log Daily Challenge — preview release
 
 ## Scope
-- `/challenge`: existing Gym Log signup/sign-in, one-time preference setup, 5 daily activities; beginner through expert, optional bands/dumbbells/pull-up bar only, limitation and movement exclusions, compatible swaps. 20 XP for each activity, partial days retained, full days build streaks; six badges and optional username-only leaderboard (week/month/all-time and longest streak).
+- `/challenge`: existing Gym Log signup/sign-in, three-step capability setup, 5 daily activities; beginner through expert, bodyweight by default, optional bands/dumbbells/pull-up bar only. Individual movement capabilities, conservative unsure options, limitation and movement exclusions, compatible same-family or alternative swaps. 20 XP for each activity, partial days retained, full days build streaks; six badges and optional username-only leaderboard (week/month/all-time and longest streak).
 - `/owner/challenges`: private schedule manager, generate 1–90 drafts at a time, review all four tiers (bodyweight or optional equipment), edit, approve one/batch, return to draft, 30-day coverage and participation metrics. Approved dates are locked conservatively before the first possible worldwide release.
-- Every account's time zone is set at enrollment and remains fixed in v1. Server local-time check permits mutations from 05:00 to midnight only; expired and future tasks are unavailable through the public API. Changes to preferences affect new daily assignments; existing tasks can be swapped if unsuitable. All level variants earn identical points.
+- Every account's time zone is set at enrollment and remains fixed in v1. Server local-time check permits mutations from 05:00 to midnight only; future tasks are unavailable through the public API, and past tasks are read-only through the authenticated private history. Changes to preferences affect new daily assignments; existing tasks can be swapped if unsuitable. All level variants earn identical points.
 - Every challenge table and RPC is service-role only (RLS on, no anon/auth grants). The server validates verified account identity, date, revision and compatible replacements. Account deletion cascades through challenge records. Draft content and private rankings never leave the server via user APIs.
+
+## Private history
+- Activity history displays opened prior days, exact assigned and completed activities, swaps relative to original assignment, partial scores, and XP. No past completion edits or backfill; unopened days are not listed. Cursor pagination uses the member’s local date and explicit user ID.
+- The additive migration `20261230140924_daily_challenge_capabilities_history.sql` stores per-movement capabilities and protects the original task snapshot; no existing workout data is touched. Original snapshots remain unchanged through swaps; SQL checks for expired-day mutation and grants passed.
 
 ## Pre-launch state and testing
 - Additive migration `20261230121537_daily_challenge.sql` applied (only Challenge tables/functions, no existing table modifications), SQL transaction QA verified completion, expiry, atomic revisions, swaps, stats, streaks, consent, leaderboard, metrics, notification claims and revoked client privileges; test writes rolled back.

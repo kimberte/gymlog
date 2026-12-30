@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript'),path=require('node:path');
 const cache=new Map();function load(file){const key=path.resolve(file);if(cache.has(key))return cache.get(key);const m={exports:{}};cache.set(key,m.exports);const js=ts.transpileModule(fs.readFileSync(key,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;new Function('exports','module','require',js)(m.exports,m,s=>s.startsWith('.')?load(path.resolve(path.dirname(key),s+'.ts')):require(s));cache.set(key,m.exports);return m.exports;}
-const {CATALOG,DEFAULT,LEVELS,EQUIPMENT,LIMITS,eligible,alternatives,tailor,estimateMinutes,validPreference,validFamilies}=load('app/lib/challenge/catalog.ts');
+const {CATALOG,DEFAULT,LEVELS,EQUIPMENT,LIMITS,eligible,compatible,replacementOptions,alternatives,tailor,estimateMinutes,validPreference,validFamilies}=load('app/lib/challenge/catalog.ts');
 const {draftSchedule,isDraft,dateKey,editableFrom,validDay,validZone,addDays}=load('app/lib/challenge/schedule.ts');
 const {BADGES,EMPTY_STATS}=load('app/lib/challenge/stats.ts');
 assert(CATALOG.length*LEVELS.length>=100);assert.equal(new Set(CATALOG.map(f=>f.id)).size,CATALOG.length);
@@ -20,3 +20,32 @@ for(const level of LEVELS)for(let mask=0;mask<2**EQUIPMENT.length;mask++)for(let
 const restricted={...DEFAULT,level:'intermediate',limits:['floor','jumping'],excluded:['squat','burpee','pullup']};assert(validPreference(restricted));assert(tailor(['squat','burpee','pullup','pushup','plank'],restricted).every(a=>eligible(a,restricted)));
 assert(BADGES.every(b=>!b.earned(EMPTY_STATS)));assert(BADGES[0].earned({...EMPTY_STATS,fullDays:1}));assert(BADGES[1].earned({...EMPTY_STATS,bestStreak:7}));
 console.log(`Challenge validation passed: ${CATALOG.length} families, ${CATALOG.length*4}+ variants, 90 unique draft days, ${scenarios.toLocaleString()} level/equipment/limitation/day cases; time zone, DST, eligibility, replacement and badge checks.`);
+
+const {normalizeCapabilities,GENERAL_CAPABILITIES,validCapabilities,CAPABILITY_QUESTIONS}=load('app/lib/challenge/capabilities.ts');
+const {historyCutoff,historyPage,historySummary}=load('app/lib/challenge/history.ts');
+assert(!validCapabilities({pushup:'impossible'}));assert(!validCapabilities({madeUp:'full'}));assert.equal(normalizeCapabilities({}).floor,'unsure');
+const profile=(level,capabilities,equipment=[])=>({...DEFAULT,level,equipment,capabilities:normalizeCapabilities(capabilities)});
+const wall=profile('expert',{pushup:'wall',floor:'no',impact:'low',squat:'chair',plank:'wall',lunge:'supported'});
+assert.equal(compatible('pushup',wall).ability.mode,'wall');assert.equal(compatible('squat',wall).ability.mode,'chair');assert.equal(compatible('plank',wall).ability.mode,'wall');
+assert.equal(compatible('pushup',profile('beginner',GENERAL_CAPABILITIES)).ability.mode,'full');
+assert(!compatible('pullup',profile('expert',GENERAL_CAPABILITIES)));assert(!compatible('pullup',profile('expert',{pullup:'assisted'},['pullup_bar'])));
+assert.equal(compatible('pullup',profile('beginner',{pullup:'assisted'},['pullup_bar','bands'])).ability.mode,'assisted');
+assert.equal(compatible('pullup',profile('beginner',{pullup:'full'},['pullup_bar'])).ability.mode,'full');
+assert(!compatible('pushup',profile('expert',{pushup:'avoid'})));assert(!compatible('squat',profile('expert',{squat:'avoid'})));
+assert(!compatible('stepback',profile('expert',{lunge:'avoid'})));assert(!compatible('plank',profile('expert',{plank:'avoid'})));
+assert(!compatible('balance',profile('expert',{balance:'avoid'})));
+assert(alternatives(wall,[]).every(a=>!a.equipment.length&&!a.limits.includes('floor')&&!a.limits.includes('jumping')));
+const full=profile('advanced',GENERAL_CAPABILITIES),assigned=tailor(['pushup','squat','plank','march','chest'],full),choices=replacementOptions(full,assigned,0);
+assert(choices.length<=8);assert(choices.some(a=>a.family==='pushup'&&a.ability.mode==='knee'));assert(choices.every(a=>a.id!==assigned[0].id&&eligible(a,full)&&!assigned.slice(1).some(t=>t.family===a.family)));
+let capabilityScenarios=0;
+const capsCases=[{},GENERAL_CAPABILITIES,{pushup:'wall',squat:'chair',lunge:'supported',plank:'wall',pullup:'avoid',floor:'no',impact:'low',balance:'supported'},{pushup:'avoid',squat:'avoid',lunge:'avoid',plank:'avoid',pullup:'avoid',floor:'no',impact:'low',balance:'avoid'},...CAPABILITY_QUESTIONS.flatMap(q=>q.options.map(([mode])=>({...GENERAL_CAPABILITIES,[q.key]:mode})))];
+for(const level of LEVELS)for(const c of capsCases)for(const kit of [[],['bands'],['pullup_bar'],['dumbbells'],['bands','pullup_bar','dumbbells']]){
+ const p=profile(level,c,kit);if(!validPreference(p))continue;
+ for(const d of rows.slice(0,10)){const tasks=tailor(d.families,p);assert.equal(tasks.length,5);assert.equal(new Set(tasks.map(a=>a.family)).size,5);assert(tasks.every(a=>eligible(a,p)));assert(estimateMinutes(tasks)>=5&&estimateMinutes(tasks)<=10);
+ for(let i=0;i<5;i++){const replacements=replacementOptions(p,tasks,i);assert(replacements.length<=8);assert(replacements.every(a=>eligible(a,p)&&a.id!==tasks[i].id&&!tasks.some((t,j)=>j!==i&&t.family===a.family)));}capabilityScenarios++;}
+}
+const swapped=[...assigned];swapped[0]=choices[0];const record={day:'2026-12-29',title:'Sample',tasks:swapped,original_tasks:assigned,mask:5};
+const summary=historySummary(record);assert.equal(summary.completed,2);assert.equal(summary.xp,40);assert(summary.activities[0].done&&summary.activities[0].swapped);assert.equal(summary.activities[0].original.id,assigned[0].id);assert(!summary.activities[1].done&&!summary.activities[1].swapped);
+assert.equal(historyCutoff('2026-12-30',null),'2026-12-30');assert.equal(historyCutoff('2026-12-30','2027-01-01'),'2026-12-30');assert.equal(historyCutoff('2026-12-30','2026-12-01'),'2026-12-01');assert.equal(historyCutoff('2026-12-30','2026-02-30'),null);assert.equal(historyPage([record]).nextBefore,null);
+const records=Array.from({length:21},(_,i)=>({...record,day:addDays('2026-12-29',-i)}));assert.equal(historyPage(records).rows.length,20);assert.equal(historyPage(records).nextBefore,records[19].day);
+console.log(`Capability and history QA passed: ${capabilityScenarios.toLocaleString()} additional assignment/swap scenarios, individual movement targets, bodyweight defaults, equipment exclusions, XP and history pagination.`);

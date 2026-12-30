@@ -1,0 +1,3 @@
+'use client';
+import {supabase} from '../supabaseClient';
+export async function challengeFetch<T>(path:string,body?:unknown):Promise<T>{const {data}=await supabase.auth.getSession();if(!data.session?.access_token)throw Error('Sign in to your Gym Log account.');const res=await fetch(path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},cache:'no-store',...(body===undefined?{}:{body:JSON.stringify(body)})});let result;try{result=await res.json();}catch{throw Error('Challenge service unavailable.');}if(!res.ok)throw Error(result.error||'Could not load challenge.');return result as T;}

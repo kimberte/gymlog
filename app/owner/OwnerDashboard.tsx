@@ -95,7 +95,7 @@ function AdvertisingPanel({data,range}:{data:Data;range:OwnerRange}){
  <details><summary>Daily registration breakdown</summary><div className="owner-table"><table><thead><tr><th>Date</th><th>Registered</th><th>Verified</th><th>Individuals</th><th>Trainers</th></tr></thead><tbody>{cohorts.map(r=><tr key={r.date}><td>{r.date}</td><td>{r.registered}</td><td>{r.verified}</td><td>{r.verifiedIndividual}</td><td>{r.verifiedTrainer}</td></tr>)}</tbody></table></div></details>
  </>}</section>;
 }
-export default function OwnerDashboard({production=false}:{production?:boolean}){
+export default function OwnerDashboard({production=false,challengeEnabled=false}:{production?:boolean;challengeEnabled?:boolean}){
  const [refreshKey,setRefreshKey]=useState(0),revision=useRef(0);
  const [accountView,setAccountView]=useState("period");
  const [data,setData]=useState<Data|null>(null),[tab,setTab]=useState<Tab>("Overview"),[message,setMessage]=useState("Checking owner access…"),[busy,setBusy]=useState(false),[cap,setCap]=useState("5.00"),[grant,setGrant]=useState("2"),[mode,setMode]=useState("trainer"),[reason,setReason]=useState(""),[search,setSearch]=useState(""),[verificationFilter,setVerificationFilter]=useState("all"),[sending,setSending]=useState<string|null>(null);
@@ -111,7 +111,7 @@ export default function OwnerDashboard({production=false}:{production?:boolean})
  const cohortTotals=(data?.acquisitionDaily||[]).reduce((n,r)=>({registered:n.registered+r.registered,verified:n.verified+r.verified}),{registered:0,verified:0});
  const remaining=data?Math.max(0,Math.min(data.budget.funded_cents-data.budget.reserved_cents,data.settings.monthly_cap_cents-data.monthReserved)):0;
  const percent=data?data.settings.monthly_cap_cents?Math.min(100,Math.round(data.monthReserved/data.settings.monthly_cap_cents*100)):100:0;
- return <main className="owner-shell"><header className="owner-header"><div><small>{production?"GYM LOG / PRIVATE OWNER":"GYM LOG / PRIVATE OWNER PREVIEW"}</small><h1>Owner dashboard</h1><p>Business performance, subscriptions and operating controls.</p></div><div className="owner-actions">{!production&&<Link href="/ai-builder-lab">AI test lab</Link>}<button onClick={refresh} disabled={busy}>{busy?"Refreshing…":"Reload dashboard"}</button></div></header>
+ return <main className="owner-shell"><header className="owner-header"><div><small>{production?"GYM LOG / PRIVATE OWNER":"GYM LOG / PRIVATE OWNER PREVIEW"}</small><h1>Owner dashboard</h1><p>Business performance, subscriptions and operating controls.</p></div><div className="owner-actions">{challengeEnabled&&<Link href="/owner/challenges">Challenge Manager</Link>}{!production&&<Link href="/ai-builder-lab">AI test lab</Link>}<button onClick={refresh} disabled={busy}>{busy?"Refreshing…":"Reload dashboard"}</button></div></header>
  {message&&<p className="owner-message" role="status">{message}</p>}
  <OwnerDateSelector selection={selection}/>
  <nav className="owner-tabs" aria-label="Owner dashboard sections">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>

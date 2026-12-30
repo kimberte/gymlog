@@ -1,0 +1,20 @@
+# Gym Log Daily Challenge — preview release
+
+## Scope
+- `/challenge`: existing Gym Log signup/sign-in, one-time preference setup, 5 daily activities; beginner through expert, optional bands/dumbbells/pull-up bar only, limitation and movement exclusions, compatible swaps. 20 XP for each activity, partial days retained, full days build streaks; six badges and optional username-only leaderboard (week/month/all-time and longest streak).
+- `/owner/challenges`: private schedule manager, generate 1–90 drafts at a time, review all four tiers (bodyweight or optional equipment), edit, approve one/batch, return to draft, 30-day coverage and participation metrics. Approved dates are locked conservatively before the first possible worldwide release.
+- Every account's time zone is set at enrollment and remains fixed in v1. Server local-time check permits mutations from 05:00 to midnight only; expired and future tasks are unavailable through the public API. Changes to preferences affect new daily assignments; existing tasks can be swapped if unsuitable. All level variants earn identical points.
+- Every challenge table and RPC is service-role only (RLS on, no anon/auth grants). The server validates verified account identity, date, revision and compatible replacements. Account deletion cascades through challenge records. Draft content and private rankings never leave the server via user APIs.
+
+## Pre-launch state and testing
+- Additive migration `20261230121537_daily_challenge.sql` applied (only Challenge tables/functions, no existing table modifications), SQL transaction QA verified completion, expiry, atomic revisions, swaps, stats, streaks, consent, leaderboard, metrics, notification claims and revoked client privileges; test writes rolled back.
+- 90 unique drafts have been prepared for Jan 1–Mar 31, 2027. **None are approved.** Review and adjust the specific dates/content in the manager; nothing is automatically approved.
+- `npm run test:challenges`: 184,320 level/equipment/limitation/day scenarios, timezone/DST, schedule and eligibility tests. All existing build regression suites and TypeScript check passed before preview deployment.
+- On the preview branch `preview/daily-challenge`, `/challenge?demo=1` is an explicitly labelled interactive, ephemeral UI demo; it never writes to an account or sends messages. `/challenge` is the actual authenticated owner account preview. `/owner/challenges` uses the authenticated owner and the real draft schedule. Preview access is owner-only at the API layer; Vercel's preview protection is independent.
+
+## Production activation checklist
+1. Review the preview demo and actual account setup (normal account login flow); verify owner management and approve a minimum of 30 upcoming dates. If launch date changes, fill any gaps using the manager. Reset any owner-only challenge test profile/score if requested; draft plans are intended to persist.
+2. Merge reviewed branch, ensuring migration already applied on the intended Supabase project. Do not apply migration a second time. Verify schema and service-role grants.
+3. Set `GYMLOG_CHALLENGE_ENABLED=true` (production only) and `NEXT_PUBLIC_GYMLOG_CHALLENGE_ENABLED=true` (production only); redeploy. Both are off initially. UI link and public route remain gated until enabled. For rollback, remove both flags and redeploy; existing data remains intact.
+4. In real production test with an enrolled user, verify an approved day drops after 05:00 local, check/off and swap, badge updates, leaderboard opt-in and midnight expiry. Confirm the existing notification workers are invoked and deliver one email and one push per registered device (subject to permission) with channel-specific preferences. Preview does not issue actual daily alerts.
+5. Watch queue delivery, provider limits, 30-day coverage and completion rates. Current workers claim five Challenge notices per invocation while local time is 05:00–09:00, retry failed claims up to 3 attempts. Scale/paginate the worker if enrollment grows beyond the delivery window throughput. Email idempotency key and per-day/channel receipt protect repeat sends; push is best effort.

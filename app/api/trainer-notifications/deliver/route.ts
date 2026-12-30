@@ -1,3 +1,4 @@
+import {deliverChallengeNotices} from "../../../lib/challenge/deliver";
 import {createClient} from "@supabase/supabase-js";
 import {deliverOwnerAlerts} from "../../../lib/ownerAlerts";
 import {timingSafeEqual} from "node:crypto";
@@ -47,5 +48,6 @@ export async function POST(request:Request){
   await db.from("coaching_delivery_queue").update({email_state:state,email_lease:null}).eq("id",row.id).eq("email_lease",now);
  }
  const owner=await deliverOwnerAlerts().catch(()=>({sent:0,failed:1}));
- return Response.json({sent,skipped,failed,owner});
+ const challenge=await deliverChallengeNotices(db,"email").catch(()=>({sent:0,skipped:0,failed:1}));
+ return Response.json({sent,skipped,failed,owner,challenge});
 }

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "npm run test:schedule && npm run test:programs && npm run test:sharing && npm run test:account-billing && npm run test:ai-builder && npm run test:owner-period && next build --webpack",
+    "build": "npm run test:schedule && npm run test:programs && npm run test:sharing && npm run test:account-billing && npm run test:ai-builder && npm run test:owner-period && npm run test:challenges && next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "test:programs": "node scripts/validate-program-library.cjs",
@@ -12,7 +12,8 @@
     "test:sharing": "node scripts/validate-shared-workouts.cjs",
     "test:account-billing": "node scripts/validate-account-billing.cjs",
     "test:ai-builder": "node scripts/validate-ai-builder.cjs",
-    "test:owner-period": "node scripts/validate-owner-period.cjs"
+    "test:owner-period": "node scripts/validate-owner-period.cjs",
+    "test:challenges": "node scripts/validate-challenges.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.89.0",

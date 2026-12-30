@@ -16,13 +16,13 @@ export default function ChallengeHistory({demoRows}:{demoRows?:HistoryRow[]}){
  }
  useEffect(()=>{mounted.current=true;if(!demoRows)void load(null);return()=>{mounted.current=false;};},[demoRows]); // demo is mounted only while this tab is visible
  return <section className="glc-panel glc-history">
-  <h2>Challenge history</h2><p>Your private record of previous daily challenges. Activities, substitutions and partial completions stay here, separate from your workout log.</p>
-  {demoRows&&<small className="glc-history-demo">Sample history for this interactive demo.</small>}
+  <h2>Challenge history</h2><p>Your private record of completed and partial challenge days.</p>
+  {demoRows&&<small className="glc-history-demo">Demo history</small>}
   {error&&<div className="glc-error" role="alert">{error} <button disabled={loading} onClick={()=>void load(rows.length?before:null)}>Retry</button></div>}
-  {!rows.length&&!loading&&!error&&<div className="glc-history-empty"><strong>No past challenges yet.</strong><p>Once today ends, your opened challenge will appear here. Unopened days are not listed.</p></div>}
+  {!rows.length&&!loading&&!error&&<div className="glc-history-empty"><strong>No past challenges yet.</strong><p>Your challenge will appear here after the day ends.</p></div>}
   <div className="glc-history-list">{rows.map((row,index)=>{const summary=historySummary(row);return <details key={row.day} className="glc-history-day" open={index===0?true:undefined}>
    <summary><div><small>{prettyDate(row.day)}</small><strong>{row.title}</strong></div><div className="glc-history-score"><span className={summary.completed===5?'glc-history-win':''}>{summary.completed}/5 complete</span><small>+{summary.xp} XP</small></div></summary>
-   <ul>{summary.activities.map(({activity,original,done,swapped},i)=><li key={i}><span aria-label={done?'Completed':'Not completed'} className={'glc-history-status'+(done?' done':'')}>{done?'✓':'–'}</span><div><strong>{activity.name}</strong><small>{activity.target}</small>{swapped&&<small className="glc-history-swap">Replaced {original.name} · {original.target}</small>}</div><span className="glc-history-done">{done?'Done':'Not done'}</span></li>)}</ul>
+   <ul>{summary.activities.map(({activity,original,done,swapped},i)=><li key={i}><span role="img" aria-label={done?'Completed':'Not completed'} className={'glc-history-status'+(done?' done':'')}>{done?'✓':'–'}</span><div><strong>{activity.name}</strong><small>{activity.target}</small>{swapped&&<small className="glc-history-swap">Replaced {original.name} · {original.target}</small>}</div></li>)}</ul>
   </details>;})}</div>
   {loading&&<p role="status">Loading history…</p>}
   {before&&!error&&<button className="glc-history-more" disabled={loading} onClick={()=>void load(before)}>Load older days</button>}

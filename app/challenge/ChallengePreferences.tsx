@@ -8,7 +8,7 @@ export type Profile=Preference&{timezone:string;alias:string|null;public_rank:bo
 export const initialProfile=():Profile=>({...DEFAULT,capabilities:{},timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',alias:null,public_rank:false,daily_email:true,daily_push:true});
 const equipLabel={bands:'Resistance bands',dumbbells:'Dumbbells',pullup_bar:'Pull-up bar'};
 const limitLabel={floor:'Floor exercises',jumping:'Jumping / impact',knees:'Knee-heavy movements',wrists:'Weight on wrists / gripping',overhead:'Overhead movements',standing:'Standing exercises'};
-const levelDescription={beginner:'Easy variations and shorter targets',intermediate:'Moderate variations and targets',advanced:'Full movements and longer targets',expert:'Most challenging variations and targets'};
+const levelDescription={beginner:'Easy variations',intermediate:'Moderate targets',advanced:'Full movements',expert:'Higher targets'};
 const capitalize=(s:string)=>s[0].toUpperCase()+s.slice(1);
 
 export default function ChallengePreferences({value,existing,onSave,busy}:{value:Profile;existing:boolean;onSave:(p:Profile)=>void;busy:boolean}){
@@ -22,10 +22,10 @@ export default function ChallengePreferences({value,existing,onSave,busy}:{value
  function resetMovements(){setP({...p,capabilities:{},limits:[],excluded:[]});}
  function submit(){if(!existing&&step===0){setStep(1);return;}onSave({...p,capabilities:existing||customize?capabilities:{}});}
  const setup=<>
-     <fieldset><legend>What's your fitness experience?</legend><div className="glc-levels glc-level-cards">{LEVELS.map(level=><label key={level} className={p.level===level?'selected':''}><input type="radio" name="level" checked={p.level===level} onChange={()=>setP({...p,level})}/><span><strong>{capitalize(level)}</strong><small>{levelDescription[level]}</small></span></label>)}</div><small>This sets your default movements, reps and time, not your score. You can choose easier or harder variations of today's activities.</small></fieldset>
-     <fieldset><legend>What can you use?</legend>
-       <label className={'glc-choice'+(!kit?' selected':'')}><input type="radio" name="kit" checked={!kit} onChange={()=>{setKit(false);setP({...p,equipment:[]});}}/><span><strong>Bodyweight only</strong><small>Recommended · do your challenges almost anywhere.</small></span></label>
-       <label className={'glc-choice'+(kit?' selected':'')}><input type="radio" name="kit" checked={kit} onChange={()=>setKit(true)}/><span><strong>Include equipment I have</strong><small>Optional variety; no extra XP.</small></span></label>
+     <fieldset><legend>Experience level</legend><div className="glc-levels">{LEVELS.map(level=><label key={level} className={p.level===level?'selected':''}><input type="radio" name="level" checked={p.level===level} onChange={()=>setP({...p,level})}/><span><strong>{capitalize(level)}</strong><small>{levelDescription[level]}</small></span></label>)}</div><small>Adjust the exercises or difficulty any day. Everyone earns the same XP.</small></fieldset>
+     <fieldset><legend>Equipment</legend>
+       <label className={'glc-choice'+(!kit?' selected':'')}><input type="radio" name="kit" checked={!kit} onChange={()=>{setKit(false);setP({...p,equipment:[]});}}/><span><strong>Bodyweight only</strong><small>Recommended · no gym required</small></span></label>
+       <label className={'glc-choice'+(kit?' selected':'')}><input type="radio" name="kit" checked={kit} onChange={()=>setKit(true)}/><span><strong>Include equipment I have</strong><small>Bands, dumbbells or pull-up bar</small></span></label>
        {kit&&<div className="glc-kit">{EQUIPMENT.map(v=><label className="glc-option" key={v}><input type="checkbox" checked={p.equipment.includes(v)} onChange={e=>setP({...p,equipment:e.target.checked?[...p.equipment,v]:p.equipment.filter(x=>x!==v)})}/>{equipLabel[v]}</label>)}</div>}
      </fieldset>
  </>;
@@ -46,22 +46,22 @@ export default function ChallengePreferences({value,existing,onSave,busy}:{value
     <fieldset><legend>Leaderboard (optional)</legend><label className="glc-option"><input type="checkbox" checked={p.public_rank} onChange={e=>setP({...p,public_rank:e.target.checked})}/>Show my challenge username and scores</label>{p.public_rank&&<label className="glc-field">Challenge username<input autoComplete="off" value={p.alias??''} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required onChange={e=>setP({...p,alias:e.target.value})}/></label>}<small>Your email and activity history stay private.</small></fieldset>
  </>;
  return <form className="glc-panel glc-form" onSubmit={e=>{e.preventDefault();if(!busy&&!invalidKit&&(step===0&&!existing||usable>=5))submit();}}>
-   {!existing&&<div className="glc-stepper glc-stepper-two" aria-label="Questionnaire progress">{['Your setup','Finish'].map((label,i)=><button type="button" key={label} aria-current={step===i?'step':undefined} disabled={i>step} onClick={()=>setStep(i)}><span>{i<step?'✓':i+1}</span>{label}</button>)}</div>}
+   {!existing&&<div className="glc-setup-progress" aria-label="Questionnaire progress"><div><strong>{step===0?'Your setup':'Final preferences'}</strong><span>Step {step+1} of 2</span></div><div className="glc-setup-track" role="progressbar" aria-label="Questionnaire step" aria-valuemin={0} aria-valuemax={2} aria-valuenow={step+1}><span style={{width:(step+1)*50+'%'}}/></div></div>}
    {(existing||step===0)&&<>
     <h2>{existing?'Challenge preferences':'Make it yours'}</h2>
-    <p>Five short activities each day, at your pace. No gym required.</p>
+    <p>Pick the level and equipment that work for you.</p>
     {setup}
    </>}
    {existing&&<details className="glc-optional glc-movement-preferences"><summary>What feels comfortable? <small>{customCount?customCount+' custom choices':'Using level defaults'}</small></summary>{movements}</details>}
    {(existing||step===1)&&<>
     {!existing&&<><h2>Ready for your daily drop?</h2><p>New tasks at 5 AM, available until midnight. Everyone earns the same XP per activity.</p></>}
     {preferences}
-    {!existing&&<fieldset><legend>Want to customize movements or limitations?</legend>
-       <label className={'glc-choice'+(!customize?' selected':'')}><input type="radio" name="customize" checked={!customize} onChange={()=>{setCustomize(false);resetMovements();}}/><span><strong>No, use my {capitalize(p.level)} defaults</strong><small>Recommended. Adjust individual activities each day or change preferences later.</small></span></label>
-       <label className={'glc-choice'+(customize?' selected':'')}><input type="radio" name="customize" checked={customize} onChange={()=>setCustomize(true)}/><span><strong>Yes, customize my movements</strong><small>Set preferred variations or exclude movements you need to avoid.</small></span></label>
+    {!existing&&<fieldset><legend>Movement preferences (optional)</legend>
+       <label className={'glc-choice'+(!customize?' selected':'')}><input type="radio" name="customize" checked={!customize} onChange={()=>{setCustomize(false);resetMovements();}}/><span><strong>No, use my {capitalize(p.level)} defaults</strong><small>Adjust activities whenever you need to.</small></span></label>
+       <label className={'glc-choice'+(customize?' selected':'')}><input type="radio" name="customize" checked={customize} onChange={()=>setCustomize(true)}/><span><strong>Customize movements</strong><small>Set variations and exclusions.</small></span></label>
        {customize&&<div className="glc-movement-onboarding"><h3>What feels comfortable?</h3>{movements}</div>}
     </fieldset>}
-    {existing&&<p>Changes apply to future days. You can swap an unfinished activity today.</p>}
+    {existing&&<p>Changes apply to future challenges.</p>}
     {usable<5&&<p role="alert" className="glc-inline-warning">There are fewer than five compatible movements. Only change a selection if it's comfortable for you; otherwise you don't need to join yet.</p>}
    </>}
    <div className="glc-form-actions">{!existing&&step>0&&<button type="button" onClick={()=>setStep(0)}>Back</button>}<button className="glc-primary" disabled={busy||invalidKit||((existing||step===1)&&usable<5)}>{busy?'Saving…':existing?'Save preferences':step===0?'Continue':'Join the daily challenge'}</button></div>

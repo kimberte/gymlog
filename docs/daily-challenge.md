@@ -6,6 +6,10 @@
 - Every account's time zone is set at enrollment and remains fixed in v1. Server local-time check permits mutations from 05:00 to midnight only; future tasks are unavailable through the public API, and past tasks are read-only through the authenticated private history. Changes to preferences affect new daily assignments; existing tasks can be swapped if unsuitable. All level variants earn identical points.
 - Every challenge table and RPC is service-role only (RLS on, no anon/auth grants). The server validates verified account identity, date, revision and compatible replacements. Account deletion cascades through challenge records. Draft content and private rankings never leave the server via user APIs.
 
+## Mobile-first presentation
+- One daily card contains the current date, challenge, segmented completion progress and the activity checklist; the personal summary sits below the checklist. Exercise controls are grouped on the same row on wide screens and directly beneath the activity on mobile. Timer actions stay attached to the active row.
+- Compact section navigation, responsive level/equipment choices, two-step onboarding, simplified history and badges, and existing Gym Log light/dark theme colors. UI render checks cover daily, history, stats, leaderboard, preferences, onboarding and timing states.
+
 ## Private history
 - Activity history displays opened prior days, exact assigned and completed activities, swaps relative to original assignment, partial scores, and XP. No past completion edits or backfill; unopened days are not listed. Cursor pagination uses the member’s local date and explicit user ID.
 - The additive migration `20261230140924_daily_challenge_capabilities_history.sql` stores per-movement capabilities and protects the original task snapshot; no existing workout data is touched. Original snapshots remain unchanged through swaps; SQL checks for expired-day mutation and grants passed.

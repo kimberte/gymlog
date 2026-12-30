@@ -31,21 +31,81 @@ export default function DailyChallenge({demo=false,preview=false}:{demo?:boolean
  useEffect(()=>{if(demo||auth!=='member'||tab!=='leaderboard')return;let active=true;setBoardLoading(true);setBoard([]);challengeFetch<{rows:Board[]}>('/api/challenge?leaderboard='+period).then(result=>{if(active)setBoard(result.rows)}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setBoardLoading(false)});return()=>{active=false;};},[auth,authId,tab,period,demo]);
  async function submit(body:unknown){if(busy)return false;if(demo){const b=body as {action:string;profile:Profile;slot:number;done:boolean;activityId:string};if(b.action==='profile'){setData(demoState(b.profile,data));return true;}if(data?.profile&&data.challenge){const day={...data.challenge,tasks:[...data.challenge.tasks],revision:data.challenge.revision+1};if(b.action==='complete')day.mask=b.done?day.mask|(1<<b.slot):day.mask&~(1<<b.slot);else if(b.action==='swap'){const activity=replacementOptions(data.profile,day.tasks,b.slot).find(a=>a.id===b.activityId);if(!activity)return false;day.tasks[b.slot]=activity;}setData(demoState(data.profile,{...data,challenge:day}));return true;}return false;}const expected=activeId.current;setBusy(true);setError('');try{const result=await challengeFetch<Result>('/api/challenge',body);if(expected!==activeId.current)return false;setData(result);return true;}catch(e){if(expected===activeId.current)setError((e as Error).message);return false;}finally{setBusy(false);}}
  const stats=data?.stats??EMPTY_STATS,day=data?.challenge,done=day?.tasks.filter((_,i)=>day.mask&(1<<i)).length??0;
- return <main className="glc-shell"><div className="glc-top"><div><span className="glc-caption">GYM LOG</span><h1>Daily Challenge<span>.</span></h1></div><Link href="/">Back to calendar</Link></div>
- {preview&&<div className="glc-preview-banner">{demo?<><strong>Interactive demo · no account data saved</strong><button onClick={()=>{setData({profile:null,challenge:null,stats:EMPTY_STATS,availability:'setup'});setTab('today');setError('');}}>Reset demo</button><Link href="/challenge">Account preview</Link></>:<><strong>Owner-only account preview</strong><Link href="/challenge?demo=1">Try an interactive sample day</Link></>}</div>}
- {auth==='loading'?<div className="glc-panel" role="status">Checking your account…</div>:auth==='guest'?<section className="glc-hero"><div className="glc-burst">✦</div><h2>Five moves.<br/>One daily win.</h2><p>A new fitness challenge every morning, personalized to you. No gym required. Earn XP, collect badges and build your streak.</p><div className="glc-hero-actions"><Link className="glc-primary" href="/account?mode=signup&next=%2Fchallenge">Create free account</Link><Link className="glc-secondary" href="/account?mode=signin&next=%2Fchallenge">Sign in</Link></div><small>Free with your existing Gym Log account.</small></section>:<>
- {error&&<div className="glc-error" role="alert">{error} <button onClick={refresh}>Refresh</button></div>}
- {!data&&!error&&<div className="glc-panel">Loading your daily challenge…</div>}
- {data&&!data.profile&&<ChallengePreferences value={initialProfile()} existing={false} busy={busy} onSave={p=>void submit({action:'profile',profile:p})}/>}
- {data?.profile&&<><nav className="glc-tabs" aria-label="Challenge sections">{([['today','Today'],['history','History'],['stats','My stats'],['leaderboard','Leaderboard'],['settings','Settings']] as const).map(([v,label])=><button key={v} aria-current={tab===v?'page':undefined} onClick={()=>{setTab(v);setError('');}}>{label}</button>)}</nav>
- {tab==='today'&&<><div className="glc-metrics"><article><small>🔥 Streak</small><strong>{stats.currentStreak}<span> days</span></strong></article><article><small>⚡ Total XP</small><strong>{stats.xp.toLocaleString()}</strong></article><article><small>🏆 Daily wins</small><strong>{stats.fullDays}</strong></article></div>
- {day?<section className="glc-panel glc-daily"><div className="glc-today-label"><span>● TODAY'S CHALLENGE</span><small>Until midnight</small></div><h2>{day.title}</h2><p>{capitalize(data.profile.level)} · About {data.estimate??7} min · {day.tasks.some(a=>a.equipment.length)?'Equipment included':'Bodyweight only'}</p><div className="glc-progress-meta"><strong>{done} of 5 complete</strong><span>+{done*20} XP today</span></div><div className="glc-progress" role="progressbar" aria-label="Daily completion" aria-valuemin={0} aria-valuemax={5} aria-valuenow={done}><div style={{width:`${done*20}%`}}/></div><ChallengeActivities key={(authId??'demo')+':'+day.day} day={day} profile={data.profile} busy={busy} onComplete={(slot,checked)=>submit({action:'complete',day:day.day,slot,revision:day.revision,done:checked})} onSwap={(slot,activityId)=>submit({action:'swap',day:day.day,slot,revision:day.revision,activityId})}/>{done===5?<div className="glc-success" role="status"><span>🏆</span><div><strong>Daily challenge conquered!</strong><p>100 XP earned. See you tomorrow.</p></div></div>:<p className="glc-honesty">Check off each activity only after doing it. Skip or swap anything that feels unsuitable; there’s no penalty beyond the XP not earned.</p>}</section>:<section className="glc-panel glc-lock"><span>☀</span><h2>{data.availability==='early'?'Next challenge drops at 5 AM':'No challenge available today'}</h2><p>{data.availability==='early'?'Come back after 5 AM in your selected time zone.':'Check back tomorrow for a fresh challenge.'}</p></section>}
- <div className="glc-next"><span>🔒</span><div><strong>Tomorrow is a surprise.</strong><small>New challenge drops at 5 AM · {data.profile.timezone}</small></div></div></>}
- {tab==='history'&&<ChallengeHistory key={authId??'demo'} demoRows={demo?demoHistory(data.profile):undefined}/>}
- {tab==='stats'&&<section className="glc-panel"><h2>Your challenge profile</h2><div className="glc-metrics"><article><small>Total XP</small><strong>{stats.xp}</strong></article><article><small>Activities</small><strong>{stats.activities}</strong></article><article><small>Completed days</small><strong>{stats.fullDays}</strong></article><article><small>Active days</small><strong>{stats.activeDays}</strong></article><article><small>Longest streak</small><strong>{stats.bestStreak}</strong></article><article><small>Current streak</small><strong>{stats.currentStreak}</strong></article></div><h3>Badges</h3><div className="glc-badges">{BADGES.map(b=><article key={b.id} className={b.earned(stats)?'earned':''}><span>{b.icon}</span><strong>{b.name}</strong><small>{b.description}</small><small>{b.earned(stats)?'Earned':'Locked'}</small></article>)}</div></section>}
- {tab==='leaderboard'&&<section className="glc-panel"><h2>Leaderboard</h2><p>Same XP for every level. Only opted-in usernames are shown.</p><div className="glc-period">{([['week','This week'],['month','This month'],['all','All time'],['streak','Longest streak']] as const).map(([v,label])=><button key={v} aria-pressed={period===v} onClick={()=>setPeriod(v)}>{label}</button>)}</div>{!data.profile.public_rank&&<p>Your profile is private. <button className="glc-link" onClick={()=>setTab('settings')}>Join the leaderboard</button></p>}{boardLoading?<p>Loading scores…</p>:board.length===0?<p>No scores for this period yet.</p>:<div className="glc-board">{board.map(r=><div key={r.alias}><strong>#{r.rank}</strong><span>{r.alias}</span><small>{r.full_days} wins</small><b>{period==='streak'?`${r.best_streak} days`:`${r.xp} XP`}</b></div>)}</div>}</section>}
- {tab==='settings'&&<ChallengePreferences key="settings" value={data.profile} existing busy={busy} onSave={async p=>{if(await submit({action:'profile',profile:p}))setTab('today');}}/>}
- </>}
- </>}
- <footer className="glc-footer">Move at your own pace. Stop if a movement causes pain or discomfort. Challenge progress is separate from your workout calendar.</footer></main>;
+ return <main className="glc-shell">
+  <header className="glc-top">
+   <h1>Daily Challenge</h1>
+   <Link className="glc-back" href="/"><span aria-hidden="true">←</span> Calendar</Link>
+  </header>
+  {preview&&<div className="glc-preview-banner">
+   <span>{demo?'Demo · progress is not saved':'Owner-only preview'}</span>
+   <div>{demo?<><button type="button" onClick={()=>{setData({profile:null,challenge:null,stats:EMPTY_STATS,availability:'setup'});setTab('today');setError('');}}>Reset</button><Link href="/challenge">Account preview</Link></>:<Link href="/challenge?demo=1">Interactive demo</Link>}</div>
+  </div>}
+  {auth==='loading'?<div className="glc-panel glc-empty" role="status">Checking your account…</div>:auth==='guest'?
+   <section className="glc-hero">
+    <span className="glc-hero-meta">FREE · 5–10 MINUTES · NO GYM REQUIRED</span>
+    <h2>Five moves.<br/>One daily win.</h2>
+    <p>Get a new set of five short activities every morning, tailored to your experience. Build a streak, collect badges and earn XP.</p>
+    <div className="glc-hero-actions"><Link className="glc-primary" href="/account?mode=signup&next=%2Fchallenge">Create free account</Link><Link className="glc-secondary" href="/account?mode=signin&next=%2Fchallenge">Sign in</Link></div>
+    <small>Already use Gym Log? Sign in with your existing account.</small>
+   </section>:<>
+    {error&&<div className="glc-error" role="alert"><span>{error}</span><button onClick={refresh}>Refresh</button></div>}
+    {!data&&!error&&<div className="glc-panel glc-empty" role="status">Loading your daily challenge…</div>}
+    {data&&!data.profile&&<ChallengePreferences value={initialProfile()} existing={false} busy={busy} onSave={p=>void submit({action:'profile',profile:p})}/>}
+    {data?.profile&&<>
+     <nav className="glc-tabs" aria-label="Challenge sections">
+      {([['today','Today','Today'],['history','History','History'],['stats','Stats','Stats'],['leaderboard','Leaderboard','Ranks'],['settings','Settings','Settings']] as const).map(([v,label,short])=><button type="button" key={v} aria-label={label} aria-current={tab===v?'page':undefined} onClick={()=>{setTab(v);setError('');}}><span className="glc-tab-full">{label}</span><span className="glc-tab-short" aria-hidden="true">{short}</span></button>)}
+     </nav>
+     {tab==='today'&&<>
+      {day?<section className="glc-panel glc-daily">
+       <div className="glc-daily-head">
+        <div className="glc-today-label"><span>{new Intl.DateTimeFormat('en',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(day.day+'T12:00:00Z'))}</span><span className="glc-open-status">{done===5?'Completed':'Open until midnight'}</span></div>
+        <h2>{day.title}</h2>
+        <p className="glc-day-meta">{capitalize(data.profile.level)} <span>·</span> {data.estimate??7} min <span>·</span> {day.tasks.some(a=>a.equipment.length)?'Equipment included':'Bodyweight'}</p>
+        <div className="glc-progress-meta"><strong>{done} of 5 complete</strong><span>{done*20} / 100 XP</span></div>
+        <div className="glc-progress" role="progressbar" aria-label="Daily completion" aria-valuemin={0} aria-valuemax={5} aria-valuenow={done}>{Array.from({length:5},(_,i)=><span key={i} className={i<done?'filled':''}/>)}</div>
+       </div>
+       <div className="glc-daily-body">
+        <ChallengeActivities key={(authId??'demo')+':'+day.day} day={day} profile={data.profile} busy={busy} onComplete={(slot,checked)=>submit({action:'complete',day:day.day,slot,revision:day.revision,done:checked})} onSwap={(slot,activityId)=>submit({action:'swap',day:day.day,slot,revision:day.revision,activityId})}/>
+        {done===5?<div className="glc-success" role="status"><span aria-hidden="true">✓</span><div><strong>Daily challenge complete!</strong><p>100 XP earned. See you tomorrow.</p></div></div>:<p className="glc-honesty">Check off each activity after you finish. Swap or skip anything that feels unsuitable.</p>}
+       </div>
+      </section>:<section className="glc-panel glc-empty">
+       <h2>{data.availability==='early'?'Next challenge drops at 5 AM':'No challenge available today'}</h2>
+       <p>{data.availability==='early'?'Come back after 5 AM in your selected time zone.':'Check back tomorrow for a fresh challenge.'}</p>
+      </section>}
+      <div className="glc-metrics glc-summary" aria-label="Your challenge stats">
+       <article><small>Current streak</small><strong>{stats.currentStreak}<span> {stats.currentStreak===1?'day':'days'}</span></strong></article>
+       <article><small>Total XP</small><strong>{stats.xp.toLocaleString()}</strong></article>
+       <article><small>Daily wins</small><strong>{stats.fullDays}</strong></article>
+      </div>
+      {data.availability!=='early'&&<p className="glc-next">Next challenge drops tomorrow at <strong>5 AM</strong>.</p>}
+     </>}
+     {tab==='history'&&<ChallengeHistory key={authId??'demo'} demoRows={demo?demoHistory(data.profile):undefined}/>}
+     {tab==='stats'&&<>
+      <section className="glc-panel glc-stats">
+       <h2>Your stats</h2>
+       <div className="glc-metrics glc-stats-metrics">
+        <article><small>Total XP</small><strong>{stats.xp.toLocaleString()}</strong></article>
+        <article><small>Activities</small><strong>{stats.activities.toLocaleString()}</strong></article>
+        <article><small>Daily wins</small><strong>{stats.fullDays}</strong></article>
+        <article><small>Active days</small><strong>{stats.activeDays}</strong></article>
+        <article><small>Longest streak</small><strong>{stats.bestStreak}<span> days</span></strong></article>
+        <article><small>Current streak</small><strong>{stats.currentStreak}<span> days</span></strong></article>
+       </div>
+      </section>
+      <section className="glc-panel glc-badge-panel">
+       <header><h2>Badges</h2><small>{BADGES.filter(b=>b.earned(stats)).length} of {BADGES.length} earned</small></header>
+       <div className="glc-badges">{BADGES.map(b=><article key={b.id} className={b.earned(stats)?'earned':''}><span className="glc-badge-icon" aria-hidden="true">{b.icon}</span><strong>{b.name}</strong><small>{b.description}</small><span className="glc-badge-status">{b.earned(stats)?'Earned':'Locked'}</span></article>)}</div>
+      </section>
+     </>}
+     {tab==='leaderboard'&&<section className="glc-panel">
+      <h2>Leaderboard</h2><p>Same XP for every level. Only opted-in usernames are shown.</p>
+      <div className="glc-period" aria-label="Leaderboard period">{([['week','Week'],['month','Month'],['all','All time'],['streak','Streak']] as const).map(([v,label])=><button type="button" key={v} aria-pressed={period===v} onClick={()=>setPeriod(v)}>{label}</button>)}</div>
+      {!data.profile.public_rank&&<div className="glc-private-notice"><span>Your scores are private.</span><button className="glc-link" onClick={()=>setTab('settings')}>Join leaderboard</button></div>}
+      {boardLoading?<div className="glc-empty" role="status">Loading scores…</div>:board.length===0?<div className="glc-empty"><strong>No scores yet</strong><p>Check back as more people complete their challenges.</p></div>:<div className="glc-board">{board.map(r=><div key={r.alias}><strong>#{r.rank}</strong><span>{r.alias}</span><small>{r.full_days} wins</small><b>{period==='streak'?`${r.best_streak} days`:`${r.xp.toLocaleString()} XP`}</b></div>)}</div>}
+     </section>}
+     {tab==='settings'&&<ChallengePreferences key="settings" value={data.profile} existing busy={busy} onSave={async p=>{if(await submit({action:'profile',profile:p}))setTab('today');}}/>}
+    </>}
+  </>}
+  <footer className="glc-footer">Move at your own pace. Stop if a movement causes pain or discomfort. Challenge progress is separate from your workout calendar.</footer>
+ </main>;
 }

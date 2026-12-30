@@ -13,7 +13,7 @@
     "test:account-billing": "node scripts/validate-account-billing.cjs",
     "test:ai-builder": "node scripts/validate-ai-builder.cjs",
     "test:owner-period": "node scripts/validate-owner-period.cjs",
-    "test:challenges": "node scripts/validate-challenges.cjs"
+    "test:challenges": "node scripts/validate-challenges.cjs && node scripts/validate-challenge-ui.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.89.0",

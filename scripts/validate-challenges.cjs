@@ -66,3 +66,27 @@ assert(replacementOptions(beginner,beginnerDay,0).every(a=>a.equipment.length===
 assert.equal(tailor(families,beginner)[0].id,beginnerDay[0].id); // a daily swap never alters future defaults.
 assert.equal(effectiveCapabilities('expert',{pushup:'wall'}).pushup,'wall'); // overrides survive a level change.
 console.log('Level-default, optional-override and reversible easier/harder daily adjustment QA passed.');
+
+const {timedTarget,exerciseHowToUrl,activityTimerKey,createCountdown,startCountdown,advanceCountdown,pauseCountdown,resetCountdown,countdownDisplay,timerBlocksAnother}=load('app/lib/challenge/activityTools.ts');
+let timedVariants=0,repVariants=0;
+for(const family of CATALOG)for(const level of LEVELS)for(const activity of family.options[level]){
+ const target=timedTarget(activity.target),expected=/\bsec\b|\bmin\b/.test(activity.target);
+ assert.equal(!!target,expected,activity.target);
+ if(target){assert.equal(target.seconds,Number.parseInt(activity.target));assert.equal(target.sides,activity.target.includes('per side')?2:1);timedVariants++;}
+ else repVariants++;
+ const url=new URL(exerciseHowToUrl(activity));assert.equal(url.origin,'https://www.youtube.com');assert.equal(url.pathname,'/results');assert.equal(url.searchParams.get('search_query'),activity.name+' exercise proper form tutorial');
+}
+assert.equal(timedTarget('15 controlled reps'),null);assert.equal(timedTarget('5 per side'),null);assert.equal(timedTarget('0 sec'),null);assert.equal(timedTarget('9999 sec'),null);assert.deepEqual(timedTarget('1 minute per side'),{seconds:60,sides:2});
+assert.equal(countdownDisplay(15001),'00:16');assert.equal(countdownDisplay(60000),'01:00');assert.equal(countdownDisplay(0),'00:00');
+const time=100000,baseTimer=createCountdown('sample',{seconds:15,sides:1});
+assert.equal(baseTimer.phase,'ready');assert(!timerBlocksAnother(baseTimer));
+let timer=startCountdown(baseTimer,time);assert.equal(timer.deadline,time+15000);assert(timerBlocksAnother(timer));
+timer=advanceCountdown(timer,time+4500);assert.equal(timer.remainingMs,10500);timer=pauseCountdown(timer,time+5000);assert.equal(timer.remainingMs,10000);assert.equal(timer.phase,'paused');assert(timerBlocksAnother(timer));
+assert.deepEqual(advanceCountdown(timer,time+50000),timer);timer=startCountdown(timer,time+60000);assert.equal(timer.deadline,time+70000);
+assert.equal(advanceCountdown(timer,time+69999).phase,'running');timer=advanceCountdown(timer,time+74000);assert.equal(timer.phase,'done');assert.equal(timer.remainingMs,0);assert(!timerBlocksAnother(timer));assert.deepEqual(resetCountdown(timer),baseTimer);
+let bilateral=startCountdown(createCountdown('balance',{seconds:10,sides:2}),time);
+bilateral=advanceCountdown(bilateral,time+60000);assert.equal(bilateral.phase,'between');assert.equal(bilateral.side,2);assert.equal(bilateral.remainingMs,10000);assert(timerBlocksAnother(bilateral));
+assert.deepEqual(advanceCountdown(bilateral,time+90000),bilateral);bilateral=startCountdown(bilateral,time+100000);assert.equal(bilateral.deadline,time+110000);assert.equal(advanceCountdown(bilateral,time+110000).phase,'done');
+assert.equal(resetCountdown(bilateral).side,1);assert.equal(pauseCountdown(startCountdown(baseTimer,time),time+15001).phase,'done');
+const task=beginnerDay[2];assert.notEqual(activityTimerKey('2027-01-01',2,task),activityTimerKey('2027-01-02',2,task));assert.notEqual(activityTimerKey('2027-01-01',2,task),activityTimerKey('2027-01-01',3,task));assert.notEqual(activityTimerKey('2027-01-01',2,task),activityTimerKey('2027-01-01',2,{...task,target:'30 sec'}));
+console.log(`Activity tools QA passed: ${timedVariants} timed variants use exact duration, ${repVariants} rep variants hide timers; YouTube variation URLs, pause/resume, background elapsed time, two-side transitions and reset checked.`);

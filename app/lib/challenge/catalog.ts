@@ -1,11 +1,11 @@
-import {type Capabilities,validCapabilities,normalizeCapabilities,GENERAL_CAPABILITIES} from './capabilities';
+import {type Capabilities,type CapabilityOverrides,validCapabilities,normalizeCapabilities,GENERAL_CAPABILITIES,effectiveCapabilities} from './capabilities';
 export const LEVELS = ['beginner', 'intermediate', 'advanced', 'expert'] as const;
 export type Level = typeof LEVELS[number];
 export const EQUIPMENT = ['bands','dumbbells','pullup_bar'] as const;
 export type Equipment = typeof EQUIPMENT[number];
 export const LIMITS = ['floor','jumping','knees','wrists','overhead','standing'] as const;
 export type Limit = typeof LIMITS[number];
-export type Preference = {level:Level;equipment:Equipment[];limits:Limit[];excluded:string[];capabilities?:Capabilities};
+export type Preference = {level:Level;equipment:Equipment[];limits:Limit[];excluded:string[];capabilities?:CapabilityOverrides};
 export type Activity = {id:string;family:string;name:string;target:string;seconds:number;equipment:Equipment[];limits:Limit[];ability?:{key:'pushup'|'squat'|'lunge'|'plank'|'pullup'|'impact';mode:string}};
 type Family = {id:string;category:'upper'|'lower'|'core'|'cardio'|'mobility';name:string;options: Record<Level,Activity[]>};
 type Pattern = [string,string,string,string];
@@ -95,13 +95,9 @@ const fallbackModes:Record<NonNullable<Activity['ability']>['key'],Record<string
  pullup:{unsure:[],assisted:['assisted'],full:['full','assisted'],avoid:[]},
  impact:{unsure:['low','seated'],low:['low','seated'],yes:['yes','low','seated']},
 };
-// Owner previews without an assessment use conservative level-specific illustrative caps.
-// Enrolled members always have a normalized assessment (including legacy empty values).
-function previewCaps(level:Level):Capabilities{
- return level==='beginner'?{...GENERAL_CAPABILITIES,pushup:'wall',squat:'chair',lunge:'supported',plank:'wall',pullup:'assisted',impact:'low'}:
- level==='intermediate'?{...GENERAL_CAPABILITIES,pushup:'knee',lunge:'supported',plank:'knee',pullup:'assisted',impact:'low'}:{...GENERAL_CAPABILITIES};
-}
-function caps(p:Preference){return p.capabilities?normalizeCapabilities(p.capabilities):previewCaps(p.level);}
+// Missing overrides follow experience. Changing experience updates future defaults,
+ // but never discards a user's deliberate movement restrictions.
+function caps(p:Preference){return effectiveCapabilities(p.level,p.capabilities);}
 export const DEFAULT: Preference = {level:'beginner',equipment:[],limits:[],excluded:[]};
 function familyAllowed(a:Activity,c:Capabilities){
  if(c.floor!=='yes'&&a.limits.includes('floor'))return false;
@@ -115,7 +111,12 @@ function familyAllowed(a:Activity,c:Capabilities){
  if(a.ability&&!fallbackModes[a.ability.key][c[a.ability.key]]?.includes(a.ability.mode))return false;
  return true;
 }
-export function eligible(activity:Activity,p:Preference){return !p.excluded.includes(activity.family)&&activity.equipment.every(e=>p.equipment.includes(e))&&!activity.limits.some(l=>p.limits.includes(l))&&familyAllowed(activity,caps(p));}
+function fitsRestrictions(activity:Activity,p:Preference,c:Capabilities){return !p.excluded.includes(activity.family)&&activity.equipment.every(e=>p.equipment.includes(e))&&!activity.limits.some(l=>p.limits.includes(l))&&familyAllowed(activity,c);}
+export function eligible(activity:Activity,p:Preference){return fitsRestrictions(activity,p,caps(p));}
+// A same-movement daily swap can deliberately go above or below the experience
+// default. Explicit capability overrides, equipment and exclusions still apply.
+export function eligibleReplacement(activity:Activity,p:Preference,current:Activity){return activity.family===current.family?fitsRestrictions(activity,p,{...GENERAL_CAPABILITIES,...normalizeCapabilities(p.capabilities)}):eligible(activity,p);}
+
 export function compatible(familyId:string,p:Preference){
  const f=CATALOG.find(f=>f.id===familyId);if(!f)return undefined;
  const c=caps(p),i=LEVELS.indexOf(p.level);
@@ -134,13 +135,32 @@ export function validPreference(x:unknown): x is Preference {if(!x||typeof x!=='
 export function validFamilies(ids:unknown):ids is string[]{return Array.isArray(ids)&&ids.length===5&&new Set(ids).size===5&&ids.every(id=>CATALOG.some(f=>f.id===id));}
 export function estimateMinutes(activities:Activity[]){return Math.ceil((activities.reduce((n,a)=>n+a.seconds,0)+activities.length*20)/60);}
 
-// A short list keeps the daily experience simple. Offer easier versions of the
-// same movement first, then nearby bodyweight alternatives, then optional kit.
+// A compact list: change the movement or dose first, then substitute another
+// compatible exercise. Each selection applies only to this unfinished slot.
+function doseIndex(activity:Activity){const i=LEVELS.findIndex(level=>activity.id.endsWith('-'+level));return i<0?0:i;}
+function difficulty(activity:Activity){
+ const f=CATALOG.find(x=>x.id===activity.family),dose=doseIndex(activity);
+ const mode=activity.ability?.mode,variant=mode&&f?f.options[LEVELS[dose]].findIndex(a=>a.ability?.mode===mode):0;
+ return Math.max(0,variant)*LEVELS.length+dose;
+}
+export function adjustmentLabel(current:Activity,next:Activity){if(current.family!==next.family)return '';const delta=difficulty(next)-difficulty(current);return delta<0?'Easier':delta>0?'Harder':'Different variation';}
 export function replacementOptions(p:Preference,tasks:Activity[],slot:number):Activity[]{
  const current=tasks[slot];if(!current)return [];
  const used=tasks.filter((_,i)=>i!==slot).map(a=>a.family);
  const f=CATALOG.find(x=>x.id===current.family);
- const sameFamily=f&&!used.includes(f.id)?f.options[p.level].filter(a=>a.id!==current.id&&eligible(a,p)):[];
+ const sameFamily:Activity[]=[];
+ if(f&&!used.includes(f.id)){
+  const dose=doseIndex(current);
+  const candidates=LEVELS.flatMap(level=>f.options[level]).filter(a=>a.id!==current.id&&eligibleReplacement(a,p,current));
+  const unique=new Set([current.name+'|'+current.target]);
+  const add=(a:Activity)=>{const k=a.name+'|'+a.target;if(!unique.has(k)&&sameFamily.length<6){sameFamily.push(a);unique.add(k);}};
+  // Show simpler/harder forms at the current dose, plus one-step or lower/higher
+  // prescriptions of the current form. No increase is automatic.
+  for(const a of candidates.filter(a=>doseIndex(a)===dose))add(a);
+  for(const a of candidates.filter(a=>a.ability?.mode===current.ability?.mode).sort((a,b)=>Math.abs(doseIndex(a)-dose)-Math.abs(doseIndex(b)-dose)))add(a);
+  for(const a of candidates.sort((a,b)=>Math.abs(difficulty(a)-difficulty(current))-Math.abs(difficulty(b)-difficulty(current))))add(a);
+  sameFamily.sort((a,b)=>difficulty(a)-difficulty(b));
+ }
  const others=alternatives(p,[...used,current.family],f?.category).sort((a,b)=>{
   const category=(x:Activity)=>CATALOG.find(f=>f.id===x.family)?.category;
   return Number(category(b)===f?.category)-Number(category(a)===f?.category)||Number(a.equipment.length>0)-Number(b.equipment.length>0);

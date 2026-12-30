@@ -1,4 +1,4 @@
-// Self-reported comfortable movements, not medical screening or performance tests.
+// Experience provides the normal defaults. A saved key is an explicit override, not a medical assessment.
 export const CAPABILITY_QUESTIONS = [
  {key:'pushup',label:'Push-ups',hint:'Which version can you comfortably do?',options:[['wall','Wall'],['incline','Incline (on a stable counter)'],['knee','From knees'],['full','Full push-ups'],['avoid','Avoid push-ups']]},
  {key:'squat',label:'Squats',hint:'Choose your comfortable range.',options:[['chair','Chair sit-to-stand'],['full','Bodyweight squat'],['avoid','Avoid squats']]},
@@ -11,12 +11,20 @@ export const CAPABILITY_QUESTIONS = [
 ] as const;
 export type CapabilityKey=typeof CAPABILITY_QUESTIONS[number]['key'];
 export type Capabilities=Record<CapabilityKey,string>;
-export const DEFAULT_CAPABILITIES=Object.fromEntries(CAPABILITY_QUESTIONS.map(q=>[q.key,'unsure'])) as Capabilities;
+export type CapabilityOverrides=Partial<Capabilities>;
 export const GENERAL_CAPABILITIES:Capabilities={pushup:'full',squat:'full',lunge:'full',plank:'full',pullup:'full',impact:'yes',floor:'yes',balance:'yes'};
 export function validCapabilities(value:unknown):value is Partial<Capabilities>{
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  return Object.entries(value).every(([key,v])=>{const q=CAPABILITY_QUESTIONS.find(q=>q.key===key);return !!q&&(v==='unsure'||q.options.some(([option])=>option===v));});
 }
-export function normalizeCapabilities(value:unknown):Capabilities{
- return validCapabilities(value)?{...DEFAULT_CAPABILITIES,...value}:{...DEFAULT_CAPABILITIES};
+export function normalizeCapabilities(value:unknown):CapabilityOverrides{
+ return validCapabilities(value)?{...value}:{};
+}
+export function capabilityDefaults(level:'beginner'|'intermediate'|'advanced'|'expert'):Capabilities{
+ if(level==='beginner')return {...GENERAL_CAPABILITIES,pushup:'wall',squat:'chair',lunge:'supported',plank:'wall',pullup:'assisted',impact:'low',balance:'supported'};
+ if(level==='intermediate')return {...GENERAL_CAPABILITIES,pushup:'knee',lunge:'supported',plank:'knee',pullup:'assisted',impact:'low',balance:'supported'};
+ return {...GENERAL_CAPABILITIES};
+}
+export function effectiveCapabilities(level:'beginner'|'intermediate'|'advanced'|'expert',overrides?:CapabilityOverrides):Capabilities{
+ return {...capabilityDefaults(level),...normalizeCapabilities(overrides)};
 }

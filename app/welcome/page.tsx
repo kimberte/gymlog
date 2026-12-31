@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getDayEntries, loadWorkouts } from "../lib/storage";
 import {formatWorkoutTime} from "../lib/workoutSchedule";
 import {extractPersonalData,periodSummary,localDateKey,shiftDay} from "../lib/personalProgress";
-import { PROGRAMS } from "../lib/programs";
+import { FEATURED_PROGRAM, getProgram, PROGRAMS } from "../lib/programs";
 import { ALL_BLOG_POSTS } from "../blog/blogPosts";
 import "./welcome-homepage.css";
 
@@ -17,7 +17,7 @@ function formatToday(d = new Date()) { return new Intl.DateTimeFormat("en-CA", {
 
 export default function WelcomePage() {
   const [workouts, setWorkouts] = useState<Record<string, any>>({});
-  const [featured, setFeatured] = useState(PROGRAMS[0]);
+  const featured = getProgram(FEATURED_PROGRAM.slug);
   const latestBlogs = ALL_BLOG_POSTS.slice(0, 3);
 
   useEffect(() => {
@@ -25,7 +25,6 @@ export default function WelcomePage() {
     try {
       localStorage.setItem(WELCOME_SEEN_DATE_KEY, dateKey());
     } catch {}
-    if (PROGRAMS.length) setFeatured(PROGRAMS[Math.floor(Math.random() * PROGRAMS.length)]);
   }, []);
 
   const today = useMemo(() => dateKey(), []);
@@ -44,6 +43,11 @@ export default function WelcomePage() {
         {workoutCount > 1 && <div className="welcome-today-extra">+ {workoutCount - 1} more workout{workoutCount - 1 === 1 ? "" : "s"}</div>}
         {!workoutCount && <div className="welcome-today-extra">Tap to log today's training</div>}
       </Link>
+
+      {featured && <Link href={`/workout-programs/${featured.slug}`} className="welcome-featured-card" style={{marginTop:14}}>
+        <div className="welcome-featured-visual"><span>{FEATURED_PROGRAM.visualLines[0]}<br/>{FEATURED_PROGRAM.visualLines[1]}</span><div className="welcome-featured-mark">GL</div></div>
+        <div className="welcome-featured-content"><span className="welcome-section-kicker">{FEATURED_PROGRAM.label}</span><h2>{featured.name}</h2><p>{featured.description}</p><div className="welcome-featured-meta"><span>{featured.goal}</span><span>{featured.days} days/week</span><span>{featured.level}</span></div><strong>View free program →</strong></div>
+      </Link>}
 
       <Link href="/?settings=1" className="welcome-today-card" style={{marginTop:14}}><div className="welcome-today-top"><span className="welcome-section-kicker">YOUR FITNESS CALENDAR · FREE</span><span className="welcome-open-link">Set workout times →</span></div><div className="welcome-today-workout">Make time for your next workout.</div><div className="welcome-today-extra">Set typical training times, get push reminders and move planned personal workouts when life changes.</div></Link>
 
@@ -64,10 +68,6 @@ export default function WelcomePage() {
         </Link>)}
       </section>}
 
-      {featured && <Link href={`/workout-programs/${featured.slug}`} className="welcome-featured-card">
-        <div className="welcome-featured-visual"><span>TRY<br/>SOMETHING NEW</span><div className="welcome-featured-mark">GL</div></div>
-        <div className="welcome-featured-content"><span className="welcome-section-kicker">TRY SOMETHING NEW</span><h2>{featured.name}</h2><p>{featured.description}</p><div className="welcome-featured-meta"><span>{featured.goal}</span><span>{featured.days} days/week</span><span>{featured.level}</span></div><strong>View program →</strong></div>
-      </Link>}
 
       <p className="welcome-home-footer">Gym Log · Train consistently. Track everything.</p>
     </div>

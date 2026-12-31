@@ -173,6 +173,29 @@ const rows:[string,string,string,number,Program["level"],string,string][] = [
 ];
 const desc=(r:typeof rows[number])=>`${r[1]} is a ${r[3]}-day ${r[2].toLowerCase()} training approach focused on ${r[5].toLowerCase()}. Use it as a starting point for organizing and tracking consistent training.`;
 const structure=(r:typeof rows[number])=>r[2]==='Strength'||r[2]==='Powerlifting'?['Primary compound lifts','Supplemental strength work','Accessory exercises','Progressive loading']:r[2]==='Hypertrophy'||r[2]==='Bodybuilding'||r[2]==='Powerbuilding'?['Main movement patterns','Hypertrophy-focused work','Accessory exercises','Manage weekly volume']:['Full-body or split training','Strength or conditioning work','Progress gradually','Adjust around recovery'];
-export const PROGRAMS:Program[]=[...rows.map(r=>({slug:r[0],name:r[1],category:r[2],days:r[3],level:r[4],goal:r[5],equipment:r[6],description:desc(r),bestFor:`People seeking a structured ${r[2].toLowerCase()} routine with a clear weekly schedule.`,structure:structure(r),notes:`This page is an informational overview. For named programs, use the current author or official source for exact prescriptions. Gym Log helps you track the routine you choose.`})),...EXTRA_PROGRAMS,...EXTRA_PROGRAMS_2,...EXTRA_PROGRAMS_3,...EXTRA_PROGRAMS_4,...MIND_BODY_PROGRAMS];
+const seasonalBeginnerProgram:Program = {
+  slug:"gym-log-beginner",
+  name:"2027 New Year Beginner Workout Program",
+  category:"Gym Log Originals",
+  days:3,
+  level:"Beginner",
+  goal:"Strength and muscle",
+  equipment:"Full gym",
+  description:"Start strong in 2027 with a free four-week, three-day full-body gym routine. Build strength, muscle and confidence with 12 complete sessions, clear sets and reps, rest times and a gradual progression plan. Import the entire program into your Gym Log calendar.",
+  bestFor:"New gym-goers and anyone returning after a training break who wants a manageable, structured strength and muscle-building routine.",
+  structure:[
+    "Train three nonconsecutive days each week, for example Monday, Wednesday and Friday.",
+    "Allow about 35–50 minutes per session, including a short warm-up and lighter ramp-up sets before loaded movements.",
+    "Weeks 1–3: learn the exercises and add reps before increasing weight. Use manageable loads and leave the prescribed reps in reserve.",
+    "Week 4: reduce sets and effort to recover before repeating or progressing.",
+    "Import all 12 sessions, choose your start date and log every set in Gym Log."
+  ],
+  notes:"An original Gym Log beginner program for 2027, based on the existing four-week Gym Log Beginner Program. No fixed starting weights; choose loads appropriate to your ability."
+};
+
+// Editorial choice shared by the welcome page and the library; change the slug to feature another program.
+export const FEATURED_PROGRAM = { slug:"gym-log-beginner", label:"FEATURED PROGRAM", visualLines:["START STRONG","2027"] } as const;
+
+export const PROGRAMS:Program[]=[...rows.map(r=>r[0]===seasonalBeginnerProgram.slug?seasonalBeginnerProgram:({slug:r[0],name:r[1],category:r[2],days:r[3],level:r[4],goal:r[5],equipment:r[6],description:desc(r),bestFor:`People seeking a structured ${r[2].toLowerCase()} routine with a clear weekly schedule.`,structure:structure(r),notes:`This page is an informational overview. For named programs, use the current author or official source for exact prescriptions. Gym Log helps you track the routine you choose.`})),...EXTRA_PROGRAMS,...EXTRA_PROGRAMS_2,...EXTRA_PROGRAMS_3,...EXTRA_PROGRAMS_4,...MIND_BODY_PROGRAMS];
 export function getProgram(slug:string){return PROGRAMS.find(p=>p.slug===slug)}
 export const PROGRAM_CATEGORIES=['All',...Array.from(new Set(PROGRAMS.map(p=>p.category)))];

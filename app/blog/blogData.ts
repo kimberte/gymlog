@@ -26,6 +26,321 @@ const programLinks = [
 
 export const BLOG_POSTS: BlogPost[] = [
 {
+  "slug": "does-muscle-soreness-mean-you-had-a-good-workout",
+  "title": "Does Muscle Soreness Mean You Had a Good Workout?",
+  "description": "Understand delayed-onset muscle soreness, why it is not a reliable measure of progress, and what to track instead to judge your strength workouts.",
+  "keyword": "does muscle soreness mean a good workout",
+  "image": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1600&q=85",
+  "imageAlt": "Adult athlete training in a weight room",
+  "date": "December 31, 2026",
+  "sections": [
+    {
+      "paragraphs": [
+        "A workout can be productive without leaving you sore. Feeling sore the next day tells you something about your response to exercise, but it does not tell you precisely how much muscle you built, whether you gained strength, or whether the workout was better than the previous one.",
+        "If your aim is steady progress, it helps to understand the difference between the discomfort of a new training stress and meaningful changes that you can measure across weeks."
+      ]
+    },
+    {
+      "heading": "What is delayed-onset muscle soreness?",
+      "paragraphs": [
+        "Delayed-onset muscle soreness, commonly called DOMS, is the tenderness or stiffness that can appear hours after an unfamiliar or demanding workout, often becoming noticeable over the next one to three days. It can follow a new exercise, a sudden increase in training, or unfamiliar lowering work.",
+        "For example, a first session of lunges after months away may produce more soreness than your usual strength routine. Familiarity matters: repeating the same kind of exercise often produces less soreness as you adapt, even if you are still doing useful work."
+      ]
+    },
+    {
+      "heading": "What soreness does and does not tell you",
+      "paragraphs": [
+        "Soreness is a subjective sensation. It is affected by the novelty and amount of exercise, your individual response and the context of the workout. It is not a direct measurement of muscle protein synthesis, hypertrophy or strength gain.",
+        "A 2016 longitudinal study by Damas and colleagues examined muscle protein synthesis and damage during a resistance-training program in men. Protein synthesis and damage were particularly elevated early in the program; later increases in protein synthesis were associated with muscle growth after damage was lower. This is a mechanistic study, not a trial showing that someone's perceived soreness predicts muscle growth. It helps illustrate why a large initial stress response should not automatically be treated as proof of superior training.",
+        "A well-designed program creates enough challenge to encourage adaptation while allowing you to train again. Chasing soreness can lead you to keep adding unfamiliar exercises or volume, making consistent practice and recovery harder."
+      ]
+    },
+    {
+      "heading": "Three better indicators of a productive workout",
+      "bullets": [
+        "Performance: compare controlled repetitions and working loads on the same exercises under similar conditions.",
+        "Execution: note technique, range of motion and whether the final repetitions met your intended standard.",
+        "Consistency and recovery: record completed sessions and whether you are ready for your next planned workout."
+      ]
+    },
+    {
+      "heading": "Example: two workouts with very different soreness",
+      "paragraphs": [
+        "Imagine two weeks of the same dumbbell split squat. In week one, the movement is unfamiliar and you finish three sets of eight reps with a manageable weight. Your legs feel sore over the next couple of days. In week two, the same exercise feels more familiar and you complete three sets of nine reps at the same weight with similar technique and effort. You barely notice soreness afterward.",
+        "The second workout can still be productive. The increased repetition count is a more concrete observation than the reduced soreness. It does not establish that you gained muscle in one week, but it provides a useful data point for progression over time."
+      ]
+    },
+    {
+      "heading": "How to train when you are sore",
+      "paragraphs": [
+        "For mild, ordinary soreness that is improving, comfortable everyday movement may be reasonable. You can adjust the next session, choose a less demanding activity, or take a rest day if soreness interferes with normal movement or technique. Do not force the plan simply because it is written on the calendar.",
+        "If pain starts during exercise, is sharp or worsening, is accompanied by swelling or significant loss of function, or persists unusually long, seek appropriate medical advice. Unexpectedly severe muscle pain, marked weakness or dark urine after exercise warrant immediate medical assessment; do not assume these symptoms are normal DOMS.",
+        "Return to unfamiliar training gradually. This may mean fewer sets or lighter loads at first, then gradually increasing your workload as you adapt. Sleep, adequate recovery and a sustainable schedule matter more than trying to reproduce last week's soreness."
+      ]
+    },
+    {
+      "heading": "What to record in your workout log",
+      "paragraphs": [
+        "Keep the basic data comparable: exercise, load, sets, reps, and approximate effort where appropriate. If soreness affects the next workout, add a note about where you felt it, how long it lasted and whether you changed your plan. A useful log helps you distinguish a one-off response from a repeating pattern.",
+        "At the end of a few weeks, look at how often you trained, whether important lifts are progressing and whether sessions fit your recovery. Gym Log's workout calendar lets you compare planned sessions with actual set results so your next decision is based on what happened, not just on how sore you felt."
+      ]
+    },
+    {
+      "heading": "The takeaway",
+      "paragraphs": [
+        "You do not need to feel sore to make progress. Build a repeatable program, train at an appropriate effort, and use your log to track changes in performance and consistency. Treat unusual or persistent pain as a reason to reassess rather than a target to pursue. This article is general fitness education, not individual medical advice."
+      ]
+    },
+    {
+      "heading": "Research and further reading",
+      "paragraphs": [
+        "Damas F and colleagues (2016), Journal of Physiology, 594(18), 5209–5222. DOI: 10.1113/JP272472. A mechanistic resistance-training study, not a validation of soreness as a proxy for hypertrophy.",
+        "Cleveland Clinic: Delayed Onset Muscle Soreness (DOMS). CDC/NIOSH: Signs and Symptoms of Rhabdomyolysis."
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Training to failure: what the research says",
+      "href": "/blog/do-you-need-to-train-to-failure-to-build-muscle"
+    },
+    {
+      "label": "Reps in reserve guide",
+      "href": "/blog/reps-in-reserve-rir-guide-strength-hypertrophy"
+    },
+    {
+      "label": "Double progression guide",
+      "href": "/blog/double-progression-workout-rep-ranges-guide"
+    },
+    {
+      "label": "Browse free workout programs",
+      "href": "/workout-programs"
+    },
+    {
+      "label": "Read the Damas study",
+      "href": "https://doi.org/10.1113/JP272472"
+    },
+    {
+      "label": "Cleveland Clinic: delayed onset muscle soreness",
+      "href": "https://my.clevelandclinic.org/health/diseases/delayed-onset-muscle-soreness"
+    },
+    {
+      "label": "CDC: rhabdomyolysis signs and symptoms",
+      "href": "https://www.cdc.gov/niosh/rhabdo/signs-symptoms/"
+    }
+  ]
+},
+{
+  "slug": "how-to-write-a-better-ai-workout-prompt",
+  "title": "How to Write a Better AI Workout Prompt: Goals, Equipment and Schedule",
+  "description": "Learn how to describe your goals, training experience, equipment and real schedule to an AI workout builder, then review and adapt the result before you train.",
+  "keyword": "AI workout prompt",
+  "image": "/empty-gym.png",
+  "imageAlt": "Strength training equipment ready for a planned workout",
+  "date": "December 31, 2026",
+  "sections": [
+    {
+      "paragraphs": [
+        "An AI workout builder can give you a useful starting point, but a vague request like 'make me a workout plan' leaves most of the important decisions unanswered. A better brief describes the training you can actually do, not the ideal version of your week.",
+        "Gym Log's AI Builder lets you set guided inputs such as goal, training experience, equipment, weeks, days per week and minutes per session. Additional exercise preferences can narrow the draft. The aim is to spend less time starting from a blank page while keeping yourself in control of the final routine."
+      ]
+    },
+    {
+      "heading": "1. Start with one clear goal",
+      "paragraphs": [
+        "Choose the outcome that matters most for the next training block. Strength, muscle growth and general fitness can overlap, but a primary goal helps organize the exercises, sets and progression. If your priority is building strength after time away, say that rather than asking for an advanced routine with several competing objectives.",
+        "Add context that affects difficulty: whether you are new to lifting, returning after a break, or consistently training already. Be realistic about what you know how to perform."
+      ]
+    },
+    {
+      "heading": "2. List the equipment you actually have",
+      "paragraphs": [
+        "A home gym can mean anything from a single pair of dumbbells to a full rack. Say exactly what is available. Include whether a bench is adjustable, whether you have bands or a pull-up bar, and which equipment is not available. If you cannot increase the load beyond a certain point, include that too."
+      ],
+      "bullets": [
+        "Available: adjustable dumbbells and an adjustable bench.",
+        "Unavailable: barbell, cable machine, squat rack and leg press.",
+        "Preference: use only the equipment listed; select a substitute for unavailable movements."
+      ]
+    },
+    {
+      "heading": "3. Describe your real schedule",
+      "paragraphs": [
+        "The number of days and the time available per session change which training split makes sense. If you have 35 minutes on Monday, Wednesday and Friday, ask for three sessions that fit those windows, rather than six sessions you will need to rearrange. Clarify whether warm-up and transitions count toward the limit.",
+        "If your schedule is flexible, ask for a rolling sequence or a full-body structure that remains useful when a day is missed. State travel, sports, or other training commitments that create recovery constraints."
+      ]
+    },
+    {
+      "heading": "4. Add useful preferences without overloading the brief",
+      "paragraphs": [
+        "Include exercises you are comfortable performing and movements you want to avoid. A specific preference such as 'include a row twice per week' is more useful than 'make it balanced' on its own. Avoid adding so many mandatory exercises that the available session length becomes impossible.",
+        "If you are dealing with pain, injury or a medical condition, do not rely on an AI-generated routine to determine which movements are safe. Get appropriate individualized advice and use the builder to organize an already suitable set of exercises."
+      ]
+    },
+    {
+      "heading": "Copyable example: three 35-minute home workouts",
+      "paragraphs": [
+        "Goal: general strength and consistency. Experience: beginner with some dumbbell training. Equipment: adjustable dumbbells and an adjustable bench only. Schedule: Monday, Wednesday and Friday, 35 minutes per session including warm-up. Duration: four weeks. Prefer full-body sessions. Include a squat variation, a hip hinge, pushing and pulling across the week. Use manageable starting effort, controlled technique and a gradual rep-based progression. No cable machines or barbells. Include rest periods and note any trade-offs if a request does not fit the time budget.",
+        "This is a brief for generating a draft, not a prescription. The exact working weights and movements need to suit the person using the program. Enter the settings in the guided fields and add relevant preferences rather than copying conflicting constraints."
+      ]
+    },
+    {
+      "heading": "5. Review the draft before importing it",
+      "paragraphs": [
+        "An AI output is not automatically correct or appropriate. Read each day before adding the workouts to your calendar. Count the actual sets, check exercise names, make sure you have the required equipment, and estimate session length including rest and setup."
+      ],
+      "bullets": [
+        "Does every exercise use equipment you have and a movement you can perform?",
+        "Are the sessions realistic within the time limit, rather than rushed?",
+        "Does the weekly structure give you enough recovery between challenging sessions?",
+        "Is progression clear, with manageable increases when technique and effort allow?",
+        "Does anything contradict your constraints? Edit it or regenerate a narrower draft before importing."
+      ]
+    },
+    {
+      "heading": "6. Use your log to improve the next prompt",
+      "paragraphs": [
+        "After a week or two, check actual session duration, sets completed and how your working weights felt. If the plan consistently runs long, remove or replace less important work; if a movement is not practical, choose a suitable alternative. Avoid changing the whole routine every time a session feels difficult.",
+        "When you generate your next block, include concrete observations: 'I completed three sessions each week, but the last one usually exceeded 35 minutes. Keep the main movements and shorten the accessories.' A good brief becomes more useful when it reflects actual experience.",
+        "Gym Log makes it possible to draft, review and save programs or add them to your calendar. AI Builder access and credits depend on the current account plan; free logging and the workout program library are separate options. Start with the tool that best fits your training needs."
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Explore the Gym Log AI Builder",
+      "href": "/subscribe"
+    },
+    {
+      "label": "Browse free workout programs",
+      "href": "/workout-programs"
+    },
+    {
+      "label": "Choose a training split",
+      "href": "/blog/full-body-upper-lower-push-pull-legs-training-split"
+    },
+    {
+      "label": "Reps in reserve: guide to effort",
+      "href": "/blog/reps-in-reserve-rir-guide-strength-hypertrophy"
+    },
+    {
+      "label": "Double progression",
+      "href": "/blog/double-progression-workout-rep-ranges-guide"
+    }
+  ]
+},
+{
+  "slug": "do-you-need-to-train-to-failure-to-build-muscle",
+  "title": "Do You Need to Train to Failure to Build Muscle?",
+  "description": "Learn what research says about training to failure, how close to failure to train for muscle and strength, and how to log and adjust your effort.",
+  "keyword": "training to failure for muscle growth",
+  "image": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1600&q=85",
+  "imageAlt": "Adult athlete training with free weights in a weight room",
+  "date": "December 31, 2026",
+  "sections": [
+    {
+      "paragraphs": [
+        "You do not need to take every working set to failure to build muscle. You do need productive, challenging training that you can recover from and repeat. The useful question is not whether failure is good or bad; it is how close each set needs to get, given the exercise, your experience and what you are trying to improve.",
+        "A set that ends because you could not perform another clean repetition can feel rewarding. But how hard one set feels is only one part of the program. The goal is to make progress across weeks, not just to win the final repetition of today's workout."
+      ]
+    },
+    {
+      "heading": "What counts as muscular failure?",
+      "paragraphs": [
+        "Momentary muscular failure means you cannot complete another repetition through the intended range of motion under the exercise's chosen standard, despite trying. That is different from stopping because the repetition has become uncomfortable or because you have reached the top of a programmed rep range.",
+        "Some people deliberately stop when technique starts to break down. That is a sensible stopping point for many exercises; you do not need to grind through a less controlled repetition to establish an effort rating. Forced reps, shortened reps and adding momentum also change the exercise, so treat them separately in your log."
+      ]
+    },
+    {
+      "heading": "What does the research say about failure and muscle growth?",
+      "paragraphs": [
+        "A systematic review and meta-analysis by Grgic and colleagues (published in 2022) combined 15 studies, all in young adults. Taken together, the studies did not show a statistically reliable difference in strength or muscle size between training to failure and training without reaching failure. A smaller subgroup of trained participants showed an advantage for failure on hypertrophy, but that subgroup is not a reason to prescribe failure to everyone.",
+        "In 2024, Robinson and colleagues analyzed proximity to failure along a continuum rather than just comparing two categories. Their exploratory meta-regressions suggested a relationship between closer-to-failure training and muscle growth; they did not find a similarly clear relationship for strength. The researchers estimated effort from descriptions of prior studies, and their models do not establish an exact optimal number of repetitions to leave in reserve.",
+        "These results are compatible: failure itself is not a proven requirement, but sets that are very easy may not provide the same stimulus as sufficiently challenging sets. Research does not give us a universal switch where muscle growth begins at a specific rep count."
+      ]
+    },
+    {
+      "heading": "Use reps in reserve to choose your effort",
+      "paragraphs": [
+        "Repetitions in reserve (RIR) is your best estimate of how many more technically acceptable repetitions you could complete. If you stop with about two clean reps still available, record 2 RIR. If no further clean repetition is available, that is approximately 0 RIR. Estimates can be imperfect, especially when you are learning a new exercise.",
+        "As a practical starting point, many recreational lifters can aim for around 1–3 reps in reserve on challenging muscle-building working sets. This is a coaching example, not a uniquely proven optimal range. Beginners can start conservatively and get more familiar with the movement before pushing hard. Warm-up sets are not intended to test failure."
+      ]
+    },
+    {
+      "heading": "When it makes sense to stop short",
+      "paragraphs": [
+        "Heavy free-weight squats, deadlifts and presses require stable execution. If the next repetition would compromise your technique or safety, stop. Leave a margin on exercises where a missed repetition is difficult to manage; use properly adjusted safeties or appropriate supervision when needed.",
+        "If you enjoy training very hard, a final set of a familiar machine or isolation exercise can be a more manageable place to explore a near-limit effort. It is optional. A muscle-building program does not need every set of every exercise to end at failure. Do not attempt failure through sharp pain or train beyond your ability to control the movement."
+      ]
+    },
+    {
+      "heading": "A practical example: the same exercise, different stopping points",
+      "paragraphs": [
+        "Suppose your program calls for three sets of 8–12 on a familiar machine chest press. You select a suitable weight, rest consistently, and log the repetitions you actually complete. Here's an illustrative session, not a required prescription."
+      ],
+      "bullets": [
+        "Set 1: 12 reps at approximately 2 RIR. Stop while you can still control another couple of reps.",
+        "Set 2: 10 reps at approximately 2 RIR. The lower rep count is not necessarily a problem; use the same effort standard.",
+        "Set 3: 9 reps at approximately 1 RIR. You could choose to finish there rather than forcing the next rep.",
+        "Next session: repeat the conditions. If the sets become easier at the same weight, add repetitions within the target range or increase load gradually when you can do so with stable form."
+      ]
+    },
+    {
+      "heading": "Does failure matter if your goal is strength?",
+      "paragraphs": [
+        "The research reviewed above does not establish that regularly training to failure improves strength more than stopping short. Strength practice also benefits from repeatable movement execution and training the lifts you want to improve. A heavy set that ends with one or two good reps still available can be a useful training set without requiring a missed lift.",
+        "Avoid using failure as your only progression measure. Look at consistent loads, actual repetitions, technique and how well your other sessions go. If pushing a set harder leaves later work or your next workout much worse, experiment with leaving more in reserve while keeping the rest of your program consistent."
+      ]
+    },
+    {
+      "heading": "How to turn effort into useful workout data",
+      "paragraphs": [
+        "Record the exercise, working weight, actual repetitions and an approximate RIR or RPE when appropriate. Use the same exercise standard next time. You can then see whether 10 reps at a given weight become easier rather than simply trying to make every workout feel more exhausting.",
+        "In Gym Log, use your structured workout targets and actual set results to compare sessions. Decide whether to add reps or load based on the trend, not the feeling of a single final set. Choose a program that fits your weekly schedule, and aim to train often enough to repeat the work."
+      ]
+    },
+    {
+      "heading": "The takeaway",
+      "paragraphs": [
+        "Train hard enough for your goals, but do not make failure a mandatory finish line. Leave some margin where needed, use near-limit work selectively, and let your log tell you whether the program is moving forward. This guidance is general training education, not a personalized prescription."
+      ]
+    },
+    {
+      "heading": "Research references",
+      "paragraphs": [
+        "Grgic J, Schoenfeld BJ, Orazem J, Sabol F. Journal of Sport and Health Science (2022), 11(2), 202–211. PMID 33497853. DOI: 10.1016/j.jshs.2021.01.007.",
+        "Robinson ZP and colleagues. Sports Medicine (2024). PMID 38970765. DOI: 10.1007/s40279-024-02069-2. Note the exploratory analysis and estimated proximity-to-failure values."
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Reps in reserve (RIR): the practical guide",
+      "href": "/blog/reps-in-reserve-rir-guide-strength-hypertrophy"
+    },
+    {
+      "label": "Choose a training split",
+      "href": "/blog/full-body-upper-lower-push-pull-legs-training-split"
+    },
+    {
+      "label": "Browse free workout programs",
+      "href": "/workout-programs"
+    },
+    {
+      "label": "Double progression: reps or weight?",
+      "href": "/blog/double-progression-workout-rep-ranges-guide"
+    },
+    {
+      "label": "Read Grgic et al. (PubMed)",
+      "href": "https://pubmed.ncbi.nlm.nih.gov/33497853/"
+    },
+    {
+      "label": "Read Robinson et al. (Sports Medicine)",
+      "href": "https://doi.org/10.1007/s40279-024-02069-2"
+    }
+  ]
+},
+{
   "slug": "full-body-upper-lower-push-pull-legs-training-split",
   "title": "Full-Body, Upper/Lower or Push/Pull/Legs: How to Choose a Training Split",
   "description": "Compare full-body, upper/lower and push/pull/legs workout splits, see realistic weekly schedules for two to six training days, and choose a routine you can repeat.",

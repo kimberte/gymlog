@@ -10,6 +10,9 @@
 - One daily card contains the current date, challenge, segmented completion progress and the activity checklist; the personal summary sits below the checklist. Exercise controls are grouped on the same row on wide screens and directly beneath the activity on mobile. Timer actions stay attached to the active row.
 - Compact section navigation, responsive level/equipment choices, two-step onboarding, simplified history and badges, and existing Gym Log light/dark theme colors. UI render checks cover daily, history, stats, leaderboard, preferences, onboarding and timing states.
 
+## Homepage and navigation
+- Public homepage retains the featured New Year beginner program and adds a distinct free Daily Fitness Challenge section. The signed-in calendar homepage adds a compact Daily Challenge link, and the final pull-out drawer item below Help links to the same page. Both are gated by the public production flag. Before the first approved day, the landing and signed-in empty state explain the January 2 start.
+
 ## Search and public landing
 - Initial server-rendered guest HTML includes the free daily challenge, accessible alternatives, release timing, FAQ and clear account CTA; no current or future assignment data is revealed. Member UI remains separate. Dec 31–January 2027 uses Start Strong 2027 copy; core metadata remains evergreen. Canonical, dedicated social metadata and production-only sitemap inclusion support discoverability. Preview is noindex; the public route, homepage link and sitemap entry only become active after production flag activation.
 

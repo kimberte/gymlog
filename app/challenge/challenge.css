@@ -318,3 +318,5 @@
  .glc-landing-more .glc-primary{width:100%}
 }
 @media(max-width:350px){.glc-hero-actions{grid-template-columns:minmax(0,1fr)}}
+
+.glc-hero .glc-launch-note{margin-top:12px;font-size:13px;font-weight:500}

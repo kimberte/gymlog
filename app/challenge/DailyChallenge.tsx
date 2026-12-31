@@ -25,7 +25,7 @@ function demoState(profile:Profile,previous?:Result|null):Result {
  const activities=tasks.filter((_,i)=>challenge.mask&(1<<i)).length;
  return {profile,challenge,day:demoDay,availability:'open',estimate:estimateMinutes(tasks),stats:{...EMPTY_STATS,activities:13+activities,xp:(13+activities)*20,activeDays:3+(activities>0?1:0),fullDays:2+(activities===5?1:0),currentStreak:activities===5?2:1,bestStreak:activities===5?2:1},alternatives:alternatives(profile,tasks.map(a=>a.family))};
 }
-export default function DailyChallenge({demo=false,preview=false,newYear=false}:{demo?:boolean;preview?:boolean;newYear?:boolean}){
+export default function DailyChallenge({demo=false,preview=false,newYear=false,launchNotice=false}:{demo?:boolean;preview?:boolean;newYear?:boolean;launchNotice?:boolean}){
  const [auth,setAuth]=useState<'loading'|'guest'|'member'>(demo?'member':'loading'),[data,setData]=useState<Result|null>(demo?{profile:null,challenge:null,stats:EMPTY_STATS,availability:'setup'}:null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[tab,setTab]=useState<'today'|'history'|'stats'|'leaderboard'|'settings'>('today'),[period,setPeriod]=useState('week'),[board,setBoard]=useState<Board[]>([]),[boardLoading,setBoardLoading]=useState(false),[authId,setAuthId]=useState<string|null>(null);const activeId=useRef<string|null>(null);
  const refresh=useCallback(async()=>{if(demo)return;const expected=activeId.current;try{const response=await challengeFetch<Result>('/api/challenge');if(expected===activeId.current){setData(response);setError('');}}catch(e){if(expected===activeId.current)setError((e as Error).message);}},[demo]);
  useEffect(()=>{if(demo)return;let active=true;const apply=(user:{id:string;email_confirmed_at?:string|null}|null|undefined)=>{if(active){const id=user?.email_confirmed_at?user.id:null;if(id!==activeId.current){activeId.current=id;setAuthId(id);setData(null);setError('');setBoard([]);setTab('today');}setAuth(id?'member':'guest');}};;const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>apply(s?.user));supabase.auth.getSession().then(({data})=>apply(data.session?.user)).catch(()=>apply(null));return()=>{active=false;subscription.unsubscribe();};},[demo]);
@@ -42,7 +42,7 @@ export default function DailyChallenge({demo=false,preview=false,newYear=false}:
    <span>{demo?'Demo · progress is not saved':'Owner-only preview'}</span>
    <div>{demo?<><button type="button" onClick={()=>{setData({profile:null,challenge:null,stats:EMPTY_STATS,availability:'setup'});setTab('today');setError('');}}>Reset</button><Link href="/challenge">Account preview</Link></>:<Link href="/challenge?demo=1">Interactive demo</Link>}</div>
   </div>}
-  {auth!=='member'?<ChallengeLanding newYear={newYear}/>:<>
+  {auth!=='member'?<ChallengeLanding newYear={newYear} launchNotice={launchNotice}/>:<>
     {error&&<div className="glc-error" role="alert"><span>{error}</span><button onClick={refresh}>Refresh</button></div>}
     {!data&&!error&&<div className="glc-panel glc-empty" role="status">Loading your daily challenge…</div>}
     {data&&!data.profile&&<ChallengePreferences value={initialProfile()} existing={false} busy={busy} onSave={p=>void submit({action:'profile',profile:p})}/>}
@@ -64,15 +64,15 @@ export default function DailyChallenge({demo=false,preview=false,newYear=false}:
         {done===5?<div className="glc-success" role="status"><span aria-hidden="true"><ChallengeIcon name="check"/></span><div><strong>Daily challenge complete!</strong><p>100 XP earned. See you tomorrow.</p></div></div>:<p className="glc-honesty">Check off each activity after you finish. Swap or skip anything that feels unsuitable.</p>}
        </div>
       </section>:<section className="glc-panel glc-empty">
-       <h2>{data.availability==='early'?'Next challenge drops at 5 AM':'No challenge available today'}</h2>
-       <p>{data.availability==='early'?'Come back after 5 AM in your selected time zone.':'Check back tomorrow for a fresh challenge.'}</p>
+       <h2>{data.day&&data.day<'2027-01-02'?'First challenge drops January 2':data.availability==='early'?'Next challenge drops at 5 AM':'No challenge available today'}</h2>
+       <p>{data.day&&data.day<'2027-01-02'?'Your first daily five unlocks at 5 AM in your selected time zone. You can set up your preferences now.':data.availability==='early'?'Come back after 5 AM in your selected time zone.':'Check back tomorrow for a fresh challenge.'}</p>
       </section>}
       <div className="glc-metrics glc-summary" aria-label="Your challenge stats">
        <article><small>Current streak</small><strong>{stats.currentStreak}<span> {stats.currentStreak===1?'day':'days'}</span></strong></article>
        <article><small>Total XP</small><strong>{stats.xp.toLocaleString()}</strong></article>
        <article><small>Daily wins</small><strong>{stats.fullDays}</strong></article>
       </div>
-      {data.availability!=='early'&&<p className="glc-next">Next challenge drops tomorrow at <strong>5 AM</strong>.</p>}
+      {day&&data.availability!=='early'&&<p className="glc-next">Next challenge drops tomorrow at <strong>5 AM</strong>.</p>}
      </>}
      {tab==='history'&&<ChallengeHistory key={authId??'demo'} demoRows={demo?demoHistory(data.profile):undefined}/>}
      {tab==='stats'&&<>

@@ -1,12 +1,13 @@
 import Link from 'next/link';
 /** Public content rendered in the initial HTML, before account hydration. No schedule data is exposed. */
-export default function ChallengeLanding({newYear=false}:{newYear?:boolean}){
+export default function ChallengeLanding({newYear=false,launchNotice=false}:{newYear?:boolean;launchNotice?:boolean}){
  return <>
   <section className="glc-hero">
    <span className="glc-hero-meta">FREE · 5–10 MINUTES · NO GYM REQUIRED</span>
    <h2>Five moves.<br/>One daily win.</h2>
    <p>Get a new daily fitness challenge every morning. Complete five short activities at home, outdoors or wherever you are, tailored to your experience.</p>
    {newYear&&<p className="glc-newyear"><strong>Start Strong 2027.</strong> Build a fitness habit one day at a time.</p>}
+   {launchNotice&&<p className="glc-launch-note">First daily challenge: January 2 at 5 AM in your selected time zone. Join now to get ready.</p>}
    <div className="glc-hero-actions"><Link className="glc-primary" href="/account?mode=signup&next=%2Fchallenge">Create free account</Link><Link className="glc-secondary" href="/account?mode=signin&next=%2Fchallenge">Sign in</Link></div>
    <small>Already use Gym Log? Sign in with your existing account.</small>
   </section>

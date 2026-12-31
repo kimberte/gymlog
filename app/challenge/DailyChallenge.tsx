@@ -8,6 +8,7 @@ import ChallengeHistory from './ChallengeHistory';
 import ChallengeActivities from './ChallengeActivities';
 import ChallengeIcon from './ChallengeIcon';
 import ChallengeLanding from './ChallengeLanding';
+import {FIRST_CHALLENGE_DAY,FIRST_CHALLENGE_LABEL} from '../lib/challenge/launch';
 import type {HistoryRow} from '../lib/challenge/history';
 import {BADGES,EMPTY_STATS,type Stats} from '../lib/challenge/stats';
 import {challengeFetch} from '../lib/challenge/client';
@@ -64,8 +65,8 @@ export default function DailyChallenge({demo=false,preview=false,newYear=false,l
         {done===5?<div className="glc-success" role="status"><span aria-hidden="true"><ChallengeIcon name="check"/></span><div><strong>Daily challenge complete!</strong><p>100 XP earned. See you tomorrow.</p></div></div>:<p className="glc-honesty">Check off each activity after you finish. Swap or skip anything that feels unsuitable.</p>}
        </div>
       </section>:<section className="glc-panel glc-empty">
-       <h2>{data.day&&data.day<'2027-01-02'?'First challenge drops January 2':data.availability==='early'?'Next challenge drops at 5 AM':'No challenge available today'}</h2>
-       <p>{data.day&&data.day<'2027-01-02'?'Your first daily five unlocks at 5 AM in your selected time zone. You can set up your preferences now.':data.availability==='early'?'Come back after 5 AM in your selected time zone.':'Check back tomorrow for a fresh challenge.'}</p>
+       <h2>{data.day&&data.day<FIRST_CHALLENGE_DAY?`First challenge drops ${FIRST_CHALLENGE_LABEL}`:data.availability==='early'?'Next challenge drops at 5 AM':'No challenge available today'}</h2>
+       <p>{data.day&&data.day<FIRST_CHALLENGE_DAY?'Your first daily five unlocks at 5 AM in your selected time zone. You can set up your preferences now.':data.availability==='early'?'Come back after 5 AM in your selected time zone.':'Check back tomorrow for a fresh challenge.'}</p>
       </section>}
       <div className="glc-metrics glc-summary" aria-label="Your challenge stats">
        <article><small>Current streak</small><strong>{stats.currentStreak}<span> {stats.currentStreak===1?'day':'days'}</span></strong></article>

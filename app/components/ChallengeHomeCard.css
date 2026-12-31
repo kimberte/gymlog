@@ -1,4 +1,4 @@
-.gl-home-challenge{box-sizing:border-box;margin:6px 16px 12px;min-width:0}
+.gl-home-challenge{box-sizing:border-box;margin:14px 0;min-width:0}
 .gl-home-challenge .gl-home-challenge-link{box-sizing:border-box;display:grid;grid-template-columns:42px minmax(0,1fr) 20px;align-items:center;gap:12px;padding:12px 14px;min-height:68px;width:100%;border:1px solid color-mix(in srgb,var(--accent,#ff6a00) 35%,var(--border,#ccc));border-radius:14px;background:var(--surface,#fff);color:var(--text,#20242b);text-decoration:none}
 .gl-home-challenge .gl-home-challenge-link:focus-visible{outline:2px solid var(--accent,#ff6a00);outline-offset:2px}
 .gl-home-challenge .gl-home-challenge-link:hover{background:color-mix(in srgb,var(--accent,#ff6a00) 5%,var(--surface,#fff))}
@@ -7,4 +7,4 @@
 .gl-home-challenge-copy strong{font-size:15px;font-weight:650}
 .gl-home-challenge-copy small{font-size:12px;color:var(--muted,#596270);overflow-wrap:anywhere}
 .gl-home-challenge-arrow{justify-self:center;width:8px;height:8px;transform:rotate(-45deg);border-right:2px solid var(--muted,#596270);border-bottom:2px solid var(--muted,#596270)}
-@media(max-width:350px){.gl-home-challenge{margin-inline:10px}.gl-home-challenge .gl-home-challenge-link{padding:10px;gap:8px;grid-template-columns:36px minmax(0,1fr) 16px}.gl-home-challenge-icon{width:36px;height:36px}}
+@media(max-width:350px){.gl-home-challenge .gl-home-challenge-link{padding:10px;gap:8px;grid-template-columns:36px minmax(0,1fr) 16px}.gl-home-challenge-icon{width:36px;height:36px}}

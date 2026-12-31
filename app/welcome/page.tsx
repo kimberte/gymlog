@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ChallengeHomeCard from "../components/ChallengeHomeCard";
 import { useEffect, useMemo, useState } from "react";
 import { getDayEntries, loadWorkouts } from "../lib/storage";
 import {formatWorkoutTime} from "../lib/workoutSchedule";
@@ -43,6 +44,8 @@ export default function WelcomePage() {
         {workoutCount > 1 && <div className="welcome-today-extra">+ {workoutCount - 1} more workout{workoutCount - 1 === 1 ? "" : "s"}</div>}
         {!workoutCount && <div className="welcome-today-extra">Tap to log today's training</div>}
       </Link>
+
+      <ChallengeHomeCard/>
 
       {featured && <Link href={`/workout-programs/${featured.slug}`} className="welcome-featured-card" style={{marginTop:14}}>
         <div className="welcome-featured-visual"><span>{FEATURED_PROGRAM.visualLines[0]}<br/>{FEATURED_PROGRAM.visualLines[1]}</span><div className="welcome-featured-mark">GL</div></div>

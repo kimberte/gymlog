@@ -10,13 +10,16 @@
 - One daily card contains the current date, challenge, segmented completion progress and the activity checklist; the personal summary sits below the checklist. Exercise controls are grouped on the same row on wide screens and directly beneath the activity on mobile. Timer actions stay attached to the active row.
 - Compact section navigation, responsive level/equipment choices, two-step onboarding, simplified history and badges, and existing Gym Log light/dark theme colors. UI render checks cover daily, history, stats, leaderboard, preferences, onboarding and timing states.
 
+## Search and public landing
+- Initial server-rendered guest HTML includes the free daily challenge, accessible alternatives, release timing, FAQ and clear account CTA; no current or future assignment data is revealed. Member UI remains separate. Dec 31–January 2027 uses Start Strong 2027 copy; core metadata remains evergreen. Canonical, dedicated social metadata and production-only sitemap inclusion support discoverability. Preview is noindex; the public route, homepage link and sitemap entry only become active after production flag activation.
+
 ## Private history
 - Activity history displays opened prior days, exact assigned and completed activities, swaps relative to original assignment, partial scores, and XP. No past completion edits or backfill; unopened days are not listed. Cursor pagination uses the member’s local date and explicit user ID.
 - The additive migration `20261230140924_daily_challenge_capabilities_history.sql` stores per-movement capabilities and protects the original task snapshot; no existing workout data is touched. Original snapshots remain unchanged through swaps; SQL checks for expired-day mutation and grants passed.
 
 ## Pre-launch state and testing
 - Additive migration `20261230121537_daily_challenge.sql` applied (only Challenge tables/functions, no existing table modifications), SQL transaction QA verified completion, expiry, atomic revisions, swaps, stats, streaks, consent, leaderboard, metrics, notification claims and revoked client privileges; test writes rolled back.
-- 90 unique drafts have been prepared for Jan 1–Mar 31, 2027. **None are approved.** Review and adjust the specific dates/content in the manager; nothing is automatically approved.
+- Jan 2–31, 2027: 30 dates explicitly approved by the owner on Dec 31, with Start Strong 2027 messaging and a gradual habit-building theme. Jan 1 was already locked by the worldwide release cutoff; 60 dates remain drafts (Jan 1 and Feb–Mar). All 120 standard-level assignments across the approved month passed bodyweight and duration checks (5–7 minutes). No adjacent activity-family repeats. Approval does not enable the production feature.
 - `npm run test:challenges`: 184,320 level/equipment/limitation/day scenarios, timezone/DST, schedule and eligibility tests. All existing build regression suites and TypeScript check passed before preview deployment.
 - On the preview branch `preview/daily-challenge`, `/challenge?demo=1` is an explicitly labelled interactive, ephemeral UI demo; it never writes to an account or sends messages. `/challenge` is the actual authenticated owner account preview. `/owner/challenges` uses the authenticated owner and the real draft schedule. Preview access is owner-only at the API layer; Vercel's preview protection is independent.
 

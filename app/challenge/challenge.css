@@ -295,3 +295,26 @@
  .glc-shell .glc-start-timer{padding-inline:6px}
  .glc-movement-preferences>summary small{font-size:10px}
 }
+
+/* Lightweight, crawlable public challenge landing page. */
+.glc-newyear{margin-top:14px!important;padding:12px 14px;border-left:3px solid var(--glc-accent);background:var(--glc-warm);border-radius:0 8px 8px 0;font-size:13px}
+.glc-newyear strong{color:var(--glc-text)}
+.glc-landing-content{display:grid;gap:12px;margin-top:14px}
+.glc-landing-section{padding:24px;border:1px solid var(--glc-border);border-radius:var(--glc-radius);background:var(--glc-surface)}
+.glc-landing-section h2{font-size:clamp(20px,4.4vw,24px);margin-bottom:12px}
+.glc-landing-section p{font-size:14px;line-height:1.65;max-width:64ch}
+.glc-landing-steps{display:grid;gap:14px;list-style:none;padding:0;margin:0;counter-reset:steps}
+.glc-landing-steps li{position:relative;counter-increment:steps;padding:0 0 0 43px;min-height:34px}
+.glc-landing-steps li::before{content:counter(steps);position:absolute;left:0;top:0;display:grid;place-items:center;width:30px;height:30px;background:var(--glc-warm);border-radius:9px;color:var(--glc-text);font-size:13px;font-weight:650}
+.glc-landing-steps h3,.glc-landing-faq h3{font-size:15px;margin-bottom:4px}
+.glc-landing-faq>div{padding-block:14px;border-top:1px solid var(--glc-border)}
+.glc-landing-faq>div:last-child{padding-bottom:0}
+.glc-landing-more .glc-primary{margin-bottom:12px;min-height:48px}
+.glc-landing-more p a{text-underline-offset:3px;color:var(--glc-text);font-weight:600}
+@media(max-width:560px){
+ .glc-landing-section{padding:20px 16px}
+ .glc-hero-actions{display:grid;grid-template-columns:minmax(0,1fr) max-content}
+ .glc-hero-actions>a{min-height:48px;text-align:center}
+ .glc-landing-more .glc-primary{width:100%}
+}
+@media(max-width:350px){.glc-hero-actions{grid-template-columns:minmax(0,1fr)}}

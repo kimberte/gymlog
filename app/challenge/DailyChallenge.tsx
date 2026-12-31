@@ -7,6 +7,7 @@ import ChallengePreferences,{type Profile,initialProfile} from './ChallengePrefe
 import ChallengeHistory from './ChallengeHistory';
 import ChallengeActivities from './ChallengeActivities';
 import ChallengeIcon from './ChallengeIcon';
+import ChallengeLanding from './ChallengeLanding';
 import type {HistoryRow} from '../lib/challenge/history';
 import {BADGES,EMPTY_STATS,type Stats} from '../lib/challenge/stats';
 import {challengeFetch} from '../lib/challenge/client';
@@ -24,7 +25,7 @@ function demoState(profile:Profile,previous?:Result|null):Result {
  const activities=tasks.filter((_,i)=>challenge.mask&(1<<i)).length;
  return {profile,challenge,day:demoDay,availability:'open',estimate:estimateMinutes(tasks),stats:{...EMPTY_STATS,activities:13+activities,xp:(13+activities)*20,activeDays:3+(activities>0?1:0),fullDays:2+(activities===5?1:0),currentStreak:activities===5?2:1,bestStreak:activities===5?2:1},alternatives:alternatives(profile,tasks.map(a=>a.family))};
 }
-export default function DailyChallenge({demo=false,preview=false}:{demo?:boolean;preview?:boolean}){
+export default function DailyChallenge({demo=false,preview=false,newYear=false}:{demo?:boolean;preview?:boolean;newYear?:boolean}){
  const [auth,setAuth]=useState<'loading'|'guest'|'member'>(demo?'member':'loading'),[data,setData]=useState<Result|null>(demo?{profile:null,challenge:null,stats:EMPTY_STATS,availability:'setup'}:null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[tab,setTab]=useState<'today'|'history'|'stats'|'leaderboard'|'settings'>('today'),[period,setPeriod]=useState('week'),[board,setBoard]=useState<Board[]>([]),[boardLoading,setBoardLoading]=useState(false),[authId,setAuthId]=useState<string|null>(null);const activeId=useRef<string|null>(null);
  const refresh=useCallback(async()=>{if(demo)return;const expected=activeId.current;try{const response=await challengeFetch<Result>('/api/challenge');if(expected===activeId.current){setData(response);setError('');}}catch(e){if(expected===activeId.current)setError((e as Error).message);}},[demo]);
  useEffect(()=>{if(demo)return;let active=true;const apply=(user:{id:string;email_confirmed_at?:string|null}|null|undefined)=>{if(active){const id=user?.email_confirmed_at?user.id:null;if(id!==activeId.current){activeId.current=id;setAuthId(id);setData(null);setError('');setBoard([]);setTab('today');}setAuth(id?'member':'guest');}};;const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>apply(s?.user));supabase.auth.getSession().then(({data})=>apply(data.session?.user)).catch(()=>apply(null));return()=>{active=false;subscription.unsubscribe();};},[demo]);
@@ -34,21 +35,14 @@ export default function DailyChallenge({demo=false,preview=false}:{demo?:boolean
  const stats=data?.stats??EMPTY_STATS,day=data?.challenge,done=day?.tasks.filter((_,i)=>day.mask&(1<<i)).length??0;
  return <main className="glc-shell">
   <header className="glc-top">
-   <h1>Daily Challenge</h1>
+   <h1>{auth==='member'?'Daily Challenge':'Daily Fitness Challenge'}</h1>
    <Link className="glc-back" href="/"><ChallengeIcon name="back"/> Calendar</Link>
   </header>
   {preview&&<div className="glc-preview-banner">
    <span>{demo?'Demo · progress is not saved':'Owner-only preview'}</span>
    <div>{demo?<><button type="button" onClick={()=>{setData({profile:null,challenge:null,stats:EMPTY_STATS,availability:'setup'});setTab('today');setError('');}}>Reset</button><Link href="/challenge">Account preview</Link></>:<Link href="/challenge?demo=1">Interactive demo</Link>}</div>
   </div>}
-  {auth==='loading'?<div className="glc-panel glc-empty" role="status">Checking your account…</div>:auth==='guest'?
-   <section className="glc-hero">
-    <span className="glc-hero-meta">FREE · 5–10 MINUTES · NO GYM REQUIRED</span>
-    <h2>Five moves.<br/>One daily win.</h2>
-    <p>Get a new set of five short activities every morning, tailored to your experience. Build a streak, collect badges and earn XP.</p>
-    <div className="glc-hero-actions"><Link className="glc-primary" href="/account?mode=signup&next=%2Fchallenge">Create free account</Link><Link className="glc-secondary" href="/account?mode=signin&next=%2Fchallenge">Sign in</Link></div>
-    <small>Already use Gym Log? Sign in with your existing account.</small>
-   </section>:<>
+  {auth!=='member'?<ChallengeLanding newYear={newYear}/>:<>
     {error&&<div className="glc-error" role="alert"><span>{error}</span><button onClick={refresh}>Refresh</button></div>}
     {!data&&!error&&<div className="glc-panel glc-empty" role="status">Loading your daily challenge…</div>}
     {data&&!data.profile&&<ChallengePreferences value={initialProfile()} existing={false} busy={busy} onSave={p=>void submit({action:'profile',profile:p})}/>}

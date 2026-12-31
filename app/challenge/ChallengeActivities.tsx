@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import ChallengeIcon from './ChallengeIcon';
 import {adjustmentLabel,replacementOptions,type Activity,type Preference} from '../lib/challenge/catalog';
 import {activityTimerKey,advanceCountdown,countdownDisplay,createCountdown,exerciseHowToUrl,pauseCountdown,resetCountdown,startCountdown,timedTarget,timerBlocksAnother,type Countdown} from '../lib/challenge/activityTools';
 
@@ -19,9 +20,9 @@ function TimerPanel({timer,name,disabled,onChange,onClose}:{timer:Countdown;name
   {phase==='between'&&<p role="status">First side finished. Get comfortable, then start the other side.</p>}
   {phase==='done'&&<p role="status">Timer complete. Check off the activity when you’ve finished.</p>}
   <div className="glc-timer-actions">
-   {phase==='running'?<button type="button" disabled={disabled} className="glc-primary" onClick={()=>onChange(pauseCountdown(timer,Date.now()))}>Pause</button>:phase!=='done'?<button type="button" disabled={disabled} className="glc-primary" onClick={()=>onChange(startCountdown(timer,Date.now()))}>{phase==='paused'?'Resume':phase==='between'?'Start side 2':'Start'}</button>:null}
-   <button type="button" disabled={disabled} onClick={()=>onChange(resetCountdown(timer))}>Reset</button>
-   <button type="button" disabled={disabled} onClick={onClose}>Close</button>
+   {phase==='running'?<button type="button" disabled={disabled} className="glc-primary" onClick={()=>onChange(pauseCountdown(timer,Date.now()))}><ChallengeIcon name="pause"/>Pause</button>:phase!=='done'?<button type="button" disabled={disabled} className="glc-primary" onClick={()=>onChange(startCountdown(timer,Date.now()))}><ChallengeIcon name="play"/>{phase==='paused'?'Resume':phase==='between'?'Start side 2':'Start'}</button>:null}
+   <button type="button" disabled={disabled} onClick={()=>onChange(resetCountdown(timer))}><ChallengeIcon name="reset"/>Reset</button>
+   <button type="button" disabled={disabled} onClick={onClose}><ChallengeIcon name="close"/>Close</button>
   </div>
  </div>;
 }
@@ -55,9 +56,9 @@ export default function ChallengeActivities({day,profile,busy,onComplete,onSwap}
   return <article key={i} className={'glc-task'+(checked?' checked':'')}>
    <label className="glc-task-main"><input type="checkbox" checked={checked} disabled={busy} onChange={e=>void onComplete(i,e.target.checked)}/><div><strong>{activity.name}</strong><span>{activity.target}</span></div></label>
    <div className="glc-task-tools">
-    <a className="glc-howto" href={exerciseHowToUrl(activity)} target="_blank" rel="noopener noreferrer" aria-label={'Find how to perform '+activity.name+' on YouTube (opens in new tab)'}><span className="glc-video-icon" aria-hidden="true">▶</span> How to <span aria-hidden="true" className="glc-external">↗</span></a>
+    <a className="glc-howto" href={exerciseHowToUrl(activity)} target="_blank" rel="noopener noreferrer" aria-label={'Find how to perform '+activity.name+' on YouTube (opens in new tab)'}><ChallengeIcon name="video"/> <span>How to</span><ChallengeIcon name="external"/></a>
     {!checked&&<button type="button" className="glc-swap" disabled={busy||!options.length} aria-expanded={swap===i} onClick={()=>{setSwap(swap===i?null:i);setReplacement('');}}>{swap===i?'Cancel':'Swap'}</button>}
-    {target&&!checked&&!isTimerHere&&<button type="button" className="glc-start-timer" disabled={busy||otherTimerBusy} aria-label={'Start '+activity.target+' timer for '+activity.name} title={otherTimerBusy?'Finish, reset or close the other timer first':undefined} onClick={()=>{setSwap(null);setReplacement('');setTimer(startCountdown(createCountdown(activityTimerKey(day.day,i,activity),target),Date.now()));}}>Start timer</button>}
+    {target&&!checked&&!isTimerHere&&<button type="button" className="glc-start-timer" disabled={busy||otherTimerBusy} aria-label={'Start '+activity.target+' timer for '+activity.name} title={otherTimerBusy?'Finish, reset or close the other timer first':undefined} onClick={()=>{setSwap(null);setReplacement('');setTimer(startCountdown(createCountdown(activityTimerKey(day.day,i,activity),target),Date.now()));}}><ChallengeIcon name="clock"/>Start timer</button>}
    </div>
    {isTimerHere&&activeTimer&&<TimerPanel timer={activeTimer} name={activity.name} disabled={busy} onChange={setTimer} onClose={()=>setTimer(null)}/>}
    {swap===i&&!checked&&<div className="glc-swap-form"><label>Choose an alternative<select value={replacement} onChange={e=>setReplacement(e.target.value)}><option value="">Choose a variation or movement</option>{options.some(a=>a.family===activity.family)&&<optgroup label="Same movement · change difficulty">{options.filter(a=>a.family===activity.family).map(a=><option value={a.id} key={a.id}>{adjustmentLabel(activity,a)} · {a.name} · {a.target}</option>)}</optgroup>}{options.some(a=>a.family!==activity.family)&&<optgroup label="Other compatible movements">{options.filter(a=>a.family!==activity.family).map(a=><option value={a.id} key={a.id}>{a.name} · {a.target}</option>)}</optgroup>}</select></label><small>Choose a comfortable variation for today. Your XP stays the same.</small><button type="button" className="glc-primary" disabled={busy||!replacement} onClick={async()=>{if(await onSwap(i,replacement)){setSwap(null);setReplacement('');}}}>Replace activity</button></div>}

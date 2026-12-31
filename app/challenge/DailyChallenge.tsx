@@ -6,6 +6,7 @@ import {alternatives,tailor,estimateMinutes,replacementOptions,type Activity} fr
 import ChallengePreferences,{type Profile,initialProfile} from './ChallengePreferences';
 import ChallengeHistory from './ChallengeHistory';
 import ChallengeActivities from './ChallengeActivities';
+import ChallengeIcon from './ChallengeIcon';
 import type {HistoryRow} from '../lib/challenge/history';
 import {BADGES,EMPTY_STATS,type Stats} from '../lib/challenge/stats';
 import {challengeFetch} from '../lib/challenge/client';
@@ -34,7 +35,7 @@ export default function DailyChallenge({demo=false,preview=false}:{demo?:boolean
  return <main className="glc-shell">
   <header className="glc-top">
    <h1>Daily Challenge</h1>
-   <Link className="glc-back" href="/"><span aria-hidden="true">←</span> Calendar</Link>
+   <Link className="glc-back" href="/"><ChallengeIcon name="back"/> Calendar</Link>
   </header>
   {preview&&<div className="glc-preview-banner">
    <span>{demo?'Demo · progress is not saved':'Owner-only preview'}</span>
@@ -66,7 +67,7 @@ export default function DailyChallenge({demo=false,preview=false}:{demo?:boolean
        </div>
        <div className="glc-daily-body">
         <ChallengeActivities key={(authId??'demo')+':'+day.day} day={day} profile={data.profile} busy={busy} onComplete={(slot,checked)=>submit({action:'complete',day:day.day,slot,revision:day.revision,done:checked})} onSwap={(slot,activityId)=>submit({action:'swap',day:day.day,slot,revision:day.revision,activityId})}/>
-        {done===5?<div className="glc-success" role="status"><span aria-hidden="true">✓</span><div><strong>Daily challenge complete!</strong><p>100 XP earned. See you tomorrow.</p></div></div>:<p className="glc-honesty">Check off each activity after you finish. Swap or skip anything that feels unsuitable.</p>}
+        {done===5?<div className="glc-success" role="status"><span aria-hidden="true"><ChallengeIcon name="check"/></span><div><strong>Daily challenge complete!</strong><p>100 XP earned. See you tomorrow.</p></div></div>:<p className="glc-honesty">Check off each activity after you finish. Swap or skip anything that feels unsuitable.</p>}
        </div>
       </section>:<section className="glc-panel glc-empty">
        <h2>{data.availability==='early'?'Next challenge drops at 5 AM':'No challenge available today'}</h2>

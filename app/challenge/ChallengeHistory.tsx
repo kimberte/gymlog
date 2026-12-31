@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import ChallengeIcon from './ChallengeIcon';
 import {challengeFetch} from '../lib/challenge/client';
 import {historySummary,type HistoryPage,type HistoryRow} from '../lib/challenge/history';
 
@@ -21,8 +22,8 @@ export default function ChallengeHistory({demoRows}:{demoRows?:HistoryRow[]}){
   {error&&<div className="glc-error" role="alert">{error} <button disabled={loading} onClick={()=>void load(rows.length?before:null)}>Retry</button></div>}
   {!rows.length&&!loading&&!error&&<div className="glc-history-empty"><strong>No past challenges yet.</strong><p>Your challenge will appear here after the day ends.</p></div>}
   <div className="glc-history-list">{rows.map((row,index)=>{const summary=historySummary(row);return <details key={row.day} className="glc-history-day" open={index===0?true:undefined}>
-   <summary><div><small>{prettyDate(row.day)}</small><strong>{row.title}</strong></div><div className="glc-history-score"><span className={summary.completed===5?'glc-history-win':''}>{summary.completed}/5 complete</span><small>+{summary.xp} XP</small></div></summary>
-   <ul>{summary.activities.map(({activity,original,done,swapped},i)=><li key={i}><span role="img" aria-label={done?'Completed':'Not completed'} className={'glc-history-status'+(done?' done':'')}>{done?'✓':'–'}</span><div><strong>{activity.name}</strong><small>{activity.target}</small>{swapped&&<small className="glc-history-swap">Replaced {original.name} · {original.target}</small>}</div></li>)}</ul>
+   <summary><div><small>{prettyDate(row.day)}</small><strong>{row.title}</strong></div><div className="glc-history-score"><span className={summary.completed===5?'glc-history-win':''}>{summary.completed}/5 complete</span><small>+{summary.xp} XP</small></div><ChallengeIcon name="chevron"/></summary>
+   <ul>{summary.activities.map(({activity,original,done,swapped},i)=><li key={i}><span role="img" aria-label={done?'Completed':'Not completed'} className={'glc-history-status'+(done?' done':'')}><ChallengeIcon name={done?'check':'minus'}/></span><div><strong>{activity.name}</strong><small>{activity.target}</small>{swapped&&<small className="glc-history-swap">Replaced {original.name} · {original.target}</small>}</div></li>)}</ul>
   </details>;})}</div>
   {loading&&<p role="status">Loading history…</p>}
   {before&&!error&&<button className="glc-history-more" disabled={loading} onClick={()=>void load(before)}>Load older days</button>}

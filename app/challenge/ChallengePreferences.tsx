@@ -1,6 +1,7 @@
 'use client';
 import {useState} from 'react';
 import Link from 'next/link';
+import ChallengeIcon from './ChallengeIcon';
 import {CATALOG,DEFAULT,EQUIPMENT,LEVELS,LIMITS,alternatives,type Preference} from '../lib/challenge/catalog';
 import {CAPABILITY_QUESTIONS,capabilityDefaults,normalizeCapabilities,type CapabilityKey} from '../lib/challenge/capabilities';
 
@@ -37,7 +38,7 @@ export default function ChallengePreferences({value,existing,onSave,busy}:{value
     const saved=capabilities[q.key];const unavailable=saved&&saved!=='unsure'&&!options.some(([v])=>v===saved);
     return <label className="glc-question" key={q.key}><span><strong>{q.label}</strong><small>{q.hint}</small></span><select value={saved??'default'} onChange={e=>changeCapability(q.key,e.target.value)}><option value="default">Level default · {defaultLabel}</option><option value="unsure">Not sure / start easy</option>{unavailable&&<option value={saved}>Saved preference (equipment unavailable)</option>}{options.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>;
    })}</div>
-   <details className="glc-optional"><summary>Other movement limitations (optional)</summary><p>Exclude movements you prefer not to do.</p>{LIMITS.map(v=><label className="glc-option" key={v}><input type="checkbox" checked={p.limits.includes(v)} onChange={e=>setP({...p,limits:e.target.checked?[...p.limits,v]:p.limits.filter(x=>x!==v)})}/>{limitLabel[v]}</label>)}<details><summary>Exclude specific exercises</summary><div className="glc-exclusions">{CATALOG.map(f=><label className="glc-option" key={f.id}><input type="checkbox" checked={p.excluded.includes(f.id)} onChange={e=>setP({...p,excluded:e.target.checked?[...p.excluded,f.id]:p.excluded.filter(x=>x!==f.id)})}/>{f.name}</label>)}</div></details></details>
+   <details className="glc-optional"><summary><span>Other movement limitations (optional)</span><ChallengeIcon name="chevron"/></summary><p>Exclude movements you prefer not to do.</p>{LIMITS.map(v=><label className="glc-option" key={v}><input type="checkbox" checked={p.limits.includes(v)} onChange={e=>setP({...p,limits:e.target.checked?[...p.limits,v]:p.limits.filter(x=>x!==v)})}/>{limitLabel[v]}</label>)}<details className="glc-exercise-exclusions"><summary><span>Exclude specific exercises</span><ChallengeIcon name="chevron"/></summary><div className="glc-exclusions">{CATALOG.map(f=><label className="glc-option" key={f.id}><input type="checkbox" checked={p.excluded.includes(f.id)} onChange={e=>setP({...p,excluded:e.target.checked?[...p.excluded,f.id]:p.excluded.filter(x=>x!==f.id)})}/>{f.name}</label>)}</div></details></details>
    {customCount>0&&<button type="button" className="glc-reset-movements" onClick={resetMovements}>Reset movement preferences to level defaults</button>}
  </>;
  const preferences=<>
@@ -52,7 +53,7 @@ export default function ChallengePreferences({value,existing,onSave,busy}:{value
     <p>Pick the level and equipment that work for you.</p>
     {setup}
    </>}
-   {existing&&<details className="glc-optional glc-movement-preferences"><summary>What feels comfortable? <small>{customCount?customCount+' custom choices':'Using level defaults'}</small></summary>{movements}</details>}
+   {existing&&<details className="glc-optional glc-movement-preferences"><summary><span>What feels comfortable?</span><small>{customCount?customCount+' custom choices':'Using level defaults'}</small><ChallengeIcon name="chevron"/></summary>{movements}</details>}
    {(existing||step===1)&&<>
     {!existing&&<><h2>Ready for your daily drop?</h2><p>New tasks at 5 AM, available until midnight. Everyone earns the same XP per activity.</p></>}
     {preferences}

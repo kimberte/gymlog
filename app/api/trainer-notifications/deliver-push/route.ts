@@ -8,9 +8,13 @@ export const dynamic="force-dynamic";
 export const maxDuration=60;
 const shortText=(value:unknown,max:number)=>{const clean=String(value??"").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").replace(/\s+/g," ").trim();const chars=Array.from(clean);return chars.length>max?chars.slice(0,max-1).join("")+"…":clean;};
 const links:Record<string,string>={message_received:"/trainers/messages",connection_requested:"/trainers/connections",connection_approved:"/trainers/live",workout_assigned:"/trainers/client",workout_updated:"/",workout_approved:"/trainers/live",workout_completed:"/trainers/live"};
-export async function POST(request:Request){
- const secret=process.env.COACH_NOTIFICATION_WORKER_SECRET||"",provided=request.headers.get("authorization")||"",expected="Bearer "+secret;
- if(!secret||provided.length!==expected.length||!timingSafeEqual(Buffer.from(provided),Buffer.from(expected)))return Response.json({error:"Unauthorized"},{status:401});
+// Native Vercel Cron GET and legacy authenticated worker POST deliberately use distinct secrets.
+export function GET(request:Request){return deliver(request,process.env.CRON_SECRET);}
+export function POST(request:Request){return deliver(request,process.env.COACH_NOTIFICATION_WORKER_SECRET);}
+async function deliver(request:Request,secret:string|undefined){
+ const provided=Buffer.from(request.headers.get("authorization")||"");
+ const expected=Buffer.from("Bearer "+(secret||""));
+ if(!secret||provided.length!==expected.length||!timingSafeEqual(provided,expected))return Response.json({error:"Unauthorized"},{status:401});
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!key||!process.env.VAPID_PRIVATE_KEY||!process.env.VAPID_PUBLIC_KEY)return Response.json({error:"Push not configured"},{status:503});
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -67,5 +71,6 @@ export async function POST(request:Request){
  }
  const workoutReminders=await deliverWorkoutReminders(db).catch(()=>({sent:0,skipped:0,failed:1}));
  const challenge=await deliverChallengeNotices(db,"push").catch(()=>({sent:0,skipped:0,failed:1}));
+ if(challenge.sent||challenge.skipped||challenge.failed)console.info("Daily Challenge push delivery",challenge);
  return Response.json({sent,skipped,failed,workoutReminders,challenge});
 }

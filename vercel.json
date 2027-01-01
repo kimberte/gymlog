@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/trainer-notifications/deliver",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/trainer-notifications/deliver-push",
+      "schedule": "* * * * *"
+    }
+  ]
+}

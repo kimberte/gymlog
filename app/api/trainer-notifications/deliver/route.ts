@@ -6,11 +6,13 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=60;
 const links:Record<string,string>={message_received:"/trainers/messages",connection_requested:"/trainers/connections",connection_approved:"/trainers/live",workout_assigned:"/trainers/client",workout_updated:"/",workout_approved:"/trainers/live",workout_completed:"/trainers/live"};
-export async function POST(request:Request){
- const secret=process.env.COACH_NOTIFICATION_WORKER_SECRET||"";
- const provided=request.headers.get("authorization")||"";
- const expected="Bearer "+secret;
- if(!secret||provided.length!==expected.length||!timingSafeEqual(Buffer.from(provided),Buffer.from(expected)))return Response.json({error:"Unauthorized"},{status:401});
+// Native Vercel Cron GET and legacy authenticated worker POST deliberately use distinct secrets.
+export function GET(request:Request){return deliver(request,process.env.CRON_SECRET);}
+export function POST(request:Request){return deliver(request,process.env.COACH_NOTIFICATION_WORKER_SECRET);}
+async function deliver(request:Request,secret:string|undefined){
+ const provided=Buffer.from(request.headers.get("authorization")||"");
+ const expected=Buffer.from("Bearer "+(secret||""));
+ if(!secret||provided.length!==expected.length||!timingSafeEqual(provided,expected))return Response.json({error:"Unauthorized"},{status:401});
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY,apiKey=process.env.RESEND_API_KEY,from=process.env.RESEND_FROM_EMAIL;
  if(!url||!key||!apiKey||!from)return Response.json({error:"Delivery not configured"},{status:503});
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -49,5 +51,6 @@ export async function POST(request:Request){
  }
  const owner=await deliverOwnerAlerts().catch(()=>({sent:0,failed:1}));
  const challenge=await deliverChallengeNotices(db,"email").catch(()=>({sent:0,skipped:0,failed:1}));
+ if(challenge.sent||challenge.skipped||challenge.failed)console.info("Daily Challenge email delivery",challenge);
  return Response.json({sent,skipped,failed,owner,challenge});
 }

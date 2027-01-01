@@ -103,3 +103,14 @@ assert.equal(activityDisplayName(legacySeated),'Seated knee straightening (no we
 assert(new URL(exerciseHowToUrl(legacySeated)).searchParams.get('search_query').includes('from a chair no weights'));
 assert.equal(activityDisplayName({...compatible('calf',DEFAULT),name:'Seated calf raise'}),'Seated heel raise (no weights)');
 console.log('Equipment audit passed: all catalog variants, all bodyweight levels and swaps, optional equipment allowlist, legacy exercise labels and how-to searches.');
+
+// Production scheduler integration: internal Vercel Cron GET uses its dedicated secret,
+// while POST retains the original credential for a safe transition.
+const workerCrons=JSON.parse(fs.readFileSync('vercel.json','utf8')).crons;
+for(const route of ['deliver','deliver-push']){
+ const endpoint='/api/trainer-notifications/'+route;
+ assert(workerCrons.some(job=>job.path===endpoint&&job.schedule==='* * * * *'));
+ const source=fs.readFileSync('app'+endpoint+'/route.ts','utf8');
+ assert(source.includes('GET(request:Request){return deliver(request,process.env.CRON_SECRET);}')&&source.includes('POST(request:Request){return deliver(request,process.env.COACH_NOTIFICATION_WORKER_SECRET);}')&&source.includes('timingSafeEqual(provided,expected)'));
+}
+console.log('Notification cron configuration and separate worker authentication verified.');

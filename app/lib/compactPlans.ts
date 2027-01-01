@@ -67,11 +67,54 @@ const moves = {
   bike: ["Cycling (stationary bike)", "300 sec", 90, "Easy conversational pace."],
   erg: ["Rowing (erg)", "300 sec", 90, "Easy conversational pace."],
   pall: ["Cable pallof press", "6-8", 60, "Complete both sides before resting. Targets are per side."],
+  clam: ["Clamshell", "10-15", 60, "Per side. Match reps on both sides before resting."],
+  sideab: ["Side-lying hip abduction", "10-15", 60, "Per side. Match reps on both sides before resting."],
+  walk: ["Banded lateral walk", "10-15", 60, "Steps in each direction."],
+  bgb: ["Banded Glute Bridge", "10-15", 60],
+  bclam: ["Banded Clamshell", "10-15", 60, "Per side. Match reps on both sides before resting."],
+  latstep: ["Lateral step-up", "6-8", 90, "Per side. Match reps on both sides before resting."],
+  dht: ["Dumbbell hip thrust", "8-12", 90],
+  bss: ["Bulgarian split squat (dumbbell)", "6-8", 90, "Per side. Match reps on both sides before resting."],
+  bandkick: ["Glute kickback (band)", "10-15", 60, "Per side. Match reps on both sides before resting."],
+  bt: ["Barbell hip thrust", "6-10", 120],
+  smithht: ["Smith machine hip thrust", "6-10", 120],
+  smithrd: ["Smith machine Romanian deadlift", "8-12", 90],
+  smithcalf: ["Calf raise (Smith machine)", "10-15", 60],
+  smithsq: ["Smith machine squat", "6-10", 120],
+  smithlunge: ["Smith machine lunge", "8-12", 90, "Per side. Match reps on both sides before resting."],
+  pull: ["Pull-through (cable)", "8-12", 90],
+  kick: ["Glute kickback (cable)", "10-15", 60, "Per side. Match reps on both sides before resting."],
+  cabab: ["Standing hip abduction (cable)", "10-15", 60, "Per side. Match reps on both sides before resting."],
+  cabsplit: ["Cable Split Squat", "8-12", 90, "Per side. Match reps on both sides before resting."],
+  cabcurl: ["Cable Leg Curl", "10-15", 60, "Per side. Match reps on both sides before resting."],
+  mkick: ["Glute kickback (machine)", "10-15", 60, "Per side. Match reps on both sides before resting."],
+  singlelp: ["Leg press (single-leg)", "8-12", 90, "Per side. Match reps on both sides before resting."],
+  bg: ["Barbell glute bridge", "8-12", 90],
+  sumo: ["Deadlift (sumo)", "5-8", 150],
+  front: ["Front squat", "6-10", 120],
+  singleext: ["Leg extension (single-leg)", "10-15", 60, "Per side. Match reps on both sides before resting."],
+  belt: ["Belt Squat", "6-10", 120],
+  pg: ["Pause Goblet Squat", "6-8", 90, "Hold for one count at the bottom."],
+  towel: ["Hamstring slide (towel)", "6-8", 90, "Start with a short slide on a smooth surface."],
+  bandrd: ["Band Romanian Deadlift", "8-12", 90],
+  trap: ["Deadlift (trap bar)", "5-8", 150],
+  ext: ["Back extension (45°)", "8-12", 90],
+  krd: ["Kettlebell Romanian Deadlift", "8-12", 90],
+  kg: ["Kettlebell goblet squat", "8-12", 90],
+  ksumo: ["Kettlebell Sumo Squat", "8-12", 90],
+  kd: ["Kettlebell deadlift", "8-12", 90],
+  box: ["Box step-up", "6-8", 90, "Per side. Match reps on both sides before resting."],
+  tib: ["Tibialis raise", "10-15", 60],
+  latlung: ["Lateral lunge", "8-12", 90, "Per side. Match reps on both sides before resting."],
+  adduct: ["Adductor machine", "10-15", 60],
+  onecalf: ["Calf raise (single-leg)", "10-15", 60, "Per side. Match reps on both sides before resting."],
+  standcalf: ["Calf raise (standing machine)", "10-15", 60],
 } satisfies Record<string, Movement>;
 
 type Plan = {
   slug: string; name: string; goal: string; equipment: string;
   bestFor: string; description: string; level: Program["level"];
+  coaching?: string;
   sessions: { focus: string; moves: Movement[] }[];
 };
 
@@ -411,6 +454,363 @@ const plans: Plan[] = [
       { focus: "Pull and extend", moves: [moves.erg, moves.sa, moves.tri, moves.face] },
     ],
   },
+  {
+    slug: "gym-log-beginner-glute-workouts-with-no-equipment",
+    name: "Beginner Glute Workouts With No Equipment",
+    goal: "Glute strength",
+    equipment: "Bodyweight and mat",
+    bestFor: "First-time home lifters with room for a mat",
+    description: "Learn to extend your hips from the floor, then practise controlling one leg at a time with reverse lunges. Both sessions finish with a small, controlled hip movement.",
+    level: "Beginner",
+    coaching: "Pause at the top of each bridge before adding reps. Keep your hips level throughout the pause.",
+    sessions: [
+      { focus: "Bridge basics", moves: [moves.gb, moves.air, moves.clam] },
+      { focus: "Standing control", moves: [moves.rev, moves.gb, moves.sideab] },
+    ],
+  },
+  {
+    slug: "gym-log-mini-band-glute-workouts-for-travel",
+    name: "Mini Band Glute Workouts for Travel",
+    goal: "Glute endurance",
+    equipment: "Mini loop band and mat",
+    bestFor: "Travellers packing a single mini band",
+    description: "A short loop above the knees adds resistance to bridges, side steps and clamshells. Keep the same band for both hotel-room sessions so you can compare reps.",
+    level: "Beginner",
+    coaching: "Record band tension and keep step width consistent. Switch bands only after both sides reach the top of the range.",
+    sessions: [
+      { focus: "Side steps", moves: [moves.walk, moves.bgb, moves.split] },
+      { focus: "Hip rotation", moves: [moves.bclam, moves.air, moves.bgb] },
+    ],
+  },
+  {
+    slug: "gym-log-dumbbell-glute-training-with-a-low-step",
+    name: "Dumbbell Glute Training With a Low Step",
+    goal: "Glute strength",
+    equipment: "Dumbbells, mat and stable step",
+    bestFor: "Home lifters who have a step but no bench",
+    description: "Pair step-ups with weighted floor bridges, then turn sideways to the step on day two. The change in direction gives each leg a different balance task.",
+    level: "Beginner",
+    coaching: "Keep the step low and fixed for the block. Add reps before holding more weight.",
+    sessions: [
+      { focus: "Forward step", moves: [moves.step, moves.dg, moves.db] },
+      { focus: "Lateral step", moves: [moves.latstep, moves.rd, moves.sg] },
+    ],
+  },
+  {
+    slug: "gym-log-glute-hypertrophy-with-a-bench-and-dumbbells",
+    name: "Glute Hypertrophy With a Bench and Dumbbells",
+    goal: "Glute muscle building",
+    equipment: "Dumbbells and stable bench",
+    bestFor: "Home lifters ready for loaded single-leg work",
+    description: "Split the week between bench-supported hip thrusts and rear-foot-elevated squats. A lighter middle visit pairs upper-body work with side-lying hip raises.",
+    level: "Intermediate",
+    coaching: "Use the same bench height each week. Add load only after the less steady leg matches the target.",
+    sessions: [
+      { focus: "Thrust and hinge", moves: [moves.dht, moves.rd, moves.cr] },
+      { focus: "Upper body and hips", moves: [moves.dp, moves.dr, moves.sideab] },
+      { focus: "Split squat and bridge", moves: [moves.bss, moves.dg, moves.side] },
+    ],
+  },
+  {
+    slug: "gym-log-standing-glute-workouts-for-a-small-space",
+    name: "Standing Glute Workouts for a Small Space",
+    goal: "Glute strength",
+    equipment: "Dumbbells and mini loop band",
+    bestFor: "Home exercisers who prefer to stay on their feet",
+    description: "Keep both workouts standing. A band walk introduces side-to-side work, while dumbbell hinges and reverse lunges train forward and backward movement.",
+    level: "Beginner",
+    coaching: "Take short side steps under steady tension. Match your lunge depth before increasing weight.",
+    sessions: [
+      { focus: "Hinge and walk", moves: [moves.rd, moves.walk, moves.gs] },
+      { focus: "Lunge and balance", moves: [moves.rl, moves.bandkick, moves.cr] },
+    ],
+  },
+  {
+    slug: "gym-log-first-barbell-hip-thrust-program",
+    name: "First Barbell Hip Thrust Program",
+    goal: "Glute strength",
+    equipment: "Barbell, pad, stable bench and gym machines",
+    bestFor: "Lifters moving from machine thrusts to a barbell",
+    description: "Learn to position the barbell on one day and repeat the hip motion on a machine later in the week. Compare the two setups in your workout notes.",
+    level: "Beginner",
+    coaching: "Record foot position separately for each setup. Keep the bar light until every lockout is controlled.",
+    sessions: [
+      { focus: "Barbell setup", moves: [moves.bt, moves.lc, moves.ab] },
+      { focus: "Machine comparison", moves: [moves.ht, moves.lp, moves.sc] },
+    ],
+  },
+  {
+    slug: "gym-log-smith-machine-glute-and-leg-split",
+    name: "Smith Machine Glute and Leg Split",
+    goal: "Glute and leg muscle building",
+    equipment: "Smith machine and stable bench",
+    bestFor: "Lifters who prefer a guided bar path",
+    description: "Use the same station for thrusts, squats, hinges and calf raises. The first workout starts at the bench and the second begins with the bar set for squats.",
+    level: "Intermediate",
+    coaching: "Record the safety-stop heights for each lift. Progress the thrust and squat independently.",
+    sessions: [
+      { focus: "Bench setup", moves: [moves.smithht, moves.smithrd, moves.smithcalf] },
+      { focus: "Standing setup", moves: [moves.smithsq, moves.smithlunge, moves.smithcalf] },
+    ],
+  },
+  {
+    slug: "gym-log-cable-glute-workouts-with-an-ankle-strap",
+    name: "Cable Glute Workouts With an Ankle Strap",
+    goal: "Glute muscle building",
+    equipment: "Adjustable cable, rope, handle and ankle strap",
+    bestFor: "Gym members training at a single low pulley",
+    description: "Combine rope pull-throughs with ankle-strap kickbacks, then use the same pulley for hip abduction and leg curls on a second visit.",
+    level: "Intermediate",
+    coaching: "Set the pulley low and work through a range you can control without swinging. Add reps before moving the pin.",
+    sessions: [
+      { focus: "Hip extension", moves: [moves.pull, moves.kick, moves.cabab] },
+      { focus: "Split stance", moves: [moves.cabsplit, moves.cabcurl, moves.cabab] },
+    ],
+  },
+  {
+    slug: "gym-log-glute-machines-for-a-crowded-gym",
+    name: "Glute Machines for a Crowded Gym",
+    goal: "Glute strength",
+    equipment: "Leg press, kickback, abduction and leg curl machines",
+    bestFor: "Beginners without reliable access to a hip thrust station",
+    description: "Start one visit on the leg press and the next on the kickback machine. This two-day routine avoids a bench, barbell and hip thrust machine entirely.",
+    level: "Beginner",
+    coaching: "Write down seat and pad positions. Keep your pelvis against the support as you build reps.",
+    sessions: [
+      { focus: "Leg press and hips", moves: [moves.lp, moves.ab, moves.lc] },
+      { focus: "Kickback practice", moves: [moves.mkick, moves.singlelp, moves.ab] },
+    ],
+  },
+  {
+    slug: "gym-log-barbell-glute-strength-without-a-bench",
+    name: "Barbell Glute Strength Without a Bench",
+    goal: "Glute strength",
+    equipment: "Barbell, plates, rack and mat",
+    bestFor: "Barbell lifters with limited floor equipment",
+    description: "Use floor bridges for hip extension and a wide-stance deadlift for pulling strength. A separate squat session keeps all three lifts first in the rotation.",
+    level: "Intermediate",
+    coaching: "Keep floor bridges smooth and pause briefly at the top. Increase only one main lift at a time. Keep the middle squat session light.",
+    sessions: [
+      { focus: "Floor bridge", moves: [moves.bg, moves.rev, moves.pl] },
+      { focus: "Squat and brace", moves: [moves.sq, moves.sideab, moves.db] },
+      { focus: "Wide stance", moves: [moves.sumo, moves.gb, moves.side] },
+    ],
+  },
+  {
+    slug: "gym-log-front-squat-and-leg-press-for-quads",
+    name: "Front Squat and Leg Press for Quads",
+    goal: "Quad strength",
+    equipment: "Rack, barbell and gym machines",
+    bestFor: "Lifters who want a second quad day without a second barbell session",
+    description: "Lead with front squats while fresh, then revisit knee extension on a supported leg press later in the week. Calf and hamstring work round out the split.",
+    level: "Intermediate",
+    coaching: "Use the same squat depth and press seat position for comparisons. Track each machine separately.",
+    sessions: [
+      { focus: "Front rack", moves: [moves.front, moves.le, moves.lc] },
+      { focus: "Supported volume", moves: [moves.lp, moves.singleext, moves.sc] },
+    ],
+  },
+  {
+    slug: "gym-log-quad-training-with-a-belt-squat",
+    name: "Quad Training With a Belt Squat",
+    goal: "Quad muscle building",
+    equipment: "Belt squat, leg extension and leg curl machines",
+    bestFor: "Lifters with a belt squat station",
+    description: "Start both visits at the belt squat. Pair the first with knee extensions and the second with stationary split squats for a single-leg comparison.",
+    level: "Intermediate",
+    coaching: "Keep the belt attachment and platform position consistent. Use the second visit to repeat a manageable load.",
+    sessions: [
+      { focus: "Bilateral work", moves: [moves.belt, moves.le, moves.lc] },
+      { focus: "Split stance", moves: [moves.belt, moves.split, moves.cr] },
+    ],
+  },
+  {
+    slug: "gym-log-dumbbell-quad-workouts-with-paused-squats",
+    name: "Dumbbell Quad Workouts With Paused Squats",
+    goal: "Quad strength",
+    equipment: "Dumbbells and stable step",
+    bestFor: "Home lifters with light dumbbells",
+    description: "Slow down the bottom of a goblet squat, then practise lowering from a step on the second day. A pause makes progress measurable even with fixed weights.",
+    level: "Beginner",
+    coaching: "Hold each squat pause for one count. Start step-downs without weights and match both sides before adding reps.",
+    sessions: [
+      { focus: "Pause practice", moves: [moves.pg, moves.ss, moves.cr] },
+      { focus: "Step control", moves: [moves.down, moves.fs, moves.rd] },
+    ],
+  },
+  {
+    slug: "gym-log-single-leg-quad-training-on-machines",
+    name: "Single-Leg Quad Training on Machines",
+    goal: "Quad strength",
+    equipment: "Single-leg press, leg extension, seated curl and calf machines",
+    bestFor: "Gym members comparing left and right leg control",
+    description: "Use the single-leg press and knee extension machines in opposite orders across two visits. Record the same seat settings and compare the reps you can control.",
+    level: "Beginner",
+    coaching: "Begin each exercise on the less confident side and match its reps on the other. Keep the machine settings fixed.",
+    sessions: [
+      { focus: "Press first", moves: [moves.singlelp, moves.singleext, moves.lc] },
+      { focus: "Extension first", moves: [moves.singleext, moves.singlelp, moves.sc] },
+    ],
+  },
+  {
+    slug: "gym-log-four-day-quad-priority-with-upper-body",
+    name: "Four-Day Quad Priority With Upper Body",
+    goal: "Quad muscle building",
+    equipment: "Full gym with rack and hack squat",
+    bestFor: "Lifters balancing two quad sessions with two upper days",
+    description: "Alternate front squats and hack squats across the lower days. Two separate upper sessions keep presses and pulls in the week without extending leg day.",
+    level: "Intermediate",
+    coaching: "Build reps on the hack squat before increasing the front squat load. Maintain comfortable weights on upper days.",
+    sessions: [
+      { focus: "Front squat", moves: [moves.front, moves.lc, moves.le] },
+      { focus: "Upper push", moves: [moves.bp, moves.mr, moves.lr] },
+      { focus: "Hack squat", moves: [moves.hack, moves.singlelp, moves.sc] },
+      { focus: "Upper pull", moves: [moves.pd, moves.ip, moves.rear] },
+    ],
+  },
+  {
+    slug: "gym-log-hamstring-slides-for-beginners",
+    name: "Hamstring Slides for Beginners",
+    goal: "Hamstring control",
+    equipment: "Towel, mat and smooth floor",
+    bestFor: "Home exercisers learning to slide their heels under control",
+    description: "Start with two-leg bridges and short towel slides. The second workout introduces a single-leg bridge while keeping both heels down for slides.",
+    level: "Beginner",
+    coaching: "Lengthen each slide gradually while keeping the hips steady. Add reps only when the return is smooth.",
+    sessions: [
+      { focus: "Short slides", moves: [moves.gb, moves.towel, moves.bird] },
+      { focus: "Bridge balance", moves: [moves.sg, moves.towel, moves.db] },
+    ],
+  },
+  {
+    slug: "gym-log-barbell-romanian-deadlift-and-hamstring-curls",
+    name: "Barbell Romanian Deadlift and Hamstring Curls",
+    goal: "Hamstring muscle building",
+    equipment: "Barbell, plates and gym machines",
+    bestFor: "Lifters combining a free-weight hinge with supported curls",
+    description: "Lead one session with a Romanian deadlift and the other with a lying curl. A seated curl gives you a second knee-flexion position to compare.",
+    level: "Intermediate",
+    coaching: "Keep the bar close and stop the descent before your back position changes. Progress curl weights separately.",
+    sessions: [
+      { focus: "Hinge first", moves: [moves.rh, moves.lc, moves.sc] },
+      { focus: "Curl first", moves: [moves.curl, moves.bg, moves.cr] },
+    ],
+  },
+  {
+    slug: "gym-log-band-hamstring-and-glute-hinge-practice",
+    name: "Band Hamstring and Glute Hinge Practice",
+    goal: "Glute and hamstring strength",
+    equipment: "Long resistance band, mini loop and mat",
+    bestFor: "Beginners learning the hinge at home",
+    description: "Practise a banded Romanian deadlift alongside floor bridges. The second session pairs the same hinge with side steps to build familiarity with band tension.",
+    level: "Beginner",
+    coaching: "Mark your initial stance width. Increase band tension only when you can repeat the hinge without rounding.",
+    sessions: [
+      { focus: "Hinge basics", moves: [moves.bandrd, moves.gb, moves.bird] },
+      { focus: "Band control", moves: [moves.walk, moves.bandrd, moves.bgb] },
+    ],
+  },
+  {
+    slug: "gym-log-trap-bar-and-back-extension-posterior-chain",
+    name: "Trap Bar and Back Extension Posterior Chain",
+    goal: "Posterior chain strength",
+    equipment: "Trap bar, 45-degree bench and gym machines",
+    bestFor: "Lifters who want one heavy pulling day per week",
+    description: "Reserve the trap bar for the first visit and use the angled bench on the second. Each day finishes with a different supported leg exercise.",
+    level: "Intermediate",
+    coaching: "Keep handle height consistent. Add reps on the extension bench before introducing external load.",
+    sessions: [
+      { focus: "Trap bar", moves: [moves.trap, moves.sc, moves.lc] },
+      { focus: "Hip extension", moves: [moves.ext, moves.ab, moves.lp] },
+    ],
+  },
+  {
+    slug: "gym-log-kettlebell-glute-and-hamstring-training",
+    name: "Kettlebell Glute and Hamstring Training",
+    goal: "Glute and hamstring strength",
+    equipment: "One kettlebell and mat",
+    bestFor: "Kettlebell users who prefer controlled lifts to swings",
+    description: "Pair slow kettlebell hinges with goblet squats and switch to a wider stance on the second day. Each session ends on the mat.",
+    level: "Intermediate",
+    coaching: "Keep the same bell until you reach the upper rep target with a smooth descent. Slow the return if the next bell is too heavy.",
+    sessions: [
+      { focus: "Hinge focus", moves: [moves.krd, moves.kg, moves.sg] },
+      { focus: "Wide stance", moves: [moves.ksumo, moves.kd, moves.sideab] },
+    ],
+  },
+  {
+    slug: "gym-log-step-up-and-calf-strength-for-stairs",
+    name: "Step-Up and Calf Strength for Stairs",
+    goal: "Lower-body endurance",
+    equipment: "Stable step, wall and mat",
+    bestFor: "People who want to practise climbing and descending stairs",
+    description: "Train the upward step and the controlled descent on separate days. Standing calf raises and wall-supported shin work complete the two sessions.",
+    level: "Beginner",
+    coaching: "Use a low stable step. Build repeatable reps at one height before choosing a taller step.",
+    sessions: [
+      { focus: "Climb", moves: [moves.box, moves.cr, moves.gb] },
+      { focus: "Descend", moves: [moves.down, moves.tib, moves.air] },
+    ],
+  },
+  {
+    slug: "gym-log-lateral-leg-strength-for-court-sports",
+    name: "Lateral Leg Strength for Court Sports",
+    goal: "Adductor and glute strength",
+    equipment: "Stable step, mini band and gym machines",
+    bestFor: "Court players adding side-to-side strength between practices",
+    description: "Work sideways with lateral lunges and step-ups. Match those movements with inner-thigh machine work and band walks on separate days.",
+    level: "Intermediate",
+    coaching: "Use the same step height and lunge width for the first three weeks. Leave a recovery day before demanding court sessions.",
+    sessions: [
+      { focus: "Side lunge", moves: [moves.latlung, moves.adduct, moves.sc] },
+      { focus: "Side step", moves: [moves.latstep, moves.walk, moves.lc] },
+    ],
+  },
+  {
+    slug: "gym-log-single-leg-balance-with-bodyweight-strength",
+    name: "Single-Leg Balance With Bodyweight Strength",
+    goal: "Lower-body control",
+    equipment: "Stable step, sturdy support and mat",
+    bestFor: "Beginners building confidence on one leg",
+    description: "Use a stable support for split squats and step-ups. Floor bridges and calf raises let you finish each session without adding equipment.",
+    level: "Beginner",
+    coaching: "Keep a hand near the support and match the weaker side. Change either the support or the rep count at one time.",
+    sessions: [
+      { focus: "Split stance", moves: [moves.split, moves.sg, moves.cr] },
+      { focus: "Step and hold", moves: [moves.box, moves.onecalf, moves.bird] },
+    ],
+  },
+  {
+    slug: "gym-log-three-day-glute-priority-with-upper-body",
+    name: "Three-Day Glute Priority With Upper Body",
+    goal: "Glute muscle building",
+    equipment: "Full gym with a bench and cable station",
+    bestFor: "Lifters who want to keep upper-body training in a glute block",
+    description: "Bookend an upper-body session with a barbell thrust day and a dumbbell split squat day. Cable kickbacks and abduction add two directions of hip work.",
+    level: "Intermediate",
+    coaching: "Track hip thrust load and split squat reps independently. Take small increases only after both sides meet their targets.",
+    sessions: [
+      { focus: "Thrust and curl", moves: [moves.bt, moves.lc, moves.cabab] },
+      { focus: "Push and pull", moves: [moves.dp, moves.pd, moves.mr] },
+      { focus: "Split squat and hinge", moves: [moves.bss, moves.rd, moves.kick] },
+    ],
+  },
+  {
+    slug: "gym-log-four-day-glute-and-calf-specialization",
+    name: "Four-Day Glute and Calf Specialization",
+    goal: "Glute and calf muscle building",
+    equipment: "Full gym with bench, stable step and calf machines",
+    bestFor: "Intermediate lifters prioritizing hips and calves together",
+    description: "Alternate two lower days with upper-body training. Pair hip thrusts with seated calf work and step-ups with standing calf raises to train both knee positions.",
+    level: "Intermediate",
+    coaching: "Pause each calf rep briefly at the top. Add reps separately for seated and standing work and keep step height steady.",
+    sessions: [
+      { focus: "Thrust and seated calf", moves: [moves.bt, moves.sc, moves.lc] },
+      { focus: "Upper press", moves: [moves.ip, moves.mr, moves.lr] },
+      { focus: "Step and standing calf", moves: [moves.step, moves.standcalf, moves.ht] },
+      { focus: "Upper row", moves: [moves.csr, moves.cp, moves.pd] },
+    ],
+  },
 ];
 
 function schedule(days: number) {
@@ -420,10 +820,10 @@ function schedule(days: number) {
   throw new Error("Missing compact plan schedule");
 }
 
-export const compactPrograms: Program[] = plans.map(({ sessions, ...plan }) => ({
+export const compactPrograms: Program[] = plans.map(({ sessions, coaching, ...plan }) => ({
   ...plan, category: "Gym Log Originals", days: sessions.length,
   structure: sessions.map((s, i) => `Day ${i + 1}: ${s.focus}`),
-  notes: "Four weeks including a lighter fourth week. Session times are estimates. Allow extra time for setup and recovery.",
+  notes: (coaching ? coaching + " " : "") + "Four weeks including a lighter fourth week. Session times are estimates. Allow extra time for setup and recovery.",
 }));
 
 function prescription([name, reps, seconds, notes = ""]: Movement, week: number) {
@@ -439,16 +839,18 @@ function prescription([name, reps, seconds, notes = ""]: Movement, week: number)
 
 export const compactBlocks: Record<string, SpecificProgram> = Object.fromEntries(plans.map(p => {
   const offsets = schedule(p.sessions.length);
-  const minutes = p.name.startsWith("20-Minute") ? "20" : p.name.startsWith("25-Minute") ? "25" :
+  const minutes = p.coaching ? (p.level === "Intermediate" ? "25–35" : "20–30") : p.name.startsWith("20-Minute") ? "20" : p.name.startsWith("25-Minute") ? "25" :
     p.sessions.some(s => s.moves.length === 4) ? "25–35" : "20–30";
-  const progression = "Week 1: choose an easy starting load and the low end of each range. Weeks 2–3: add a rep or a few seconds within the range while keeping technique steady. Increase resistance only when all sets reach the top comfortably. With fixed weights, slow the lowering phase instead. Keep any warm-up cardio easy. Week 4: use one easy set per exercise.";
+  const progression = p.coaching
+    ? "Week 1: start at the low end of each range with three reps in reserve. Weeks 2–3: add a rep or a few seconds within the range when form is steady. " + p.coaching + " Week 4: reduce to one easy set per movement and shorten holds if needed."
+    : "Week 1: choose an easy starting load and the low end of each range. Weeks 2–3: add a rep or a few seconds within the range while keeping technique steady. Increase resistance only when all sets reach the top comfortably. With fixed weights, slow the lowering phase instead. Keep any warm-up cardio easy. Week 4: use one easy set per exercise.";
   return [p.slug, {
     duration: `4 weeks · ${4 * offsets.length} sessions · about ${minutes} minutes per session`,
     progression,
     accuracyNote: "Original Gym Log training plan. Adjust effort and rest to your experience.",
     workouts: [1, 2, 3, 4].flatMap(week => p.sessions.map((s, i) => ({
       day: `Week ${week} — Day ${i + 1}`, focus: s.focus, offsetDays: (week - 1) * 7 + offsets[i],
-      guidance: "Warm up for 5 minutes, using the opening ride or row if scheduled. Practise loaded movements with a light set first. " +
+      guidance: (p.coaching ? "Warm up for 5 minutes and rehearse each movement before adding resistance. " + p.coaching + " " : "Warm up for 5 minutes, using the opening ride or row if scheduled. Practise loaded movements with a light set first. ") +
         (week === 4 ? "Recovery week. Reduce load and keep holds comfortable." :
           week === 1 ? "Start near the bottom of each range and leave three reps in reserve." :
           "Add reps within the target range only if you can leave two reps in reserve."),

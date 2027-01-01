@@ -1,3 +1,4 @@
+import { compactPrograms } from "./compactPlans";
 import { programIntros } from "./programIntros";
 import {MIND_BODY_PROGRAMS} from "./mindBodyPrograms";
 import { EXTRA_PROGRAMS } from "./additionalPrograms";
@@ -197,6 +198,6 @@ const seasonalBeginnerProgram:Program = {
 // Editorial choice shared by the welcome page and the library; change the slug to feature another program.
 export const FEATURED_PROGRAM = { slug:"gym-log-beginner", label:"FEATURED PROGRAM", visualLines:["START STRONG","2027"] } as const;
 
-export const PROGRAMS:Program[]=[...rows.map(r=>r[0]===seasonalBeginnerProgram.slug?seasonalBeginnerProgram:({slug:r[0],name:r[1],category:r[2],days:r[3],level:r[4],goal:r[5],equipment:r[6],description:desc(r),bestFor:`People seeking a structured ${r[2].toLowerCase()} routine with a clear weekly schedule.`,structure:structure(r),notes:`This page is an informational overview. For named programs, use the current author or official source for exact prescriptions. Gym Log helps you track the routine you choose.`})),...EXTRA_PROGRAMS,...EXTRA_PROGRAMS_2,...EXTRA_PROGRAMS_3,...EXTRA_PROGRAMS_4,...MIND_BODY_PROGRAMS];
+export const PROGRAMS:Program[]=[...rows.map(r=>r[0]===seasonalBeginnerProgram.slug?seasonalBeginnerProgram:({slug:r[0],name:r[1],category:r[2],days:r[3],level:r[4],goal:r[5],equipment:r[6],description:desc(r),bestFor:`People seeking a structured ${r[2].toLowerCase()} routine with a clear weekly schedule.`,structure:structure(r),notes:`This page is an informational overview. For named programs, use the current author or official source for exact prescriptions. Gym Log helps you track the routine you choose.`})),...EXTRA_PROGRAMS,...EXTRA_PROGRAMS_2,...EXTRA_PROGRAMS_3,...EXTRA_PROGRAMS_4,...MIND_BODY_PROGRAMS,...compactPrograms];
 export function getProgram(slug:string){return PROGRAMS.find(p=>p.slug===slug)}
 export const PROGRAM_CATEGORIES=['All',...Array.from(new Set(PROGRAMS.map(p=>p.category)))];

@@ -37,6 +37,8 @@
 .glc-shell .glc-link{background:none;border:0;color:var(--glc-ink);padding:0;font-size:12px;text-decoration:underline;min-height:36px}
 .glc-shell :is(input[type=radio],input[type=checkbox]){accent-color:var(--glc-accent);flex:none;cursor:pointer}
 .glc-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 17px}
+.glc-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;min-width:0}
+.glc-beta{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid color-mix(in srgb,var(--glc-accent) 40%,var(--glc-border));border-radius:999px;color:var(--glc-text);background:var(--glc-warm);font-size:11px;font-weight:700;letter-spacing:.025em;line-height:1.2;white-space:nowrap}
 .glc-top h1{font-size:clamp(24px,5vw,32px);font-weight:700;letter-spacing:-.045em}
 .glc-top .glc-back{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--glc-muted);text-decoration:none;white-space:nowrap;min-height:44px}
 .glc-back:hover{text-decoration:underline}

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript'),path=require('node:path');
 const cache=new Map();function load(file){const key=path.resolve(file);if(cache.has(key))return cache.get(key);const m={exports:{}};cache.set(key,m.exports);const js=ts.transpileModule(fs.readFileSync(key,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;new Function('exports','module','require',js)(m.exports,m,s=>s.startsWith('.')?load(path.resolve(path.dirname(key),s+'.ts')):require(s));cache.set(key,m.exports);return m.exports;}
-const {CATALOG,DEFAULT,LEVELS,EQUIPMENT,LIMITS,eligible,eligibleReplacement,compatible,replacementOptions,adjustmentLabel,alternatives,tailor,estimateMinutes,validPreference,validFamilies}=load('app/lib/challenge/catalog.ts');
+const {CATALOG,DEFAULT,LEVELS,EQUIPMENT,LIMITS,activityDisplayName,eligible,eligibleReplacement,compatible,replacementOptions,adjustmentLabel,alternatives,tailor,estimateMinutes,validPreference,validFamilies}=load('app/lib/challenge/catalog.ts');
 const {draftSchedule,isDraft,dateKey,editableFrom,validDay,validZone,addDays}=load('app/lib/challenge/schedule.ts');
 const {BADGES,EMPTY_STATS}=load('app/lib/challenge/stats.ts');
 assert(CATALOG.length*LEVELS.length>=100);assert.equal(new Set(CATALOG.map(f=>f.id)).size,CATALOG.length);
@@ -74,7 +74,8 @@ for(const family of CATALOG)for(const level of LEVELS)for(const activity of fami
  assert.equal(!!target,expected,activity.target);
  if(target){assert.equal(target.seconds,Number.parseInt(activity.target));assert.equal(target.sides,activity.target.includes('per side')?2:1);timedVariants++;}
  else repVariants++;
- const url=new URL(exerciseHowToUrl(activity));assert.equal(url.origin,'https://www.youtube.com');assert.equal(url.pathname,'/results');assert.equal(url.searchParams.get('search_query'),activity.name+' exercise proper form tutorial');
+ const url=new URL(exerciseHowToUrl(activity));assert.equal(url.origin,'https://www.youtube.com');assert.equal(url.pathname,'/results');const query=url.searchParams.get('search_query');assert(query.includes('exercise proper form tutorial'));assert.equal(query.includes('bodyweight no gym equipment'),activity.equipment.length===0);
+ assert(!/\b(machine|cable|smith|leg press|leg extension|lat pulldown|barbell)\b/i.test(activity.name),activity.name);assert(activity.equipment.every(e=>EQUIPMENT.includes(e)));
 }
 assert.equal(timedTarget('15 controlled reps'),null);assert.equal(timedTarget('5 per side'),null);assert.equal(timedTarget('0 sec'),null);assert.equal(timedTarget('9999 sec'),null);assert.deepEqual(timedTarget('1 minute per side'),{seconds:60,sides:2});
 assert.equal(countdownDisplay(15001),'00:16');assert.equal(countdownDisplay(60000),'01:00');assert.equal(countdownDisplay(0),'00:00');
@@ -90,3 +91,15 @@ assert.deepEqual(advanceCountdown(bilateral,time+90000),bilateral);bilateral=sta
 assert.equal(resetCountdown(bilateral).side,1);assert.equal(pauseCountdown(startCountdown(baseTimer,time),time+15001).phase,'done');
 const task=beginnerDay[2];assert.notEqual(activityTimerKey('2027-01-01',2,task),activityTimerKey('2027-01-02',2,task));assert.notEqual(activityTimerKey('2027-01-01',2,task),activityTimerKey('2027-01-01',3,task));assert.notEqual(activityTimerKey('2027-01-01',2,task),activityTimerKey('2027-01-01',2,{...task,target:'30 sec'}));
 console.log(`Activity tools QA passed: ${timedVariants} timed variants use exact duration, ${repVariants} rep variants hide timers; YouTube variation URLs, pause/resume, background elapsed time, two-side transitions and reset checked.`);
+
+// Guard the bodyweight promise across all challenge levels, all eligible variants, and swaps.
+for(const level of LEVELS){
+ const p={...DEFAULT,level};
+ for(const family of CATALOG){const activity=compatible(family.id,p);if(activity)assert.equal(activity.equipment.length,0,activity.name);}
+ for(const d of rows){const tasks=tailor(d.families,p);assert(tasks.every(a=>!a.equipment.length));for(let i=0;i<tasks.length;i++)assert(replacementOptions(p,tasks,i).every(a=>!a.equipment.length));}
+}
+const legacySeated={...compatible('seated-leg',DEFAULT),name:'Seated leg extension'};
+assert.equal(activityDisplayName(legacySeated),'Seated knee straightening (no weights)');
+assert(new URL(exerciseHowToUrl(legacySeated)).searchParams.get('search_query').includes('from a chair no weights'));
+assert.equal(activityDisplayName({...compatible('calf',DEFAULT),name:'Seated calf raise'}),'Seated heel raise (no weights)');
+console.log('Equipment audit passed: all catalog variants, all bodyweight levels and swaps, optional equipment allowlist, legacy exercise labels and how-to searches.');

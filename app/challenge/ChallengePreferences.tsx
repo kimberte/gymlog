@@ -25,8 +25,8 @@ export default function ChallengePreferences({value,existing,onSave,busy}:{value
  const setup=<>
      <fieldset><legend>Experience level</legend><div className="glc-levels">{LEVELS.map(level=><label key={level} className={p.level===level?'selected':''}><input type="radio" name="level" checked={p.level===level} onChange={()=>setP({...p,level})}/><span><strong>{capitalize(level)}</strong><small>{levelDescription[level]}</small></span></label>)}</div><small>Adjust the exercises or difficulty any day. Everyone earns the same XP.</small></fieldset>
      <fieldset><legend>Equipment</legend>
-       <label className={'glc-choice'+(!kit?' selected':'')}><input type="radio" name="kit" checked={!kit} onChange={()=>{setKit(false);setP({...p,equipment:[]});}}/><span><strong>Bodyweight only</strong><small>Recommended · no gym required</small></span></label>
-       <label className={'glc-choice'+(kit?' selected':'')}><input type="radio" name="kit" checked={kit} onChange={()=>setKit(true)}/><span><strong>Include equipment I have</strong><small>Bands, dumbbells or pull-up bar</small></span></label>
+       <label className={'glc-choice'+(!kit?' selected':'')}><input type="radio" name="kit" checked={!kit} onChange={()=>{setKit(false);setP({...p,equipment:[]});}}/><span><strong>Bodyweight only</strong><small>Recommended · no fitness equipment required</small></span></label>
+       <label className={'glc-choice'+(kit?' selected':'')}><input type="radio" name="kit" checked={kit} onChange={()=>setKit(true)}/><span><strong>Include equipment I have</strong><small>Bands, dumbbells or pull-up bar only</small></span></label>
        {kit&&<div className="glc-kit">{EQUIPMENT.map(v=><label className="glc-option" key={v}><input type="checkbox" checked={p.equipment.includes(v)} onChange={e=>setP({...p,equipment:e.target.checked?[...p.equipment,v]:p.equipment.filter(x=>x!==v)})}/>{equipLabel[v]}</label>)}</div>}
      </fieldset>
  </>;

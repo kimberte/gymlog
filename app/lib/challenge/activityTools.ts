@@ -1,4 +1,4 @@
-import type {Activity} from './catalog';
+import {activityDisplayName,type Activity} from './catalog';
 
 // Match the prescribed duration, not Activity.seconds (which is an estimated
 // exercise slot length and also exists for repetition-based activities).
@@ -12,8 +12,11 @@ export function timedTarget(target:string):TimedTarget|null{
 }
 // Keep the same new-tab YouTube-search approach used on Gym Log exercise pages.
 // Use the actual assigned variation, not the generic movement family.
-export function exerciseHowToUrl(activity:Pick<Activity,'name'>){
- return 'https://www.youtube.com/results?search_query='+encodeURIComponent(activity.name+' exercise proper form tutorial');
+export function exerciseHowToUrl(activity:Pick<Activity,'name'|'family'|'equipment'>){
+ const name=activityDisplayName(activity);
+ const search=activity.family==='seated-leg'?'Seated knee straightening from a chair no weights':name;
+ const equipment=activity.equipment.length?'':' bodyweight no gym equipment';
+ return 'https://www.youtube.com/results?search_query='+encodeURIComponent(search+equipment+' exercise proper form tutorial');
 }
 export function activityTimerKey(day:string,slot:number,activity:Pick<Activity,'id'|'target'>){return JSON.stringify([day,slot,activity.id,activity.target]);}
 export type Countdown={

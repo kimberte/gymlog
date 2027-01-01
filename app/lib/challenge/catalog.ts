@@ -7,6 +7,16 @@ export const LIMITS = ['floor','jumping','knees','wrists','overhead','standing']
 export type Limit = typeof LIMITS[number];
 export type Preference = {level:Level;equipment:Equipment[];limits:Limit[];excluded:string[];capabilities?:CapabilityOverrides};
 export type Activity = {id:string;family:string;name:string;target:string;seconds:number;equipment:Equipment[];limits:Limit[];ability?:{key:'pushup'|'squat'|'lunge'|'plank'|'pullup'|'impact';mode:string}};
+// Keep previously assigned and completed challenge snapshots readable without rewriting history.
+export function activityDisplayName(activity:Pick<Activity,'family'|'name'>):string{
+ if(activity.family==='seated-leg'&&activity.name==='Seated leg extension')return 'Seated knee straightening (no weights)';
+ if(activity.family==='calf'){
+  if(activity.name==='Seated calf raise')return 'Seated heel raise (no weights)';
+  if(activity.name==='Standing calf raise')return 'Bodyweight standing calf raise';
+  if(activity.name==='Slow calf raise')return 'Slow bodyweight calf raise';
+ }
+ return activity.name;
+}
 type Family = {id:string;category:'upper'|'lower'|'core'|'cardio'|'mobility';name:string;options: Record<Level,Activity[]>};
 type Pattern = [string,string,string,string];
 function family(id:string,category:Family['category'],name:string,names:Pattern,targets:Pattern,limits:Limit[],equipment:Equipment[]=[],beginnerLimits?:Limit[]):Family {
@@ -24,12 +34,12 @@ export const CATALOG: Family[] = [
  family('band-row','upper','Band rows',same('Seated resistance band row'),['8 reps','10 reps','12 reps','15 reps'],['wrists'],['bands']),
  family('curl','upper','Biceps curls',same('Seated dumbbell curl'),['8 reps','10 reps','12 reps','15 reps'],['wrists'],['dumbbells']),
  family('squat','lower','Squats',['Chair sit-to-stand','Bodyweight squat','Pause squat','Tempo squat'],['8 reps','10 reps','12 reps','15 reps'],['knees','standing']),
- family('calf','lower','Calf raises',['Seated calf raise','Standing calf raise','Slow calf raise','Single-leg calf raise with support'],['10 reps','12 reps','15 reps','8 per side'],['standing'],[],[]),
+ family('calf','lower','Calf raises',['Seated heel raise (no weights)','Bodyweight standing calf raise','Slow bodyweight calf raise','Single-leg calf raise with support'],['10 reps','12 reps','15 reps','8 per side'],['standing'],[],[]),
  family('glute','lower','Glute bridges',same('Glute bridge'),['8 reps','10 reps','12 reps','15 reps'],['floor']),
  family('stepback','lower','Reverse lunges',['Supported reverse step','Supported reverse lunge','Reverse lunge','Controlled reverse lunge'],['5 per side','6 per side','8 per side','10 per side'],['knees','standing']),
  family('hinge','lower','Hip hinge',same('Bodyweight hip hinge'),['8 reps','10 reps','12 reps','15 reps'],['standing']),
  family('side-leg','lower','Side leg raises',same('Supported standing side leg raise'),['5 per side','8 per side','10 per side','12 per side'],['standing']),
- family('seated-leg','lower','Seated leg extensions',same('Seated leg extension'),['6 per side','8 per side','10 per side','12 per side'],['knees']),
+ family('seated-leg','lower','Seated knee straightening',same('Seated knee straightening (no weights)'),['6 per side','8 per side','10 per side','12 per side'],['knees']),
  family('plank','core','Planks',['Wall forearm plank','Knee forearm plank','Forearm plank','Forearm plank'],['20 sec','25 sec','35 sec','45 sec'],['floor'],[],['standing']),
  family('deadbug','core','Dead bugs',same('Dead bug'),['4 per side','6 per side','8 per side','10 per side'],['floor']),
  family('bird-dog','core','Bird dogs',same('Bird dog'),['4 per side','6 per side','8 per side','10 per side'],['floor','wrists','knees']),
@@ -152,8 +162,8 @@ export function replacementOptions(p:Preference,tasks:Activity[],slot:number):Ac
  if(f&&!used.includes(f.id)){
   const dose=doseIndex(current);
   const candidates=LEVELS.flatMap(level=>f.options[level]).filter(a=>a.id!==current.id&&eligibleReplacement(a,p,current));
-  const unique=new Set([current.name+'|'+current.target]);
-  const add=(a:Activity)=>{const k=a.name+'|'+a.target;if(!unique.has(k)&&sameFamily.length<6){sameFamily.push(a);unique.add(k);}};
+  const unique=new Set([activityDisplayName(current)+'|'+current.target]);
+  const add=(a:Activity)=>{const k=activityDisplayName(a)+'|'+a.target;if(!unique.has(k)&&sameFamily.length<6){sameFamily.push(a);unique.add(k);}};
   // Show simpler/harder forms at the current dose, plus one-step or lower/higher
   // prescriptions of the current form. No increase is automatic.
   for(const a of candidates.filter(a=>doseIndex(a)===dose))add(a);

@@ -36,7 +36,7 @@ export default function DailyChallenge({demo=false,preview=false,newYear=false,l
  const stats=data?.stats??EMPTY_STATS,day=data?.challenge,done=day?.tasks.filter((_,i)=>day.mask&(1<<i)).length??0;
  return <main className="glc-shell">
   <header className="glc-top">
-   <h1>{auth==='member'?'Daily Challenge':'Daily Fitness Challenge'}</h1>
+   <div className="glc-title-row"><h1>{auth==='member'?'Daily Challenge':'Daily Fitness Challenge'}</h1><span className="glc-beta" title="Beta — work in progress">Beta</span></div>
    <Link className="glc-back" href="/"><ChallengeIcon name="back"/> Calendar</Link>
   </header>
   {preview&&<div className="glc-preview-banner">

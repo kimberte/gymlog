@@ -1,3 +1,5 @@
+import { compactPrograms } from "./compactPlans";
+import { programIntros } from "./programIntros";
 import {MIND_BODY_PROGRAMS} from "./mindBodyPrograms";
 import { EXTRA_PROGRAMS } from "./additionalPrograms";
 import { EXTRA_PROGRAMS_2 } from "./additionalPrograms2";
@@ -171,7 +173,7 @@ const rows:[string,string,string,number,Program["level"],string,string][] = [
 ["gym-log-four-day-upper-priority-maintenance","Gym Log 4-Day Upper Priority with Lower Maintenance","Gym Log Originals",4,"Intermediate","Three upper-focused exposures and one dedicated lower day","Full gym"],
 ["gym-log-four-day-lower-priority-maintenance","Gym Log 4-Day Lower Priority with Upper Maintenance","Gym Log Originals",4,"Intermediate","Three lower-focused sessions and one upper maintenance day","Full gym"],
 ];
-const desc=(r:typeof rows[number])=>`${r[1]} is a ${r[3]}-day ${r[2].toLowerCase()} training approach focused on ${r[5].toLowerCase()}. Use it as a starting point for organizing and tracking consistent training.`;
+const desc=(r:typeof rows[number])=>programIntros[r[0]] ?? r[1];
 const structure=(r:typeof rows[number])=>r[2]==='Strength'||r[2]==='Powerlifting'?['Primary compound lifts','Supplemental strength work','Accessory exercises','Progressive loading']:r[2]==='Hypertrophy'||r[2]==='Bodybuilding'||r[2]==='Powerbuilding'?['Main movement patterns','Hypertrophy-focused work','Accessory exercises','Manage weekly volume']:['Full-body or split training','Strength or conditioning work','Progress gradually','Adjust around recovery'];
 const seasonalBeginnerProgram:Program = {
   slug:"gym-log-beginner",
@@ -196,6 +198,6 @@ const seasonalBeginnerProgram:Program = {
 // Editorial choice shared by the welcome page and the library; change the slug to feature another program.
 export const FEATURED_PROGRAM = { slug:"gym-log-beginner", label:"FEATURED PROGRAM", visualLines:["START STRONG","2027"] } as const;
 
-export const PROGRAMS:Program[]=[...rows.map(r=>r[0]===seasonalBeginnerProgram.slug?seasonalBeginnerProgram:({slug:r[0],name:r[1],category:r[2],days:r[3],level:r[4],goal:r[5],equipment:r[6],description:desc(r),bestFor:`People seeking a structured ${r[2].toLowerCase()} routine with a clear weekly schedule.`,structure:structure(r),notes:`This page is an informational overview. For named programs, use the current author or official source for exact prescriptions. Gym Log helps you track the routine you choose.`})),...EXTRA_PROGRAMS,...EXTRA_PROGRAMS_2,...EXTRA_PROGRAMS_3,...EXTRA_PROGRAMS_4,...MIND_BODY_PROGRAMS];
+export const PROGRAMS:Program[]=[...rows.map(r=>r[0]===seasonalBeginnerProgram.slug?seasonalBeginnerProgram:({slug:r[0],name:r[1],category:r[2],days:r[3],level:r[4],goal:r[5],equipment:r[6],description:desc(r),bestFor:`People seeking a structured ${r[2].toLowerCase()} routine with a clear weekly schedule.`,structure:structure(r),notes:`This page is an informational overview. For named programs, use the current author or official source for exact prescriptions. Gym Log helps you track the routine you choose.`})),...EXTRA_PROGRAMS,...EXTRA_PROGRAMS_2,...EXTRA_PROGRAMS_3,...EXTRA_PROGRAMS_4,...MIND_BODY_PROGRAMS,...compactPrograms];
 export function getProgram(slug:string){return PROGRAMS.find(p=>p.slug===slug)}
 export const PROGRAM_CATEGORIES=['All',...Array.from(new Set(PROGRAMS.map(p=>p.category)))];

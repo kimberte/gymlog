@@ -26,6 +26,87 @@ const programLinks = [
 
 export const BLOG_POSTS: BlogPost[] = [
 {
+  "slug": "free-workout-plans-2027",
+  "title": "Free Workout Plans for 2027: Find the Right Routine for Your Goal",
+  "description": "Choose a free workout plan for strength, muscle, home training or general fitness, and build a realistic first week for 2027.",
+  "keyword": "free workout plans 2027",
+  "image": "/empty-gym.png",
+  "imageAlt": "Gym equipment ready for a new training routine",
+  "date": "January 1, 2027",
+  "sections": [
+    {
+      "paragraphs": [
+        "A new year is a useful opportunity to reset your training, but the best workout plan is one you can repeat after January. Start by choosing a goal, the equipment you actually have and a schedule that fits your life. You do not need to pay for a routine to begin.",
+        "Gym Log offers a free program library with options for beginners, experienced lifters and people training at home. Here is how to narrow your choices and turn a plan into your first week of workouts."
+      ]
+    },
+    {
+      "heading": "Choose a plan by your main goal",
+      "bullets": [
+        "Strength: start with repeatable squat, hinge, push and pull movements and gradually improve your working loads.",
+        "Muscle building: choose a routine with manageable weekly sets for the muscles you want to develop, and track repetitions and effort.",
+        "General fitness: combine manageable resistance training with walking or other aerobic activity you enjoy.",
+        "Home training: filter by dumbbells, bands or bodyweight rather than selecting a routine that requires unavailable machines."
+      ]
+    },
+    {
+      "heading": "Match the schedule to your real week",
+      "paragraphs": [
+        "Two days: try full-body sessions on Tuesday and Friday. Three days: try Monday, Wednesday and Friday. Four days: an upper/lower split can distribute training across Monday, Tuesday, Thursday and Saturday. These are examples, not mandatory schedules.",
+        "If you are new to training, two or three manageable sessions are a reasonable starting point. Leave recovery time between demanding sessions and avoid adding extra days simply because you feel motivated on January 1."
+      ]
+    },
+    {
+      "heading": "Start with a beginner-friendly routine",
+      "paragraphs": [
+        "The 2027 New Year Beginner Workout Program is listed in the beginner collection as a three-day full-gym routine for strength and muscle. Preview its exercises and instructions before deciding whether it suits you. If you train at home, consider the beginner dumbbell or bodyweight options instead.",
+        "For your first session, use a comfortable starting load and controlled repetitions. Stop before technique deteriorates. Record what you actually completed rather than trying to match someone else's numbers."
+      ]
+    },
+    {
+      "heading": "Use Find My Program to narrow your options",
+      "paragraphs": [
+        "Open the free program library, then tap Find My Program. Use your goal, available training days, experience and equipment to narrow the options. Alternatively, browse the collections or use the filters directly.",
+        "Preview the exercises, sets and repetitions. Check that the routine fits your available time, including warm-up, rest and equipment setup. You can browse before registering; create a free account to add your chosen routine to your Gym Log calendar."
+      ]
+    },
+    {
+      "heading": "Your first-week checklist",
+      "bullets": [
+        "Pick one routine and schedule the first two or three sessions.",
+        "Prepare the equipment and choose manageable starting weights.",
+        "Log your actual sets, reps and loads.",
+        "At the end of the week, review completed sessions and adjust the next week if necessary."
+      ]
+    },
+    {
+      "heading": "Progress without starting over",
+      "paragraphs": [
+        "Repeat the core movements long enough to compare performance. When you can complete the prescribed repetitions with good technique and appropriate effort, consider a small increase in load or repetitions. If you miss a session, rearrange the schedule rather than abandoning the entire plan.",
+        "A useful January goal is completing a realistic number of sessions, not transforming your body in a month. Gym Log's free workout logging and program library can help you keep a record of that progress."
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Browse free workout plans and Find My Program",
+      "href": "/workout-programs"
+    },
+    {
+      "label": "Free beginner workout plans",
+      "href": "/workout-programs/collections/beginner-workout-plans"
+    },
+    {
+      "label": "Choose your training split",
+      "href": "/blog/full-body-upper-lower-push-pull-legs-training-split"
+    },
+    {
+      "label": "Learn double progression",
+      "href": "/blog/double-progression-workout-rep-ranges-guide"
+    }
+  ]
+},
+{
   "slug": "does-muscle-soreness-mean-you-had-a-good-workout",
   "title": "Does Muscle Soreness Mean You Had a Good Workout?",
   "description": "Understand delayed-onset muscle soreness, why it is not a reliable measure of progress, and what to track instead to judge your strength workouts.",

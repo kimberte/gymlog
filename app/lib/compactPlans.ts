@@ -136,14 +136,41 @@ const moves = {
   reverse: ["Cable Reverse Curl", "10-15", 75],
   ropeTri: ["Triceps pushdown (rope)", "10-15", 75],
   de: ["Overhead triceps extension (dumbbell)", "10-15", 75],
+  kr: ["Kettlebell row", "8-12", 90, "Per arm. Rest after both sides."],
+  su: ["Suitcase carry (kettlebell)", "20-30 sec", 60, "Per side. Stay upright and switch hands before resting."],
+  farm: ["Farmer's carry (dumbbell)", "20-30 sec", 75, "Walk a clear lane with a weight in each hand."],
+  wall: ["Wall sit", "20-30 sec", 60],
+  hang: ["Dead hang", "10-20 sec", 75, "Use foot support as needed. Finish with grip to spare."],
+  singlepress: ["Single-Arm Cable Chest Press", "8-12", 90, "Per side. Rest after both sides."],
+  onefloor: ["Floor press (dumbbell)", "8-12", 90, "Use one dumbbell. Complete the reps on each side before resting."],
 } satisfies Record<string, Movement>;
+
+const finishers = {
+  walk: ["Treadmill walk", "steady"],
+  hill: ["Incline walk", "steady"],
+  run: ["Running", "steady"],
+  runs: ["Running", "interval"],
+  cycle: ["Cycling (stationary bike)", "steady"],
+  cycles: ["Cycling (stationary bike)", "interval"],
+  row: ["Rowing (erg)", "steady"],
+  rows: ["Rowing (erg)", "interval"],
+  ski: ["Ski erg", "steady"],
+  skis: ["Ski erg", "interval"],
+  airbike: ["Air bike", "steady"],
+  airround: ["Air bike", "interval"],
+  ellipse: ["Elliptical", "steady"],
+  rope: ["Jump rope", "short"],
+  sled: ["Sled push", "short"],
+} as const;
+type Finish = keyof typeof finishers;
 
 type Plan = {
   slug: string; name: string; goal: string; equipment: string;
   bestFor: string; description: string; level: Program["level"];
   coaching?: string;
   hypertrophy?: boolean;
-  sessions: { focus: string; moves: Movement[] }[];
+  hybrid?: boolean;
+  sessions: { focus: string; moves: Movement[]; finish?: Finish }[];
 };
 
 const plans: Plan[] = [
@@ -1261,6 +1288,378 @@ const plans: Plan[] = [
       { focus: "Hinge and dumbbells", moves: [moves.rh, moves.rd, moves.le, moves.ab] },
     ],
   },
+  {
+    slug: "gym-log-walk-and-lift-with-dumbbells-for-beginners",
+    name: "Walk and Lift With Dumbbells for Beginners",
+    goal: "Walking endurance and strength",
+    equipment: "Treadmill, dumbbells and mat",
+    bestFor: "Walkers adding resistance work twice a week",
+    description: "Take a flat treadmill walk after a short lifting session. Alternate goblet squats with dumbbell hinges and compare how the same walking pace feels after each.",
+    level: "Beginner",
+    coaching: "Keep the treadmill flat. Add walking time before increasing speed.",
+    hybrid: true,
+    sessions: [
+      { focus: "Squat and walk", moves: [moves.gs, moves.dr, moves.gb], finish: "walk" },
+      { focus: "Hinge and walk", moves: [moves.rd, moves.fp, moves.db], finish: "walk" },
+    ],
+  },
+  {
+    slug: "gym-log-3-day-hybrid-running-and-trap-bar-strength",
+    name: "3-Day Hybrid Running and Trap Bar Strength",
+    goal: "Running and strength",
+    equipment: "Treadmill, trap bar, bench, dumbbells and cable",
+    bestFor: "Runners who already lift and can jog continuously",
+    description: "A trap-bar day and a single-leg session surround an upper-body workout with short running intervals. Both outside sessions finish with an easy jog.",
+    level: "Intermediate",
+    coaching: "Keep the middle run controlled. Shorten the final jog if your stride changes after lifting.",
+    hybrid: true,
+    sessions: [
+      { focus: "Pull and jog", moves: [moves.trap, moves.dp, moves.dr], finish: "run" },
+      { focus: "Upper and intervals", moves: [moves.ip, moves.np, moves.pall], finish: "runs" },
+      { focus: "Single-leg and jog", moves: [moves.ss, moves.rd, moves.cr], finish: "run" },
+    ],
+  },
+  {
+    slug: "gym-log-stationary-bike-and-machine-workouts-for-beginners",
+    name: "Stationary Bike and Machine Workouts for Beginners",
+    goal: "Cycling endurance",
+    equipment: "Stationary bike and gym machines",
+    bestFor: "New riders who prefer supported strength exercises",
+    description: "Use the same bike after two different machine routines. Compare an easy spin after the leg press with one after seated curls and calf work.",
+    level: "Beginner",
+    coaching: "Record the saddle height. Keep resistance light enough to pedal smoothly throughout.",
+    hybrid: true,
+    sessions: [
+      { focus: "Leg press and spin", moves: [moves.lp, moves.cp, moves.mr], finish: "cycle" },
+      { focus: "Curl and spin", moves: [moves.lc, moves.pd, moves.sc], finish: "cycle" },
+    ],
+  },
+  {
+    slug: "gym-log-3-day-rowing-and-kettlebell-conditioning",
+    name: "3-Day Rowing and Kettlebell Conditioning",
+    goal: "Rowing endurance and grip",
+    equipment: "Rowing machine, kettlebell and mat",
+    bestFor: "Indoor rowers training with one kettlebell",
+    description: "Put easy rowing after goblet squats and deadlifts, with shorter rowing intervals between those sessions. The middle day pairs carries with floor work.",
+    level: "Intermediate",
+    coaching: "Keep a relaxed grip on the handle. Let stroke quality set the pace on the last repeat.",
+    hybrid: true,
+    sessions: [
+      { focus: "Squat and row", moves: [moves.kg, moves.kr, moves.pl], finish: "row" },
+      { focus: "Carry and repeats", moves: [moves.su, moves.kp, moves.bird], finish: "rows" },
+      { focus: "Hinge and row", moves: [moves.kd, moves.rev, moves.side], finish: "row" },
+    ],
+  },
+  {
+    slug: "gym-log-4-day-hybrid-ski-erg-and-bike-split",
+    name: "4-Day Hybrid Ski Erg and Bike Split",
+    goal: "Mixed aerobic conditioning",
+    equipment: "Ski erg, stationary bike and full gym",
+    bestFor: "Lifters who like two different cardio stations",
+    description: "Alternate upper and lower lifts across four visits. Use the bike after upper days and the ski erg after lower days so the two machines share the conditioning work.",
+    level: "Intermediate",
+    coaching: "Record each machine separately and maintain a conversational pace for steady work.",
+    hybrid: true,
+    sessions: [
+      { focus: "Upper and spin", moves: [moves.dp, moves.sup, moves.lr], finish: "cycle" },
+      { focus: "Lower and ski", moves: [moves.lp, moves.lc, moves.cr], finish: "ski" },
+      { focus: "Upper and bike repeats", moves: [moves.pd, moves.sp, moves.rear], finish: "cycles" },
+      { focus: "Lower and ski repeats", moves: [moves.gs, moves.ht, moves.sc], finish: "skis" },
+    ],
+  },
+  {
+    slug: "gym-log-low-impact-elliptical-and-cable-strength",
+    name: "Low-Impact Elliptical and Cable Strength",
+    goal: "Low-impact conditioning",
+    equipment: "Elliptical and adjustable cable with rope",
+    bestFor: "People who want a no-jump gym routine",
+    description: "Work at one pulley for rows, hip hinges and trunk control, then move to the elliptical. The second day adds split squats and pulling from above.",
+    level: "Beginner",
+    coaching: "Choose an easy stride and keep the resistance setting steady as time increases.",
+    hybrid: true,
+    sessions: [
+      { focus: "Row and glide", moves: [moves.sr, moves.pull, moves.pall], finish: "ellipse" },
+      { focus: "Split stance and glide", moves: [moves.split, moves.sa, moves.face], finish: "ellipse" },
+    ],
+  },
+  {
+    slug: "gym-log-incline-walking-and-loaded-carries",
+    name: "Incline Walking and Loaded Carries",
+    goal: "Uphill endurance and grip",
+    equipment: "Incline treadmill, dumbbells and stable step",
+    bestFor: "Hikers preparing for sustained uphill walks",
+    description: "On one day, carry dumbbells after step-ups. On the other, use a hinge and a controlled step-down before walking uphill. Both walks are hands-free and unweighted.",
+    level: "Intermediate",
+    coaching: "Put down the weights before stepping on the treadmill. Hold the grade steady as you add time.",
+    hybrid: true,
+    sessions: [
+      { focus: "Step and carry", moves: [moves.step, moves.farm, moves.cr], finish: "hill" },
+      { focus: "Descent practice", moves: [moves.down, moves.rd, moves.db], finish: "hill" },
+    ],
+  },
+  {
+    slug: "gym-log-air-bike-intervals-and-full-body-strength",
+    name: "Air Bike Intervals and Full-Body Strength",
+    goal: "Aerobic conditioning and strength",
+    equipment: "Air bike, dumbbells and mat",
+    bestFor: "Lifters looking for repeatable conditioning after weights",
+    description: "Two steady air bike rides frame a shorter interval day. Floor presses, rows and split squats keep the lifting portion close to the bike.",
+    level: "Intermediate",
+    coaching: "Choose a repeatable pace for the work bouts. Keep the opening and closing rounds similar.",
+    hybrid: true,
+    sessions: [
+      { focus: "Squat and ride", moves: [moves.gs, moves.fp, moves.dr], finish: "airbike" },
+      { focus: "Core and repeats", moves: [moves.gb, moves.bird, moves.side], finish: "airround" },
+      { focus: "Split stance and ride", moves: [moves.ss, moves.oh, moves.rd], finish: "airbike" },
+    ],
+  },
+  {
+    slug: "gym-log-jump-rope-and-bodyweight-strength-at-home",
+    name: "Jump Rope and Bodyweight Strength at Home",
+    goal: "Footwork and conditioning",
+    equipment: "Jump rope, open floor and mat",
+    bestFor: "People already comfortable with basic rope skips",
+    description: "Pair short bouts of single skips with two bodyweight routines. One starts with squats and the other with reverse lunges, with floor work before the rope.",
+    level: "Intermediate",
+    coaching: "Use small, quiet jumps in clear space. End a round early if you lose your rhythm.",
+    hybrid: true,
+    sessions: [
+      { focus: "Squat and skip", moves: [moves.air, moves.pu, moves.db], finish: "rope" },
+      { focus: "Lunge and skip", moves: [moves.rev, moves.gb, moves.pl], finish: "rope" },
+    ],
+  },
+  {
+    slug: "gym-log-4-day-run-and-row-hybrid-with-free-weights",
+    name: "4-Day Run and Row Hybrid With Free Weights",
+    goal: "Running and rowing endurance",
+    equipment: "Treadmill, rower, rack, bench and free weights",
+    bestFor: "Experienced hybrid athletes who can already run and row comfortably",
+    description: "Use the rower after two lower-body sessions and run after upper-body work. Each machine gets a steady session and a controlled interval session on different days.",
+    level: "Advanced",
+    coaching: "Avoid increasing both lifting load and interval pace in the same week. Keep the next day easy after the second pair of sessions.",
+    hybrid: true,
+    sessions: [
+      { focus: "Upper and running repeats", moves: [moves.bp, moves.csr, moves.lr], finish: "runs" },
+      { focus: "Lower and steady row", moves: [moves.sq, moves.rl, moves.cr], finish: "row" },
+      { focus: "Upper and steady run", moves: [moves.ip, moves.dr, moves.rf], finish: "run" },
+      { focus: "Lower and rowing repeats", moves: [moves.rh, moves.gs, moves.gb], finish: "rows" },
+    ],
+  },
+  {
+    slug: "gym-log-badminton-strength-for-recreational-doubles",
+    name: "Badminton Strength for Recreational Doubles",
+    goal: "Court strength and balance",
+    equipment: "Dumbbells, stable step and mat",
+    bestFor: "Doubles players with two open days between games",
+    description: "Step sideways and practise returning from a lunge on different days. A single-arm row and floor press balance the lower-body work.",
+    level: "Beginner",
+    coaching: "Start each lunge with a short reach. Keep the step height low enough to control the return.",
+    sessions: [
+      { focus: "Side step", moves: [moves.latstep, moves.dr, moves.side, moves.cr] },
+      { focus: "Recovery step", moves: [moves.rev, moves.fp, moves.rd, moves.bird] },
+    ],
+  },
+  {
+    slug: "gym-log-squash-strength-for-repeated-lunges",
+    name: "Squash Strength for Repeated Lunges",
+    goal: "Single-leg court strength",
+    equipment: "Dumbbells, bench and adjustable cable",
+    bestFor: "Squash players adding two gym visits around court time",
+    description: "Train a split stance and a sideways lunge on separate days. A cable press and a one-arm row add trunk control while each leg works independently.",
+    level: "Intermediate",
+    coaching: "Keep the last lunge as controlled as the first. Leave a recovery day before a match.",
+    sessions: [
+      { focus: "Front court", moves: [moves.ss, moves.pall, moves.csr, moves.cr] },
+      { focus: "Side wall", moves: [moves.latlung, moves.rd, moves.dp, moves.one] },
+    ],
+  },
+  {
+    slug: "gym-log-baseball-offseason-strength-for-position-players",
+    name: "Baseball Offseason Strength for Position Players",
+    goal: "Lower-body strength and trunk control",
+    equipment: "Trap bar, cable station, dumbbells and bench",
+    bestFor: "Fielders building strength between seasons",
+    description: "A trap-bar pull starts the week, followed by a pressing and rowing visit. Finish with lateral lunges and a one-sided cable press to practise resisting rotation.",
+    level: "Intermediate",
+    coaching: "Keep both feet planted during the cable press. Track both sides separately from throwing practice.",
+    sessions: [
+      { focus: "Ground force", moves: [moves.trap, moves.rl, moves.pall] },
+      { focus: "Upper body", moves: [moves.dp, moves.csr, moves.face] },
+      { focus: "Lateral control", moves: [moves.latlung, moves.singlepress, moves.one, moves.cr] },
+    ],
+  },
+  {
+    slug: "gym-log-softball-strength-with-dumbbells-and-a-step",
+    name: "Softball Strength With Dumbbells and a Step",
+    goal: "Fielding strength",
+    equipment: "Dumbbells, stable step and mat",
+    bestFor: "Recreational softball players training at home",
+    description: "Build a steady fielding stance with goblet squats and side steps. The second workout uses a reverse lunge and floor press to train each side with minimal setup.",
+    level: "Beginner",
+    coaching: "Use a steady step height. Match the range on both sides before adding weight.",
+    sessions: [
+      { focus: "Fielding stance", moves: [moves.gs, moves.latstep, moves.dr, moves.db] },
+      { focus: "Stride control", moves: [moves.rl, moves.fp, moves.rd, moves.side] },
+    ],
+  },
+  {
+    slug: "gym-log-rugby-offseason-strength-and-sled-pushes",
+    name: "Rugby Offseason Strength and Sled Pushes",
+    goal: "Leg drive and loaded carries",
+    equipment: "Trap bar, sled lane, bench, rack and dumbbells",
+    bestFor: "Club rugby players training away from contact sessions",
+    description: "Alternate two short sled sessions with an upper-body day. Trap-bar pulls and front squats lead the lower sessions, while carries build grip and trunk endurance.",
+    level: "Intermediate",
+    coaching: "Use a clear lane and a sled load that allows continuous steps. Keep contact practice separate.",
+    sessions: [
+      { focus: "Pull and push", moves: [moves.trap, moves.ss, moves.cr], finish: "sled" },
+      { focus: "Upper and carry", moves: [moves.bp, moves.csr, moves.farm] },
+      { focus: "Squat and push", moves: [moves.front, moves.rd, moves.pl], finish: "sled" },
+    ],
+  },
+  {
+    slug: "gym-log-lacrosse-midfield-strength-and-bike-conditioning",
+    name: "Lacrosse Midfield Strength and Bike Conditioning",
+    goal: "Field conditioning",
+    equipment: "Stationary bike, cable, dumbbells and bench",
+    bestFor: "Midfielders combining weight training with off-field conditioning",
+    description: "Run two gym sessions around a trunk and interval day. Single-leg lifts and cable presses complement easy cycling after the longer strength workouts.",
+    level: "Intermediate",
+    coaching: "Keep the bike cadence repeatable. Leave room for field practice before adding resistance.",
+    sessions: [
+      { focus: "Stride and ride", moves: [moves.rl, moves.dp, moves.dr], finish: "cycle" },
+      { focus: "Trunk and intervals", moves: [moves.pall, moves.face, moves.db], finish: "cycles" },
+      { focus: "Lateral and ride", moves: [moves.latlung, moves.rd, moves.singlepress], finish: "cycle" },
+    ],
+  },
+  {
+    slug: "gym-log-flag-football-strength-without-a-barbell",
+    name: "Flag Football Strength Without a Barbell",
+    goal: "Field strength and balance",
+    equipment: "Dumbbells, mat and stable step",
+    bestFor: "Recreational players building strength between weekend games",
+    description: "Pair lateral step-ups and rows with a second day of reverse lunges, calf raises and floor presses. Both workouts fit a small training area.",
+    level: "Beginner",
+    coaching: "Plant the whole foot on the step. Use a lower platform if the landing feels rushed.",
+    sessions: [
+      { focus: "Side support", moves: [moves.latstep, moves.dr, moves.gs, moves.pl] },
+      { focus: "Stride strength", moves: [moves.rl, moves.fp, moves.cr, moves.bird] },
+    ],
+  },
+  {
+    slug: "gym-log-ice-hockey-goalie-strength-off-the-ice",
+    name: "Ice Hockey Goalie Strength Off the Ice",
+    goal: "Lateral hip and trunk strength",
+    equipment: "Gym machines, cable and dumbbells",
+    bestFor: "Goaltenders complementing on-ice practice",
+    description: "Use lateral lunges and supported inner-thigh work on separate days. The program includes single-leg pressing and cable work without recreating on-ice positions under load.",
+    level: "Intermediate",
+    coaching: "Stay within a comfortable lateral range. Schedule the harder session away from game day.",
+    sessions: [
+      { focus: "Lateral stance", moves: [moves.latlung, moves.lc, moves.pall, moves.sup] },
+      { focus: "Single-leg drive", moves: [moves.singlelp, moves.adduct, moves.rd, moves.face] },
+    ],
+  },
+  {
+    slug: "gym-log-curling-strength-for-delivery-and-sweeping",
+    name: "Curling Strength for Delivery and Sweeping",
+    goal: "Split-stance strength and upper-body endurance",
+    equipment: "Dumbbells, mat and bench",
+    bestFor: "Club curlers training twice between draws",
+    description: "A stationary split squat and supported row begin the first session. The second pairs a reverse lunge with dumbbell pressing and trunk stability.",
+    level: "Beginner",
+    coaching: "Train both sides of the delivery stance. Use a short stride until you can return smoothly.",
+    sessions: [
+      { focus: "Delivery stance", moves: [moves.split, moves.csr, moves.dg, moves.side] },
+      { focus: "Sweeping support", moves: [moves.rev, moves.dp, moves.dr, moves.db] },
+    ],
+  },
+  {
+    slug: "gym-log-cross-country-ski-strength-and-ski-erg-intervals",
+    name: "Cross-Country Ski Strength and Ski Erg Intervals",
+    goal: "Ski conditioning",
+    equipment: "Ski erg, cable, dumbbells and stable step",
+    bestFor: "Nordic skiers building dryland endurance",
+    description: "Use step-ups before an easy ski erg finish, rehearse upper-body pulling on the middle day and pair a dumbbell hinge with a second steady session.",
+    level: "Intermediate",
+    coaching: "Keep the handle path smooth. On interval day recover fully enough to repeat the same stroke length.",
+    sessions: [
+      { focus: "Climb", moves: [moves.step, moves.dr, moves.cr], finish: "ski" },
+      { focus: "Pole drive", moves: [moves.sa, moves.pall, moves.pl], finish: "skis" },
+      { focus: "Hip drive", moves: [moves.rd, moves.rl, moves.sr], finish: "ski" },
+    ],
+  },
+  {
+    slug: "gym-log-snowboard-strength-for-long-descents",
+    name: "Snowboard Strength for Long Descents",
+    goal: "Leg endurance and stance control",
+    equipment: "Leg press, cable, dumbbells and low box",
+    bestFor: "Snowboarders preparing for longer days on snow",
+    description: "Combine controlled step-downs with wall sits before practising lateral strength and resisting a cable pull on the second day. Train both stances equally.",
+    level: "Intermediate",
+    coaching: "Choose a comfortable wall-sit depth. Stop the hold when you can no longer keep steady foot pressure.",
+    sessions: [
+      { focus: "Descent control", moves: [moves.down, moves.lp, moves.wall, moves.cr] },
+      { focus: "Edge control", moves: [moves.latlung, moves.rd, moves.pall, moves.side] },
+    ],
+  },
+  {
+    slug: "gym-log-kayak-strength-with-one-dumbbell",
+    name: "Kayak Strength With One Dumbbell",
+    goal: "Paddling strength and trunk endurance",
+    equipment: "One dumbbell and mat",
+    bestFor: "Recreational kayakers training at home",
+    description: "Alternate unilateral rows and a one-arm floor press with side planks and controlled trunk work. One dumbbell covers both visits.",
+    level: "Beginner",
+    coaching: "Keep the rib cage steady during rows. Match the lighter side and avoid turning the press into a twist.",
+    sessions: [
+      { focus: "Pull and brace", moves: [moves.dr, moves.gs, moves.side, moves.bird] },
+      { focus: "Press and balance", moves: [moves.onefloor, moves.rev, moves.dr, moves.db] },
+    ],
+  },
+  {
+    slug: "gym-log-mountain-bike-strength-for-technical-trails",
+    name: "Mountain Bike Strength for Technical Trails",
+    goal: "Cycling strength and grip",
+    equipment: "Trap bar, bench, dumbbells and low box",
+    bestFor: "Trail riders building strength for climbs and descents",
+    description: "Practise controlled lowering from a box alongside pulling strength and loaded carries. On the other day, split squats and supported rows complement a long ride.",
+    level: "Intermediate",
+    coaching: "Choose a carry load that leaves grip in reserve. Avoid hard grip work just before technical rides.",
+    sessions: [
+      { focus: "Descending", moves: [moves.down, moves.trap, moves.farm, moves.db] },
+      { focus: "Climbing", moves: [moves.ss, moves.csr, moves.dp, moves.cr] },
+    ],
+  },
+  {
+    slug: "gym-log-surf-strength-for-paddling-and-stance",
+    name: "Surf Strength for Paddling and Stance",
+    goal: "Paddling and leg strength",
+    equipment: "Cable station, mat and dumbbells",
+    bestFor: "Recreational surfers training between sessions",
+    description: "Use straight-arm pulldowns and push-ups from the knees on one day. The other pairs side lunges with one-arm rows and trunk control for a stable stance.",
+    level: "Beginner",
+    coaching: "Keep the pulldown light enough to avoid arching. Use the same lunge distance on both sides.",
+    sessions: [
+      { focus: "Paddle support", moves: [moves.sa, moves.kp, moves.gs, moves.bird] },
+      { focus: "Stance control", moves: [moves.latlung, moves.dr, moves.gb, moves.side] },
+    ],
+  },
+  {
+    slug: "gym-log-obstacle-race-grip-and-carry-conditioning",
+    name: "Obstacle Race Grip and Carry Conditioning",
+    goal: "Grip endurance and running",
+    equipment: "Pull-up bar, kettlebell, dumbbells and treadmill",
+    bestFor: "Obstacle racers comfortable with hanging and running",
+    description: "Train carries and hangs on different days, then combine easy running with a suitcase carry at the end of the week. Short run repeats occupy the middle visit.",
+    level: "Intermediate",
+    coaching: "Finish hangs before grip starts to slip. Set all weights down before running and keep the last run easy.",
+    sessions: [
+      { focus: "Carry and run", moves: [moves.kg, moves.farm, moves.pu], finish: "run" },
+      { focus: "Hang and repeat", moves: [moves.hang, moves.rev, moves.db], finish: "runs" },
+      { focus: "Single-sided carry", moves: [moves.kd, moves.su, moves.pl], finish: "run" },
+    ],
+  },
 ];
 
 function schedule(days: number) {
@@ -1272,15 +1671,15 @@ function schedule(days: number) {
   throw new Error("Missing compact plan schedule");
 }
 
-export const compactPrograms: Program[] = plans.map(({ sessions, coaching, hypertrophy, ...plan }) => ({
-  ...plan, category: hypertrophy ? "Hypertrophy" : "Gym Log Originals", days: sessions.length,
+export const compactPrograms: Program[] = plans.map(({ sessions, coaching, hypertrophy, hybrid, ...plan }) => ({
+  ...plan, category: hybrid ? "Conditioning" : hypertrophy ? "Hypertrophy" : "Gym Log Originals", days: sessions.length,
   structure: sessions.map((s, i) => `Day ${i + 1}: ${s.focus}`),
   notes: (coaching ? coaching + " " : "") + "Four weeks including a lighter fourth week. Session times are estimates. Allow extra time for setup and recovery.",
 }));
 
-function prescription([name, reps, seconds, notes = ""]: Movement, week: number, workingSets = 2) {
+function prescription([name, reps, seconds, notes = ""]: Movement, week: number, workingSets = 2, timedSets?: number) {
   const timed = reps.endsWith("sec");
-  const sets = week === 4 || reps === "300 sec" ? 1 : workingSets;
+  const sets = timedSets ?? (week === 4 || reps === "300 sec" ? 1 : workingSets);
   const rest = seconds + " sec";
   const targets: SetTarget[] = Array.from({ length: sets }, () => ({
     type: "normal", reps, rest, load: "",
@@ -1289,13 +1688,27 @@ function prescription([name, reps, seconds, notes = ""]: Movement, week: number,
   return writePrescription({ name, sets: String(sets), reps, rest, notes, load: "", targets });
 }
 
+function finishPrescription(key: Finish, week: number) {
+  const [name, mode] = finishers[key];
+  if (mode === "steady") {
+    const minutes = [8, 10, 12, 6][week - 1];
+    return prescription([name, minutes * 60 + " sec", 60, minutes + " minutes at a conversational pace."], week, 1);
+  }
+  const rounds = [3, 4, 5, 2][week - 1];
+  const cue = "Keep every round controlled. Recover between rounds and ease off in week four.";
+  return prescription([name, mode === "short" ? "20 sec" : "60 sec", mode === "short" ? 75 : 90, cue], week, 1, rounds);
+}
+
 export const compactBlocks: Record<string, SpecificProgram> = Object.fromEntries(plans.map(p => {
   const offsets = schedule(p.sessions.length);
   const longest = Math.max(...p.sessions.map(session => session.moves.length));
-  const minutes = p.hypertrophy ? (longest === 3 ? "25–35" : longest === 4 ? "35–50" : "40–60") :
+  const conditioning = p.sessions.some(s => s.finish);
+  const minutes = conditioning ? "30–45" : p.hypertrophy ? (longest === 3 ? "25–35" : longest === 4 ? "35–50" : "40–60") :
     p.coaching ? (p.level === "Intermediate" ? "25–35" : "20–30") : p.name.startsWith("20-Minute") ? "20" : p.name.startsWith("25-Minute") ? "25" :
     p.sessions.some(s => s.moves.length === 4) ? "25–35" : "20–30";
-  const progression = p.hypertrophy
+  const progression = conditioning
+    ? "Week 1: leave three reps in reserve and finish at a comfortable pace. Weeks 2–3: add reps within range with two in reserve. Follow the longer times or extra rounds at the same pace. " + p.coaching + " Week 4: use one easy set per lift and the shorter conditioning targets."
+    : p.hypertrophy
     ? "Week 1: find loads that leave three clean reps in reserve. Weeks 2–3: add reps within the range while leaving two in reserve. When all sets reach the top, increase resistance slightly on loaded lifts and return to the lower end. " + p.coaching + " Week 4: use one lighter set per lift with four reps in reserve."
     : p.coaching
     ? "Week 1: start at the low end of each range with three reps in reserve. Weeks 2–3: add a rep or a few seconds within the range when form is steady. " + p.coaching + " Week 4: reduce to one easy set per movement and shorten holds if needed."
@@ -1307,11 +1720,13 @@ export const compactBlocks: Record<string, SpecificProgram> = Object.fromEntries
     workouts: [1, 2, 3, 4].flatMap(week => p.sessions.map((s, i) => ({
       day: `Week ${week} — Day ${i + 1}`, focus: s.focus, offsetDays: (week - 1) * 7 + offsets[i],
       guidance: (p.coaching ? "Warm up for 5 minutes and rehearse each movement before adding resistance. " + p.coaching + " " : "Warm up for 5 minutes, using the opening ride or row if scheduled. Practise loaded movements with a light set first. ") +
+        (s.finish ? "Complete the conditioning work after lifting. " : "") +
         (week === 4 ? "Recovery week. Reduce load and keep holds comfortable." :
           week === 1 ? "Start near the bottom of each range and leave three reps in reserve." :
           "Add reps within the target range only if you can leave two reps in reserve."),
       // Prioritize the opening pair without adding sets to every accessory.
-      exercises: s.moves.map((move, index) => prescription(move, week, p.hypertrophy && index < 2 ? 3 : 2)),
+      exercises: s.moves.map((move, index) => prescription(move, week, p.hypertrophy && index < 2 ? 3 : 2))
+        .concat(s.finish ? [finishPrescription(s.finish, week)] : []),
     }))),
   }];
 }));

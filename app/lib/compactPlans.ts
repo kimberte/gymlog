@@ -109,12 +109,40 @@ const moves = {
   adduct: ["Adductor machine", "10-15", 60],
   onecalf: ["Calf raise (single-leg)", "10-15", 60, "Per side. Match reps on both sides before resting."],
   standcalf: ["Calf raise (standing machine)", "10-15", 60],
+  si: ["Smith machine incline press", "6-10", 120],
+  trow: ["Chest-supported T-bar row", "6-10", 120],
+  ct: ["Cable overhead triceps extension", "10-15", 75],
+  low: ["Machine low row", "8-12", 90],
+  fly: ["Dumbbell fly", "10-15", 75],
+  neutral: ["Dumbbell bench press (neutral grip)", "8-12", 90],
+  lowfly: ["Low-to-High Cable Fly", "10-15", 75],
+  clbp: ["Close-grip bench press", "6-10", 120],
+  plate: ["Chest press (plate-loaded)", "8-12", 90],
+  mt: ["Machine Triceps Extension", "10-15", 75],
+  np: ["Lat pulldown (neutral grip)", "8-12", 90],
+  kneel: ["Single-arm kneeling lat pulldown", "8-12", 90, "Per side. Complete both arms before resting."],
+  mp: ["Machine pullover", "8-12", 90],
+  puB: ["Pull-up", "5-8", 150],
+  crf: ["Cable rear delt fly", "10-15", 75],
+  chin: ["Chin-up", "5-8", 150],
+  ic: ["Incline dumbbell curl", "10-15", 75],
+  pul: ["Dumbbell pullover", "8-12", 90],
+  one: ["One-arm row (cable)", "8-12", 90, "Per side. Complete both arms before resting."],
+  clr: ["Cable lateral raise", "10-15", 75, "Per side. Complete both arms before resting."],
+  seat: ["Seated dumbbell press", "6-10", 120],
+  rrow: ["Chest-Supported Rear Delt Row", "8-12", 90],
+  straight: ["Cable curl (straight bar)", "10-15", 75],
+  rope: ["Rope Hammer Curl", "10-15", 75],
+  reverse: ["Cable Reverse Curl", "10-15", 75],
+  ropeTri: ["Triceps pushdown (rope)", "10-15", 75],
+  de: ["Overhead triceps extension (dumbbell)", "10-15", 75],
 } satisfies Record<string, Movement>;
 
 type Plan = {
   slug: string; name: string; goal: string; equipment: string;
   bestFor: string; description: string; level: Program["level"];
   coaching?: string;
+  hypertrophy?: boolean;
   sessions: { focus: string; moves: Movement[] }[];
 };
 
@@ -811,24 +839,448 @@ const plans: Plan[] = [
       { focus: "Upper row", moves: [moves.csr, moves.cp, moves.pd] },
     ],
   },
+
+  // Hypertrophy and bodybuilding specializations.
+  {
+    hypertrophy: true,
+    slug: "gym-log-3-day-upper-chest-hypertrophy-with-full-body-training",
+    name: "3-Day Upper Chest Hypertrophy With Full-Body Training",
+    goal: "Upper chest hypertrophy",
+    equipment: "Full gym",
+    bestFor: "Lifters who want two incline sessions without a fourth visit",
+    description: "Open the week with dumbbells and return to an incline on the Smith machine after a leg-led day. Both pressing sessions include a supported pull.",
+    level: "Intermediate",
+    coaching: "Record the bench angle and use the same setting each week. Progress the two presses separately.",
+    sessions: [
+      { focus: "Incline dumbbells", moves: [moves.ip, moves.csr, moves.lp, moves.lc, moves.lr] },
+      { focus: "Legs and lats", moves: [moves.sq, moves.pd, moves.rd, moves.hc, moves.sc] },
+      { focus: "Guided incline", moves: [moves.si, moves.sup, moves.ss, moves.cf, moves.tri] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-4-day-chest-and-back-with-alternating-priority",
+    name: "4-Day Chest and Back With Alternating Priority",
+    goal: "Chest and back hypertrophy",
+    equipment: "Full gym",
+    bestFor: "Experienced lifters whose second upper-body lift tends to stall",
+    description: "Bench first on one upper day and start with a machine row on the other. Two lower sessions give you a break between upper-body workouts.",
+    level: "Advanced",
+    coaching: "Judge progress against the same day of the previous week because exercise order changes performance.",
+    sessions: [
+      { focus: "Bench first", moves: [moves.bp, moves.trow, moves.ip, moves.pd, moves.ct] },
+      { focus: "Squat focus", moves: [moves.front, moves.lc, moves.lp, moves.sc] },
+      { focus: "Row first", moves: [moves.low, moves.dp, moves.sa, moves.pec, moves.cc] },
+      { focus: "Hinge focus", moves: [moves.rh, moves.hack, moves.le, moves.standcalf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-dumbbell-chest-hypertrophy-with-two-bench-angles",
+    name: "Dumbbell Chest Hypertrophy With Two Bench Angles",
+    goal: "Chest hypertrophy",
+    equipment: "Dumbbells and adjustable bench",
+    bestFor: "Home lifters adding two upper-body workouts to a leg routine",
+    description: "Use a flat press and supported row early in the week, then move to an incline and neutral grip on the second visit. Finish the chest work on day one with dumbbell flys.",
+    level: "Intermediate",
+    coaching: "Keep the fly range comfortable and use smaller load increases for flys than presses.",
+    sessions: [
+      { focus: "Flat bench", moves: [moves.dp, moves.csr, moves.fly, moves.hc] },
+      { focus: "Incline bench", moves: [moves.ip, moves.dr, moves.neutral, moves.rf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-5-day-bodybuilding-with-a-second-chest-day",
+    name: "5-Day Bodybuilding With a Second Chest Day",
+    goal: "Chest and triceps hypertrophy",
+    equipment: "Full gym",
+    bestFor: "Bodybuilders wanting distinct barbell and cable chest days",
+    description: "A bench-led day starts the week. After pulling and leg work, a second chest session uses a machine press and low-to-high cable fly before a lower-body finish.",
+    level: "Advanced",
+    coaching: "Track the barbell load and cable pin separately. Keep the fly path consistent before adding weight.",
+    sessions: [
+      { focus: "Barbell push", moves: [moves.bp, moves.ip, moves.lr, moves.tri] },
+      { focus: "Back and biceps", moves: [moves.pd, moves.trow, moves.rear, moves.pc] },
+      { focus: "Quads", moves: [moves.hack, moves.singlelp, moves.le, moves.sc] },
+      { focus: "Chest and triceps", moves: [moves.cp, moves.lowfly, moves.clbp, moves.ct] },
+      { focus: "Posterior chain", moves: [moves.rh, moves.ht, moves.lc, moves.standcalf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-machine-chest-and-shoulder-hypertrophy-without-free-weights",
+    name: "Machine Chest and Shoulder Hypertrophy Without Free Weights",
+    goal: "Chest and shoulders hypertrophy",
+    equipment: "Gym machines",
+    bestFor: "Lifters who prefer fixed-path upper-body training",
+    description: "Start one upper day with the chest press and the other with the shoulder press. Leg press and hack squat days separate the two pressing priorities.",
+    level: "Intermediate",
+    coaching: "Save the seat settings for both machines. Keep the same back support position as reps increase.",
+    sessions: [
+      { focus: "Chest emphasis", moves: [moves.cp, moves.mr, moves.pec, moves.lat, moves.pc] },
+      { focus: "Press and curl", moves: [moves.lp, moves.lc, moves.le, moves.sc] },
+      { focus: "Shoulder emphasis", moves: [moves.sp, moves.pd, moves.plate, moves.rear, moves.mt] },
+      { focus: "Squat and hips", moves: [moves.hack, moves.ht, moves.curl, moves.standcalf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-3-day-lat-hypertrophy-with-straight-arm-pulldowns",
+    name: "3-Day Lat Hypertrophy With Straight-Arm Pulldowns",
+    goal: "Lat hypertrophy",
+    equipment: "Full gym with cable station",
+    bestFor: "Lifters who feel their grip tiring before their back",
+    description: "Pair pulldowns with straight-arm cable work and practise a kneeling single-arm pull later in the week. The middle visit starts with a squat.",
+    level: "Intermediate",
+    coaching: "Keep the elbow angle steady during straight-arm pulls and record reps per side for kneeling work.",
+    sessions: [
+      { focus: "Vertical pull", moves: [moves.np, moves.dp, moves.lp, moves.sa, moves.bc] },
+      { focus: "Squat and press", moves: [moves.sq, moves.sp, moves.lc, moves.lr, moves.sc] },
+      { focus: "Single-arm pull", moves: [moves.kneel, moves.ip, moves.csr, moves.rd, moves.tri] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-4-day-back-thickness-without-unsupported-rows",
+    name: "4-Day Back Thickness Without Unsupported Rows",
+    goal: "Upper back hypertrophy",
+    equipment: "Full gym with chest-supported stations",
+    bestFor: "Experienced lifters who prefer to brace against a pad on row days",
+    description: "Compare a supported T-bar row with a chest-supported machine row on different days. Leg workouts use the hack squat and leg press to limit extra holding work.",
+    level: "Advanced",
+    coaching: "Keep your chest against the pad at the finish of each row. Match that range before moving up a plate.",
+    sessions: [
+      { focus: "T-bar priority", moves: [moves.trow, moves.bp, moves.pd, moves.rear, moves.hc] },
+      { focus: "Hack squat", moves: [moves.hack, moves.lc, moves.le, moves.standcalf] },
+      { focus: "Machine row priority", moves: [moves.sup, moves.ip, moves.mp, moves.rf, moves.ct] },
+      { focus: "Leg press", moves: [moves.lp, moves.ht, moves.curl, moves.sc] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-5-day-lat-and-rear-delt-bodybuilding-split",
+    name: "5-Day Lat and Rear Delt Bodybuilding Split",
+    goal: "Lat and rear delt hypertrophy",
+    equipment: "Full gym with pull-up bar",
+    bestFor: "Lifters comfortable with repeat sets of pull-ups",
+    description: "Put pull-ups early in the week and save a second back day for machine and cable work. Rear delts get both a supported fly and a cable variation.",
+    level: "Advanced",
+    coaching: "Use a full controlled lowering phase on pull-ups. Add reps before considering extra load.",
+    sessions: [
+      { focus: "Pull-ups", moves: [moves.puB, moves.csr, moves.rear, moves.hc] },
+      { focus: "Chest", moves: [moves.ip, moves.cp, moves.lr, moves.ct] },
+      { focus: "Legs", moves: [moves.front, moves.lc, moves.lp, moves.sc] },
+      { focus: "Cable back", moves: [moves.np, moves.low, moves.crf, moves.sa, moves.pc] },
+      { focus: "Hips", moves: [moves.bt, moves.rd, moves.le, moves.standcalf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-home-back-and-biceps-with-a-pull-up-bar",
+    name: "Home Back and Biceps With a Pull-Up Bar",
+    goal: "Back and biceps hypertrophy",
+    equipment: "Pull-up bar, dumbbells and adjustable bench",
+    bestFor: "Home lifters who can perform unassisted chin-ups",
+    description: "Alternate the order of chin-ups and dumbbell rows across two upper-body visits. The second day opens with the bench supporting your chest before you return to the bar.",
+    level: "Intermediate",
+    coaching: "Count chin-ups from the same start position. Choose a dumbbell load that lets each arm finish without rotating the torso.",
+    sessions: [
+      { focus: "Chin-up priority", moves: [moves.chin, moves.dr, moves.rf, moves.hc] },
+      { focus: "Row priority", moves: [moves.csr, moves.chin, moves.ic, moves.pul] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-single-arm-back-training-for-muscle-growth",
+    name: "Single-Arm Back Training for Muscle Growth",
+    goal: "Back hypertrophy",
+    equipment: "Full gym with adjustable cable",
+    bestFor: "Lifters comparing left and right pulling strength",
+    description: "One day begins with a single-arm cable row and the other with a kneeling pulldown. Bilateral pressing and two leg sessions round out the week.",
+    level: "Intermediate",
+    coaching: "Start with the less steady side and match its clean rep count on the other side. Keep pulley height fixed.",
+    sessions: [
+      { focus: "Horizontal pull", moves: [moves.one, moves.dp, moves.rear, moves.cc] },
+      { focus: "Quads", moves: [moves.lp, moves.ss, moves.lc, moves.sc] },
+      { focus: "Vertical pull", moves: [moves.kneel, moves.ip, moves.dr, moves.lr] },
+      { focus: "Hamstrings", moves: [moves.rd, moves.hack, moves.curl, moves.cr] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-side-delt-hypertrophy-with-cables-and-dumbbells",
+    name: "Side Delt Hypertrophy With Cables and Dumbbells",
+    goal: "Side delt hypertrophy",
+    equipment: "Full gym",
+    bestFor: "Lifters fitting extra shoulder work into a three-day week",
+    description: "Compare dumbbell raises with cable raises on separate upper-body days. A lower-body session in the middle keeps the two shoulder sessions apart.",
+    level: "Intermediate",
+    coaching: "Use the same arm path for each set of raises. Add reps while keeping the torso still.",
+    sessions: [
+      { focus: "Dumbbell emphasis", moves: [moves.sp, moves.csr, moves.lr, moves.dp, moves.hc] },
+      { focus: "Legs", moves: [moves.lp, moves.rh, moves.le, moves.sc] },
+      { focus: "Cable emphasis", moves: [moves.ip, moves.np, moves.clr, moves.crf, moves.tri] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-4-day-shoulder-priority-with-a-rear-delt-focus",
+    name: "4-Day Shoulder Priority With a Rear Delt Focus",
+    goal: "Shoulder hypertrophy",
+    equipment: "Full gym",
+    bestFor: "Experienced lifters who want more than overhead pressing",
+    description: "Lead with a seated press on the first upper day. The second starts with a supported rear-delt row and uses a cable fly to finish the back of the shoulder.",
+    level: "Advanced",
+    coaching: "Keep the row elbows on the same path. Increase the load only if the rear-delt fly stays controlled.",
+    sessions: [
+      { focus: "Press first", moves: [moves.seat, moves.pd, moves.lat, moves.cp, moves.cc] },
+      { focus: "Quads", moves: [moves.sq, moves.le, moves.lc, moves.sc] },
+      { focus: "Rear delts first", moves: [moves.rrow, moves.dp, moves.crf, moves.clr, moves.tri] },
+      { focus: "Hinge", moves: [moves.rh, moves.lp, moves.ab, moves.standcalf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-5-day-v-taper-bodybuilding-with-lat-and-delt-days",
+    name: "5-Day V-Taper Bodybuilding With Lat and Delt Days",
+    goal: "Lat and side delt hypertrophy",
+    equipment: "Full gym",
+    bestFor: "Bodybuilders giving shoulders and lats separate priorities",
+    description: "A lat-led workout and a shoulder-led workout bookend two different lower days and a chest session. Pullovers and lateral raise variations get their own rep targets.",
+    level: "Advanced",
+    coaching: "Keep pullover range consistent and treat cable and machine lateral raises as separate lifts in your log.",
+    sessions: [
+      { focus: "Lat width", moves: [moves.np, moves.mp, moves.sup, moves.hc] },
+      { focus: "Quads", moves: [moves.hack, moves.le, moves.ss, moves.sc] },
+      { focus: "Chest and delts", moves: [moves.bp, moves.pec, moves.clr, moves.tri] },
+      { focus: "Hamstrings", moves: [moves.rh, moves.lc, moves.ht, moves.standcalf] },
+      { focus: "Shoulder width", moves: [moves.seat, moves.lat, moves.pd, moves.crf, moves.cc] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-dumbbell-shoulder-and-upper-back-add-on",
+    name: "Dumbbell Shoulder and Upper Back Add-On",
+    goal: "Shoulders and upper back hypertrophy",
+    equipment: "Dumbbells and adjustable bench",
+    bestFor: "Home lifters adding two short shoulder sessions",
+    description: "A seated press shares the first day with rear-delt flys. The second uses a supported row and standing lateral raises, all with the same bench and dumbbells.",
+    level: "Intermediate",
+    coaching: "Rest the chest fully on the bench for rows. End each raise before you need to swing the weights.",
+    sessions: [
+      { focus: "Press and fly", moves: [moves.seat, moves.rf, moves.lr] },
+      { focus: "Row and raise", moves: [moves.csr, moves.lr, moves.rf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-6-day-push-pull-legs-with-shoulder-priority",
+    name: "6-Day Push Pull Legs With Shoulder Priority",
+    goal: "Shoulder hypertrophy",
+    equipment: "Full gym",
+    bestFor: "Experienced lifters already training six days a week",
+    description: "Overhead pressing leads the first push day and incline pressing leads the second. Pull days alternate supported rows and vertical pulls, with legs every third visit.",
+    level: "Advanced",
+    coaching: "Give the first press of each rotation priority. Keep at least two reps in reserve on later presses and preserve the weekly rest day.",
+    sessions: [
+      { focus: "Vertical push", moves: [moves.op, moves.dp, moves.clr, moves.tri] },
+      { focus: "Horizontal pull", moves: [moves.sup, moves.np, moves.rear, moves.pc] },
+      { focus: "Quad day", moves: [moves.front, moves.lp, moves.lc, moves.sc] },
+      { focus: "Incline push", moves: [moves.ip, moves.sp, moves.lr, moves.ct] },
+      { focus: "Vertical pull", moves: [moves.pd, moves.low, moves.crf, moves.hc] },
+      { focus: "Hinge day", moves: [moves.rh, moves.ht, moves.le, moves.standcalf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-biceps-hypertrophy-with-incline-and-preacher-curls",
+    name: "Biceps Hypertrophy With Incline and Preacher Curls",
+    goal: "Biceps hypertrophy",
+    equipment: "Full gym with preacher machine",
+    bestFor: "Lifters who want two direct biceps sessions in a four-day split",
+    description: "Compare curls with your arms behind the torso on an incline bench and supported in front on a preacher pad. Both upper days still include presses and pulls.",
+    level: "Intermediate",
+    coaching: "Keep the upper arm quiet on both curls and record the incline and seat position for the next session.",
+    sessions: [
+      { focus: "Incline curl", moves: [moves.ic, moves.dp, moves.mr, moves.lr] },
+      { focus: "Squat", moves: [moves.sq, moves.lp, moves.lc, moves.sc] },
+      { focus: "Preacher curl", moves: [moves.pc, moves.ip, moves.np, moves.face] },
+      { focus: "Hinge", moves: [moves.rd, moves.hack, moves.curl, moves.standcalf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-triceps-hypertrophy-with-a-close-grip-bench-day",
+    name: "Triceps Hypertrophy With a Close-Grip Bench Day",
+    goal: "Triceps hypertrophy",
+    equipment: "Full gym with bench and cable",
+    bestFor: "Lifters moving beyond pushdowns alone",
+    description: "Start with a close-grip press and finish with cable pushdowns. A separate upper session trains elbow extension overhead alongside rows and incline presses.",
+    level: "Intermediate",
+    coaching: "Choose a comfortable grip and repeat the same touch point. Use a smaller weight increment for extensions than for bench presses.",
+    sessions: [
+      { focus: "Close grip", moves: [moves.clbp, moves.sup, moves.lr, moves.tri] },
+      { focus: "Leg day", moves: [moves.lp, moves.rd, moves.le, moves.lc, moves.sc] },
+      { focus: "Overhead extension", moves: [moves.ip, moves.pd, moves.ct, moves.rf, moves.hc] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-5-day-bodybuilding-with-a-dedicated-arm-day",
+    name: "5-Day Bodybuilding With a Dedicated Arm Day",
+    goal: "Biceps and triceps hypertrophy",
+    equipment: "Full gym",
+    bestFor: "Advanced lifters prioritizing arms without dropping leg frequency",
+    description: "Two upper and two lower sessions lead into an arm day. Pair preacher curls with pushdowns, then change the shoulder position for incline curls and overhead extensions.",
+    level: "Advanced",
+    coaching: "Keep direct arm work on the first two upper days modest. Add reps to curls and extensions independently.",
+    sessions: [
+      { focus: "Chest and back", moves: [moves.bp, moves.csr, moves.pec, moves.pd] },
+      { focus: "Quad day", moves: [moves.hack, moves.le, moves.lc, moves.sc] },
+      { focus: "Shoulders and back", moves: [moves.seat, moves.low, moves.lr, moves.rear] },
+      { focus: "Hip day", moves: [moves.rh, moves.ht, moves.ss, moves.standcalf] },
+      { focus: "Arms", moves: [moves.pc, moves.tri, moves.ic, moves.ct, moves.hc] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-cable-arm-hypertrophy-at-one-pulley",
+    name: "Cable Arm Hypertrophy at One Pulley",
+    goal: "Arm hypertrophy",
+    equipment: "Adjustable cable with rope and straight bar",
+    bestFor: "Lifters adding two short arm workouts to an existing routine",
+    description: "Move from a low curl to a high pushdown on the first visit. The second starts overhead and finishes with reverse curls using the same adjustable station.",
+    level: "Intermediate",
+    coaching: "Log attachment and pin position together. Use small changes in resistance and a controlled return.",
+    sessions: [
+      { focus: "Straight bar", moves: [moves.straight, moves.tri, moves.rope] },
+      { focus: "Overhead and reverse", moves: [moves.ct, moves.cc, moves.reverse] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-upper-body-specialization-with-neutral-grip-presses",
+    name: "Upper-Body Specialization With Neutral-Grip Presses",
+    goal: "Arms and upper torso hypertrophy",
+    equipment: "Full gym with neutral-grip attachments",
+    bestFor: "Experienced lifters who prefer palms-in presses and pulls",
+    description: "Use a neutral dumbbell press and neutral pulldown in the same workout. After leg day, open with hammer curls and rope pushdowns.",
+    level: "Advanced",
+    coaching: "Keep the dumbbell grip consistent. Stop each curl before the shoulder moves forward to help the weight up.",
+    sessions: [
+      { focus: "Neutral grip", moves: [moves.neutral, moves.np, moves.csr, moves.lr] },
+      { focus: "Lower body", moves: [moves.lp, moves.rh, moves.lc, moves.cr] },
+      { focus: "Arm priority", moves: [moves.hc, moves.ropeTri, moves.cp, moves.sup, moves.rf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-3-day-full-body-hypertrophy-without-a-squat-rack",
+    name: "3-Day Full-Body Hypertrophy Without a Squat Rack",
+    goal: "Full-body muscle growth",
+    equipment: "Gym machines and dumbbells",
+    bestFor: "Lifters training at gyms with limited rack access",
+    description: "Start the week on the leg press, train a dumbbell hinge at midweek and finish with a hack squat. Each visit also includes a push and a pull.",
+    level: "Intermediate",
+    coaching: "Compare progress on each lower-body station separately. Keep the dumbbell hinge range repeatable before increasing load.",
+    sessions: [
+      { focus: "Leg press", moves: [moves.lp, moves.dp, moves.mr, moves.lc, moves.lr] },
+      { focus: "Dumbbell hinge", moves: [moves.rd, moves.sp, moves.pd, moves.le, moves.hc] },
+      { focus: "Hack squat", moves: [moves.hack, moves.ip, moves.sup, moves.sc, moves.mt] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-4-day-dumbbell-hypertrophy-with-a-single-bench",
+    name: "4-Day Dumbbell Hypertrophy With a Single Bench",
+    goal: "Full-body muscle building",
+    equipment: "Dumbbells and adjustable bench",
+    bestFor: "Home lifters using adjustable dumbbells and a bench",
+    description: "Keep flat pressing and single-arm rows together on one day, then set the bench on an incline for the second upper workout. Lower days alternate squat and hinge priorities.",
+    level: "Intermediate",
+    coaching: "Group bench work by angle to minimize setup. Match both legs on split squats before increasing the weight.",
+    sessions: [
+      { focus: "Flat bench", moves: [moves.dp, moves.dr, moves.lr, moves.hc] },
+      { focus: "Squat priority", moves: [moves.gs, moves.bss, moves.dg, moves.cr] },
+      { focus: "Incline bench", moves: [moves.ip, moves.csr, moves.rf, moves.ic] },
+      { focus: "Hinge priority", moves: [moves.rd, moves.rl, moves.dht, moves.onecalf] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-5-day-torso-and-limbs-bodybuilding-split",
+    name: "5-Day Torso and Limbs Bodybuilding Split",
+    goal: "Balanced hypertrophy",
+    equipment: "Full gym",
+    bestFor: "Advanced lifters who prefer training arms with legs",
+    description: "Train chest and back together, then combine leg work with direct arm work. A fifth, shorter session gives calves and trunk their own place in the week.",
+    level: "Advanced",
+    coaching: "Leave two clean reps on the torso lifts so arm work stays consistent the next day. Keep the last session easy to recover from.",
+    sessions: [
+      { focus: "Torso A", moves: [moves.bp, moves.trow, moves.cf, moves.np] },
+      { focus: "Limbs A", moves: [moves.sq, moves.lc, moves.pc, moves.tri] },
+      { focus: "Torso B", moves: [moves.ip, moves.low, moves.sp, moves.rear] },
+      { focus: "Limbs B", moves: [moves.rh, moves.lp, moves.hc, moves.ct] },
+      { focus: "Calves and trunk", moves: [moves.sc, moves.pall, moves.db] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-6-day-bodybuilding-with-alternating-free-weights-and-machines",
+    name: "6-Day Bodybuilding With Alternating Free Weights and Machines",
+    goal: "Full-body hypertrophy",
+    equipment: "Full gym",
+    bestFor: "Experienced lifters who like a different setup for the second rotation",
+    description: "Use barbells and dumbbells through the first push, pull and legs rotation. Switch to fixed-path machines for all three sessions in the second half of the week.",
+    level: "Advanced",
+    coaching: "Compare each lift only with its own previous-week result. Keep the free-weight and machine loads in separate log entries.",
+    sessions: [
+      { focus: "Free push", moves: [moves.bp, moves.seat, moves.lr, moves.de] },
+      { focus: "Free pull", moves: [moves.csr, moves.dr, moves.rf, moves.bc] },
+      { focus: "Free legs", moves: [moves.sq, moves.rd, moves.rl, moves.cr] },
+      { focus: "Machine push", moves: [moves.cp, moves.sp, moves.pec, moves.mt] },
+      { focus: "Machine pull", moves: [moves.pd, moves.sup, moves.rear, moves.pc] },
+      { focus: "Machine legs", moves: [moves.hack, moves.lc, moves.le, moves.sc] },
+    ],
+  },
+  {
+    hypertrophy: true,
+    slug: "gym-log-4-day-powerbuilding-with-hypertrophy-accessories",
+    name: "4-Day Powerbuilding With Hypertrophy Accessories",
+    goal: "Strength and muscle growth",
+    equipment: "Full gym with rack",
+    bestFor: "Experienced barbell lifters who enjoy heavier opening sets",
+    description: "Open each session with a lower-rep barbell lift. Follow it with a higher-rep variation of the same pattern and finish with supporting exercises.",
+    level: "Advanced",
+    coaching: "Choose a separate lighter load for the second movement. Keep the main lift steady while adding reps to the supporting work.",
+    sessions: [
+      { focus: "Bench and dumbbells", moves: [moves.bp, moves.dp, moves.mr, moves.rear] },
+      { focus: "Squat and press", moves: [moves.sq, moves.lp, moves.lc, moves.sc] },
+      { focus: "Overhead and machine", moves: [moves.op, moves.sp, moves.np, moves.cc] },
+      { focus: "Hinge and dumbbells", moves: [moves.rh, moves.rd, moves.le, moves.ab] },
+    ],
+  },
 ];
 
 function schedule(days: number) {
   if (days === 2) return [0, 3];
   if (days === 3) return [0, 2, 4];
   if (days === 4) return [0, 1, 3, 4];
+  if (days === 5) return [0, 1, 3, 4, 5];
+  if (days === 6) return [0, 1, 2, 3, 4, 5];
   throw new Error("Missing compact plan schedule");
 }
 
-export const compactPrograms: Program[] = plans.map(({ sessions, coaching, ...plan }) => ({
-  ...plan, category: "Gym Log Originals", days: sessions.length,
+export const compactPrograms: Program[] = plans.map(({ sessions, coaching, hypertrophy, ...plan }) => ({
+  ...plan, category: hypertrophy ? "Hypertrophy" : "Gym Log Originals", days: sessions.length,
   structure: sessions.map((s, i) => `Day ${i + 1}: ${s.focus}`),
   notes: (coaching ? coaching + " " : "") + "Four weeks including a lighter fourth week. Session times are estimates. Allow extra time for setup and recovery.",
 }));
 
-function prescription([name, reps, seconds, notes = ""]: Movement, week: number) {
+function prescription([name, reps, seconds, notes = ""]: Movement, week: number, workingSets = 2) {
   const timed = reps.endsWith("sec");
-  const sets = week === 4 || reps === "300 sec" ? 1 : 2;
+  const sets = week === 4 || reps === "300 sec" ? 1 : workingSets;
   const rest = seconds + " sec";
   const targets: SetTarget[] = Array.from({ length: sets }, () => ({
     type: "normal", reps, rest, load: "",
@@ -839,9 +1291,13 @@ function prescription([name, reps, seconds, notes = ""]: Movement, week: number)
 
 export const compactBlocks: Record<string, SpecificProgram> = Object.fromEntries(plans.map(p => {
   const offsets = schedule(p.sessions.length);
-  const minutes = p.coaching ? (p.level === "Intermediate" ? "25–35" : "20–30") : p.name.startsWith("20-Minute") ? "20" : p.name.startsWith("25-Minute") ? "25" :
+  const longest = Math.max(...p.sessions.map(session => session.moves.length));
+  const minutes = p.hypertrophy ? (longest === 3 ? "25–35" : longest === 4 ? "35–50" : "40–60") :
+    p.coaching ? (p.level === "Intermediate" ? "25–35" : "20–30") : p.name.startsWith("20-Minute") ? "20" : p.name.startsWith("25-Minute") ? "25" :
     p.sessions.some(s => s.moves.length === 4) ? "25–35" : "20–30";
-  const progression = p.coaching
+  const progression = p.hypertrophy
+    ? "Week 1: find loads that leave three clean reps in reserve. Weeks 2–3: add reps within the range while leaving two in reserve. When all sets reach the top, increase resistance slightly on loaded lifts and return to the lower end. " + p.coaching + " Week 4: use one lighter set per lift with four reps in reserve."
+    : p.coaching
     ? "Week 1: start at the low end of each range with three reps in reserve. Weeks 2–3: add a rep or a few seconds within the range when form is steady. " + p.coaching + " Week 4: reduce to one easy set per movement and shorten holds if needed."
     : "Week 1: choose an easy starting load and the low end of each range. Weeks 2–3: add a rep or a few seconds within the range while keeping technique steady. Increase resistance only when all sets reach the top comfortably. With fixed weights, slow the lowering phase instead. Keep any warm-up cardio easy. Week 4: use one easy set per exercise.";
   return [p.slug, {
@@ -854,7 +1310,8 @@ export const compactBlocks: Record<string, SpecificProgram> = Object.fromEntries
         (week === 4 ? "Recovery week. Reduce load and keep holds comfortable." :
           week === 1 ? "Start near the bottom of each range and leave three reps in reserve." :
           "Add reps within the target range only if you can leave two reps in reserve."),
-      exercises: s.moves.map(move => prescription(move, week)),
+      // Prioritize the opening pair without adding sets to every accessory.
+      exercises: s.moves.map((move, index) => prescription(move, week, p.hypertrophy && index < 2 ? 3 : 2)),
     }))),
   }];
 }));

@@ -7,10 +7,17 @@ const {MASTER_EXERCISE_NAMES:EXERCISES,MASTER_EXERCISES,EXERCISE_ALIAS_GROUPS,ca
 const {readPrescription,writePrescription,validatePrescriptionLines,prescriptionDraft}=require("../app/lib/structuredCoaching.ts");
 const {structuredProgramImport}=require("../app/lib/structuredProgramImport.ts");
 const {parseStructuredFromNotes,compileStructuredBlock}=require("../app/lib/structuredNotes.ts");
+const {compactBlocks}=require("../app/lib/compactPlans.ts");
+const {programIntros}=require("../app/lib/programIntros.ts");
 const catalog=new Map(PROGRAMS.map(p=>[p.slug,p]));
 assert.equal(catalog.size,PROGRAMS.length,"Duplicate catalog slug");
+for (const [slug, intro] of Object.entries(programIntros)) {
+  assert.equal(catalog.get(slug)?.description, intro, slug+" missing reviewed introduction");
+}
+assert.equal(new Set(Object.values(programIntros)).size,Object.keys(programIntros).length);
+assert.ok(PROGRAMS.every(p=>p.description.trim()!==p.name && !p.description.includes("Use it as a starting point for organizing")));
 let sessions=0,sets=0;
-for(const [slug,block] of Object.entries(ORIGINAL_PROGRAM_BLOCKS)){
+for(const [slug,block] of Object.entries({...ORIGINAL_PROGRAM_BLOCKS,...compactBlocks})){
  const program=catalog.get(slug);assert.ok(program,slug+" missing from catalog");
  assert.equal(block.workouts.length,program.days*(slug==="deload-strength-week"?1:4),slug+" session count");
  const offsets=block.workouts.map(w=>w.offsetDays);

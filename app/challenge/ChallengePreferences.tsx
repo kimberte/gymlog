@@ -5,8 +5,8 @@ import ChallengeIcon from './ChallengeIcon';
 import {CATALOG,DEFAULT,EQUIPMENT,LEVELS,LIMITS,alternatives,type Preference} from '../lib/challenge/catalog';
 import {CAPABILITY_QUESTIONS,capabilityDefaults,normalizeCapabilities,type CapabilityKey} from '../lib/challenge/capabilities';
 
-export type Profile=Preference&{timezone:string;alias:string|null;public_rank:boolean;daily_email:boolean;daily_push:boolean};
-export const initialProfile=():Profile=>({...DEFAULT,capabilities:{},timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',alias:null,public_rank:false,daily_email:true,daily_push:true});
+export type Profile=Preference&{timezone:string;alias:string|null;public_rank:boolean;daily_email:boolean;daily_push:boolean;evening_reminder:boolean};
+export const initialProfile=():Profile=>({...DEFAULT,capabilities:{},timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',alias:null,public_rank:false,daily_email:true,daily_push:true,evening_reminder:true});
 const equipLabel={bands:'Resistance bands',dumbbells:'Dumbbells',pullup_bar:'Pull-up bar'};
 const limitLabel={floor:'Floor exercises',jumping:'Jumping / impact',knees:'Knee-heavy movements',wrists:'Weight on wrists / gripping',overhead:'Overhead movements',standing:'Standing exercises'};
 const levelDescription={beginner:'Easy variations',intermediate:'Moderate targets',advanced:'Full movements',expert:'Higher targets'};
@@ -42,7 +42,7 @@ export default function ChallengePreferences({value,existing,onSave,busy}:{value
    {customCount>0&&<button type="button" className="glc-reset-movements" onClick={resetMovements}>Reset movement preferences to level defaults</button>}
  </>;
  const preferences=<>
-    <fieldset><legend>Daily reminders</legend><label className="glc-option"><input type="checkbox" checked={p.daily_email} onChange={e=>setP({...p,daily_email:e.target.checked})}/>Email me when a challenge drops</label><label className="glc-option"><input type="checkbox" checked={p.daily_push} onChange={e=>setP({...p,daily_push:e.target.checked})}/>Send a push alert when a challenge drops</label><small>Push requires a registered device. <Link href="/settings">Manage device notifications</Link>.</small></fieldset>
+    <fieldset><legend>Daily notifications</legend><label className="glc-option"><input type="checkbox" checked={p.daily_email} onChange={e=>setP({...p,daily_email:e.target.checked})}/>Email alerts</label><label className="glc-option"><input type="checkbox" checked={p.daily_push} onChange={e=>setP({...p,daily_push:e.target.checked})}/>Push alerts</label><label className="glc-option"><input type="checkbox" checked={p.evening_reminder!==false} onChange={e=>setP({...p,evening_reminder:e.target.checked})}/>Remind me at 5 PM if my challenge is incomplete</label><small>New challenges drop at 5 AM local time; the optional evening reminder uses your selected alert channels. Push requires a registered device. <Link href="/settings">Manage device notifications</Link>.</small></fieldset>
     <fieldset><legend>Your daily time zone</legend><label className="glc-field">Time zone<input value={p.timezone} disabled={existing} onChange={e=>setP({...p,timezone:e.target.value})} required/></label><small>Fixed after joining for fair daily scoring.</small></fieldset>
     <fieldset><legend>Leaderboard (optional)</legend><label className="glc-option"><input type="checkbox" checked={p.public_rank} onChange={e=>setP({...p,public_rank:e.target.checked})}/>Show my challenge username and scores</label>{p.public_rank&&<label className="glc-field">Challenge username<input autoComplete="off" value={p.alias??''} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required onChange={e=>setP({...p,alias:e.target.value})}/></label>}<small>Your email and activity history stay private.</small></fieldset>
  </>;

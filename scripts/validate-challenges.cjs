@@ -114,3 +114,10 @@ for(const route of ['deliver','deliver-push']){
  assert(source.includes('GET(request:Request){return deliver(request,process.env.CRON_SECRET);}')&&source.includes('POST(request:Request){return deliver(request,process.env.COACH_NOTIFICATION_WORKER_SECRET);}')&&source.includes('timingSafeEqual(provided,expected)'));
 }
 console.log('Notification cron configuration and separate worker authentication verified.');
+
+const {reminderWindow,incompleteReminder,noticeReceiptChannel,noticeEmailKey,noticePushTag}=load('app/lib/challenge/noticeCopy.ts');
+assert(!reminderWindow(16));assert(reminderWindow(17));assert(reminderWindow(20));assert(!reminderWindow(21));assert(!reminderWindow(0));
+assert(incompleteReminder('reminder',0).body.includes('still open'));assert(incompleteReminder('reminder',3).body.includes('3 of 5'));assert(incompleteReminder('reminder',3).body.includes('2 to go'));
+assert.equal(noticeEmailKey('test','2027-01-01','drop'),'challenge-test-2027-01-01');assert.notEqual(noticeEmailKey('test','2027-01-01','drop'),noticeEmailKey('test','2027-01-01','reminder'));
+assert.notEqual(noticePushTag('2027-01-01','drop'),noticePushTag('2027-01-01','reminder'));assert.equal(noticeReceiptChannel('push','reminder'),'reminder_push');assert.equal(noticeReceiptChannel('email','drop'),'email');
+console.log('Evening reminder window, copy and independent daily delivery keys verified.');

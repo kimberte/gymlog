@@ -6,10 +6,10 @@ import {normalizeCapabilities,validCapabilities} from '../../lib/challenge/capab
 import {historyCutoff,historyPage,HISTORY_PAGE_SIZE,type HistoryRow} from '../../lib/challenge/history';
 import {EMPTY_STATS} from '../../lib/challenge/stats';
 export const dynamic='force-dynamic';
-type Profile=Preference&{timezone:string;alias:string|null;public_rank:boolean;daily_email:boolean;daily_push:boolean};
+type Profile=Preference&{timezone:string;alias:string|null;public_rank:boolean;daily_email:boolean;daily_push:boolean;evening_reminder:boolean};
 type Day={day:string;title:string;tasks:Activity[];original_tasks:Activity[];mask:number;revision:number};
 const profiles='gl_challenge_profiles',days='gl_challenge_days',schedule='gl_challenge_schedule';
-const profileFields='level,equipment,limits,excluded,capabilities,timezone,alias,public_rank,daily_email,daily_push';
+const profileFields='level,equipment,limits,excluded,capabilities,timezone,alias,public_rank,daily_email,daily_push,evening_reminder';
 async function getProfile(db:SupabaseClient,userId:string):Promise<Profile|null>{const {data,error}=await db.from(profiles).select(profileFields).eq('user_id',userId).maybeSingle();if(error)throw error;return data?{...data,capabilities:normalizeCapabilities(data.capabilities)} as Profile:null;}
 async function getDay(db:SupabaseClient,userId:string,day:string):Promise<Day|null>{const {data,error}=await db.from(days).select('day,title,tasks,original_tasks,mask,revision').eq('user_id',userId).eq('day',day).maybeSingle();if(error)throw error;return data as Day|null;}
 async function state(db:SupabaseClient,userId:string){
@@ -43,11 +43,11 @@ export async function POST(req:Request){
  if(body?.action==='profile'){
   const input=body.profile;const old=await getProfile(db,user.id);
   if(!input||!validCapabilities(input.capabilities)||!validPreference({...input,capabilities:normalizeCapabilities(input.capabilities)}))return reply({error:'Choose a valid level and at least five compatible movements.'},400);const p={...input,capabilities:normalizeCapabilities(input.capabilities)} as Profile;
-  if(!validZone(old?.timezone??p.timezone)||typeof p.public_rank!=='boolean'||typeof p.daily_email!=='boolean'||typeof p.daily_push!=='boolean')return reply({error:'Choose a valid level, time zone and at least five compatible movements.'},400);
+  if(!validZone(old?.timezone??p.timezone)||typeof p.public_rank!=='boolean'||typeof p.daily_email!=='boolean'||typeof p.daily_push!=='boolean'||(p.evening_reminder!==undefined&&typeof p.evening_reminder!=='boolean'))return reply({error:'Choose a valid level, time zone and at least five compatible movements.'},400);
   // Alias is independent of account email and is never inferred from the user name.
   const alias=typeof p.alias==='string'?p.alias.trim().toLowerCase()||null:null;
   if((alias&&!/^[a-z0-9_]{3,24}$/.test(alias))||(p.public_rank&&!alias))return reply({error:'Use a 3–24 character username (letters, digits, underscore).'},400);
-  const values={level:p.level,equipment:[...new Set(p.equipment)],limits:[...new Set(p.limits)],excluded:[...new Set(p.excluded)],capabilities:p.capabilities,timezone:old?.timezone??p.timezone,alias,public_rank:p.public_rank,daily_email:p.daily_email,daily_push:p.daily_push,updated_at:new Date().toISOString()};
+  const values={level:p.level,equipment:[...new Set(p.equipment)],limits:[...new Set(p.limits)],excluded:[...new Set(p.excluded)],capabilities:p.capabilities,timezone:old?.timezone??p.timezone,alias,public_rank:p.public_rank,daily_email:p.daily_email,daily_push:p.daily_push,evening_reminder:p.evening_reminder??old?.evening_reminder??true,updated_at:new Date().toISOString()};
   const {error}=old?await db.from(profiles).update(values).eq('user_id',user.id):await db.from(profiles).insert({...values,user_id:user.id});
   if(error?.code==='23505')return reply({error:'That username is unavailable, or your setup has already been saved. Reload and try again.'},409);if(error)throw error;
   return reply(await state(db,user.id));

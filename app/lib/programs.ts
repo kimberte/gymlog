@@ -1,3 +1,4 @@
+import { programIntros } from "./programIntros";
 import {MIND_BODY_PROGRAMS} from "./mindBodyPrograms";
 import { EXTRA_PROGRAMS } from "./additionalPrograms";
 import { EXTRA_PROGRAMS_2 } from "./additionalPrograms2";
@@ -171,7 +172,7 @@ const rows:[string,string,string,number,Program["level"],string,string][] = [
 ["gym-log-four-day-upper-priority-maintenance","Gym Log 4-Day Upper Priority with Lower Maintenance","Gym Log Originals",4,"Intermediate","Three upper-focused exposures and one dedicated lower day","Full gym"],
 ["gym-log-four-day-lower-priority-maintenance","Gym Log 4-Day Lower Priority with Upper Maintenance","Gym Log Originals",4,"Intermediate","Three lower-focused sessions and one upper maintenance day","Full gym"],
 ];
-const desc=(r:typeof rows[number])=>`${r[1]} is a ${r[3]}-day ${r[2].toLowerCase()} training approach focused on ${r[5].toLowerCase()}. Use it as a starting point for organizing and tracking consistent training.`;
+const desc=(r:typeof rows[number])=>programIntros[r[0]] ?? r[1];
 const structure=(r:typeof rows[number])=>r[2]==='Strength'||r[2]==='Powerlifting'?['Primary compound lifts','Supplemental strength work','Accessory exercises','Progressive loading']:r[2]==='Hypertrophy'||r[2]==='Bodybuilding'||r[2]==='Powerbuilding'?['Main movement patterns','Hypertrophy-focused work','Accessory exercises','Manage weekly volume']:['Full-body or split training','Strength or conditioning work','Progress gradually','Adjust around recovery'];
 const seasonalBeginnerProgram:Program = {
   slug:"gym-log-beginner",

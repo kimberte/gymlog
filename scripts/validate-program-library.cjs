@@ -35,7 +35,7 @@ for(const [slug,block] of Object.entries({...ORIGINAL_PROGRAM_BLOCKS,...compactB
   sessions++;sets+=n;
  }
 }
-console.log("Validated "+Object.keys(ORIGINAL_PROGRAM_BLOCKS).length+" dedicated blocks, "+sessions+" sessions, "+sets+" sets; "+catalog.size+" catalog entries.");
+console.log("Validated "+(Object.keys(ORIGINAL_PROGRAM_BLOCKS).length+Object.keys(compactBlocks).length)+" dedicated blocks, "+sessions+" sessions, "+sets+" sets; "+catalog.size+" catalog entries.");
 
 // Duration regressions: no fabricated actuals, same serialization and reporting semantics on both sides.
 const {defaultExercisePrescription,defaultTimedTarget,isTimedTarget,formatDuration,validActual,suggestedActual,actualSetRows,actualLiftText}=require("../app/lib/structuredCoaching.ts");

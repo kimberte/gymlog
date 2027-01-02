@@ -849,7 +849,7 @@ function advanceFocus(idx:number){
   setManuallyOpen(key||null);setExerciseMenu(null);
   const group=focusGroups.find(g=>g.key===key);
   if(group)requestAnimationFrame(()=>{
-    editorContentRef.current?.querySelector<HTMLElement>('.personal-exercise-list > [data-gl-sort-item="'+group.first+'"]')?.scrollIntoView({block:"nearest"});
+    editorContentRef.current?.querySelector<HTMLElement>('.personal-exercise-list > [data-gl-sort-item="'+group.first+'"]')?.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
   });
 }
 function swapButton(indices:number[]){

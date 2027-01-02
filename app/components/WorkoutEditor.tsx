@@ -1,4 +1,6 @@
 "use client";
+import {WorkoutActions,type Action} from "./WorkoutActions";
+import {resolved,clock,restSeconds,nextOpen,replaceRemaining} from "../lib/workoutFocus";
 import {useAppLanguage} from "../lib/interfaceLanguage";
 
 import {firstCompletion} from "../lib/programJourney";
@@ -762,7 +764,7 @@ function toggleRowCompleted(idx: number) {
   const filled=(coached||row.planned)?suggestedActual(row):defaultActualUnit(row);
   if(!row.completed&&!validActual(filled)){toast("Enter actual reps or duration (up to 24 hours), and select a unit for any weight.");return;}
   updateActiveStructuredRow(idx,row.completed?{completed:false}:{...filled,completed:true,skipped:false});
-  if(!row.completed){if(row.block){const same=activeStructured.rows.filter((r,i)=>i!==idx&&r.block?.id===row.block?.id&&r.blockRound===row.blockRound);if(same.every(r=>r.completed||r.skipped))beginRest(String(row.block.restSeconds)+" sec");}else beginRest(row.targetRest);}
+  if(!row.completed){advanceFocus(idx);if(row.block){const same=activeStructured.rows.filter((r,i)=>i!==idx&&r.block?.id===row.block?.id&&r.blockRound===row.blockRound);if(same.every(resolved))beginRest(restFor(row)+" sec");}else beginRest(restFor(row)+" sec");}
 }
 
 function parseNumeric(val: any): number {
@@ -808,6 +810,106 @@ function groupRowsByExercise(rows: StructuredExerciseRow[]): ExerciseGroup[] {
 }
 
 const activeCollapsed = collapsedByEntryId[activeId] ?? {};
+const [action,setAction]=useState<Action|null>(null);
+const [focusPref,setFocusPref]=useState<boolean|null>(null);
+const [manuallyOpen,setManuallyOpen]=useState<string|null>(null);
+const [restOverrides,setRestOverrides]=useState<Record<string,number>>({});
+const [undoSwap,setUndoSwap]=useState<{before:StructuredExerciseRow[];after:StructuredExerciseRow[];title:string}|null>(null);
+useEffect(()=>{
+  setManuallyOpen(null);setAction(null);setUndoSwap(null);
+  if(!demoMode)try{
+    const value=localStorage.getItem("gl-focus-mode");
+    setFocusPref(value===null?null:value==="on");
+  }catch{}
+},[activeId,date,demoMode]);
+const focusGroups=exerciseCards(plannedRows).map(card=>({
+  key:card.g?.key??"block:"+plannedRows[card.first].block!.id,
+  indices:card.blockIndices??card.g!.indices, first:card.first
+}));
+const focusMode=(focusPref??plannedRows.some(r=>r.planned||r.block))&&focusGroups.length>1&&!active?.completedAt;
+const currentFocus=manuallyOpen!==null&&(!manuallyOpen||focusGroups.some(g=>g.key===manuallyOpen))?manuallyOpen:nextOpen(focusGroups,plannedRows);
+const collapsed=(key:string)=>focusMode?currentFocus!==key:!!activeCollapsed[key];
+function toggleCard(key:string){
+  setExerciseMenu(null);
+  if(focusMode)setManuallyOpen(currentFocus===key?"":key);
+  else setCollapsed(key,!activeCollapsed[key]);
+}
+function changeFocus(){
+  const enabled=!focusMode;
+  setFocusPref(enabled);setManuallyOpen(null);setExerciseMenu(null);
+  setCollapsedByEntryId(prev=>({...prev,[activeId]:{}}));
+  if(!demoMode)try{localStorage.setItem("gl-focus-mode",enabled?"on":"off")}catch{}
+}
+function advanceFocus(idx:number){
+  if(!focusMode)return;
+  const at=focusGroups.findIndex(g=>g.indices.includes(idx));
+  if(at<0||focusGroups[at].indices.some(i=>i!==idx&&!resolved(plannedRows[i])))return;
+  const rows=plannedRows.map((r,i)=>i===idx?{...r,completed:true}:r);
+  const key=nextOpen(focusGroups,rows,at);
+  setManuallyOpen(key||null);setExerciseMenu(null);
+  const group=focusGroups.find(g=>g.key===key);
+  if(group)requestAnimationFrame(()=>{
+    editorContentRef.current?.querySelector<HTMLElement>('.personal-exercise-list > [data-gl-sort-item="'+group.first+'"]')?.scrollIntoView({block:"nearest"});
+  });
+}
+function swapButton(indices:number[]){
+  const pending=indices.filter(i=>!resolved(plannedRows[i]));
+  if(!pending.length||active?.completedAt)return null;
+  const row=plannedRows[pending[0]],timed=isTimedTarget(row.targetReps);
+  if(!row.name||pending.some(i=>isTimedTarget(plannedRows[i].targetReps)!==timed))return null;
+  const allowed=coached?[row.prescribedName,...(row.alternatives||[])].filter((v):v is string=>
+    !!v&&v!==row.name&&pending.every(i=>plannedRows[i].prescribedName===v||plannedRows[i].alternatives?.includes(v))):undefined;
+  if(coached&&!allowed?.length)return null;
+  return <button type="button" className={row.block?"gl-block-swap":undefined} aria-label={"Swap "+row.name} onClick={()=>{
+    setExerciseMenu(null);
+    setAction({kind:"swap",indices:pending,name:row.name,allowed,timed,existing:plannedRows.map(r=>r.name)});
+  }}>{uiText("Swap")}</button>;
+}
+function swapRemaining(name:string){
+  if(action?.kind!=="swap"||active?.completedAt)return;
+  const after=replaceRemaining(plannedRows,action.indices,name,coached);
+  if(after.every((row,i)=>row===plannedRows[i]))return;
+  setUndoSwap({before:plannedRows,after,title:action.name});
+  updateActiveStructured({rows:after});
+  if(!plannedRows[action.indices[0]].block)setManuallyOpen(normalizeExerciseKey(name));
+  setAction(null);
+}
+function restKey(row:StructuredExerciseRow){
+  return activeId+"|"+(row.block?"block:"+row.block.id:normalizeExerciseKey(row.prescribedName||row.name));
+}
+function restFor(row:StructuredExerciseRow){
+  return restOverrides[restKey(row)]??row.block?.restSeconds??restSeconds(row.targetRest);
+}
+function restButton(indices:number[]){
+  const pending=indices.filter(i=>!resolved(plannedRows[i]));
+  if(active?.completedAt||!pending.length)return null;
+  const row=plannedRows[pending[0]],seconds=restFor(row);
+  const title=row.block?blockLabel(row.block):row.name;
+  return <button type="button" aria-label={"Edit rest for "+title} onClick={()=>setAction({
+    kind:"rest",seconds,key:restKey(row),indices:pending,
+    label:title+" · "+(row.block?"After each remaining round":"After each remaining set")+(coached?". This session only. Your coach’s targets stay unchanged.":". Applies to this workout only.")
+  })}>{uiText("Rest")} {pending.some(i=>restFor(plannedRows[i])!==seconds)?"varies":seconds?clock(seconds):"off"}</button>;
+}
+function applyRest(seconds:number){
+  if(action?.kind!=="rest")return;
+  if(action.indices&&action.key){
+    const key=action.key;
+    if(coached)setRestOverrides(prev=>({...prev,[key]:seconds}));
+    else {
+      const selected=new Set(action.indices);
+      updateActiveStructured({rows:plannedRows.map((row,i)=>{
+        if(row.block&&restKey(row)===key)return {...row,block:{...row.block,restSeconds:seconds}};
+        if(!selected.has(i))return row;
+        return {...row,targetRest:seconds+" sec"};
+      })});
+    }
+  }else if(restVisible){
+    if(seconds===0)dismissRest();
+    else beginRest(seconds+" sec");
+  }
+  setAction(null);
+}
+
 
 function setCollapsed(key: string, next: boolean) {
   setCollapsedByEntryId((prev) => ({
@@ -880,7 +982,7 @@ function exerciseGroupVolume(indices: number[]) {
 }
 
   function removeActiveStructuredRow(idx: number) {
-    const row=activeStructured.rows[idx];if(row&&(row.block||row.planned&&coached)){updateActiveStructuredRow(idx,{skipped:!row.skipped,completed:false});return;}
+    const row=activeStructured.rows[idx];if(row&&(row.block||row.planned)){if(!resolved(row))advanceFocus(idx);updateActiveStructuredRow(idx,{skipped:!row.skipped,completed:false});return;}
     if(row?.completed&&!window.confirm("Remove this logged set?"))return;
     const nextRows = (activeStructured.rows || []).filter((_, i) => i !== idx);
     updateActiveStructured({ rows: nextRows });
@@ -1644,7 +1746,7 @@ return (
         >
           
           {futureCompletionBlocked&&coached&&<p className="future-completion-hint">You can log and edit this workout now. Mark it complete on or after {formatDisplayDate(date)}.</p>}
-          {restVisible&&<div className="structured-rest-timer" data-live-workout-rest={!demoMode}><div><strong role="status">{uiText(restLeft>0?workoutRest&&!workoutRest.running?"Rest paused":"Rest timer":"Rest complete")}</strong><span role="timer" aria-live="off">{Math.floor(restLeft/60)}:{String(restLeft%60).padStart(2,"0")}</span></div><button type="button" onClick={()=>changeRest(-15)}>−15s</button><button type="button" onClick={()=>changeRest(15)}>+15s</button><button type="button" onClick={dismissRest}>{uiText(restLeft?"Skip":"Dismiss")}</button></div>}
+          {restVisible&&<div className="structured-rest-timer" data-live-workout-rest={!demoMode}><div><strong role="status">{uiText(restLeft>0?workoutRest&&!workoutRest.running?"Rest paused":"Rest timer":"Rest complete")}</strong><button type="button" className="gl-clock" aria-label={"Edit remaining rest "+clock(restLeft)} onClick={()=>setAction({kind:"rest",seconds:restLeft,label:"Set the time left on this break. The next rest stays as planned."})}>{clock(restLeft)} ✎</button></div><button type="button" aria-label="Subtract one minute" onClick={()=>changeRest(-60)}>−1m</button><button type="button" onClick={()=>changeRest(-15)}>−15s</button><button type="button" onClick={()=>changeRest(15)}>+15s</button><button type="button" onClick={dismissRest}>{uiText(restLeft?"Skip":"Dismiss")}</button></div>}
           {/* Editor mode toggle */}
           {coached?<div className="workout-format-row"><p className="workout-mode-label">{uiText("Trainer-assigned · Structured workout")}</p>{active?.completedAt&&<span className="workout-completion-status">{uiText("✓ Completed")}</span>}{futureCompletionBlocked&&<span className="workout-scheduled-status">{uiText("Scheduled")}</span>}</div>:<div className="workout-format-row"
             style={{
@@ -1783,10 +1885,18 @@ return (
     </div>
   </div>}
 
+  {focusGroups.length>1&&!active?.completedAt&&<div className="gl-focus-bar">
+    <small>{focusMode?"Focus · one group at a time":"All exercises"}</small>
+    <button type="button" onClick={changeFocus}>{focusMode?uiText("Show all sets"):uiText("Focus mode")}</button>
+  </div>}
+  {undoSwap&&undoSwap.after===plannedRows&&<div className="gl-focus-bar" role="status"><small>Replaced {undoSwap.title}</small><button type="button" onClick={()=>{updateActiveStructured({rows:undoSwap.before});setUndoSwap(null);setManuallyOpen(null)}}>Undo swap</button></div>}
   <div className="personal-exercise-list" data-gl-sort-list style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
     {coached&&!activeStructured.rows.length&&<div className="workout-empty-state"><strong>{uiText("No exercises yet")}</strong><span>{uiText(coached?"Add a set or exercise to this workout.":"Build a plan above, or use Quick log exercise to start tracking a set.")}</span></div>}
-    {(()=>{const rows=activeStructured.rows||[];const display=exerciseCards(rows);return display.map(({g,blockIndices,first})=>{if(blockIndices){const block=rows[first].block!;const rounds=Array.from(new Set(blockIndices.map(i=>rows[i].blockRound||1))).sort((a,b)=>a-b);return <section key={"block-"+block.id} data-gl-sort-item={first} className="structured-exercise-card structured-training-block"><header><div className="personal-block-title">{personal&&!active?.completedAt&&display.length>1&&<DragHandle className="gl-sort-exercise-handle" index={first} label={blockLabel(block)} onMove={moveExerciseCard}/>}<strong>{blockLabel(block)}</strong></div><small>{rounds.length} rounds · {block.restSeconds}s rest after each round</small>{personal&&<button type="button" className="personal-secondary" disabled={!!active?.completedAt} onClick={()=>openPersonalPlan(blockIndices)}>{uiText("Edit group targets")}</button>}</header>{rounds.map(round=>{const indices=blockIndices.filter(i=>(rows[i].blockRound||1)===round);return <div key={round} className="structured-block-round"><strong>{uiText("Round")} {round} · {indices.filter(i=>rows[i].completed&&!rows[i].skipped).length}/{indices.length} complete</strong>{indices.map(i=>{const r=(coached||rows[i].planned)?suggestedActual(rows[i]):defaultActualUnit(rows[i]);return <div key={i} className="structured-block-movement"><div><b>{r.name}</b><small>{uiText("No target")==="No target"?"Target:":"Objetivo:"} {[r.targetReps,r.targetLoad,r.note].filter(Boolean).join(" · ")}</small></div><div className={"structured-block-inputs"+(isTimedTarget(r.targetReps)?" structured-timed-block-inputs":"")}><button type="button" className="structured-set-check" aria-pressed={!!r.completed} aria-label={(r.completed?"Mark incomplete: ":"Mark complete: ")+r.name+", round "+round} onClick={()=>toggleRowCompleted(i)}>{r.completed?"✓":r.skipped?"–":""}</button>{isTimedTarget(r.targetReps)?<DurationFields label={r.name+" round "+round} value={r.reps} onChange={v=>updateActiveStructuredRow(i,{reps:v,repsEdited:true})}/>:<label>{uiText("Reps")}<input inputMode="numeric" value={r.reps||""} onChange={ev=>updateActiveStructuredRow(i,{reps:sanitizeIntInput(ev.target.value),repsEdited:true})}/></label>}<label>{uiText(isTimedTarget(r.targetReps)?"Optional weight":"Weight")}<input inputMode="decimal" value={r.weight||""} onChange={ev=>updateActiveStructuredRow(i,{weight:sanitizeDecimalInput(ev.target.value),weightEdited:true,unit:r.unit||"lb"})}/></label><label>{uiText("Unit")}<select value={r.unit||""} onChange={ev=>updateActiveStructuredRow(i,{unit:ev.target.value as StructuredExerciseRow["unit"],unitEdited:true})}>{!r.unit&&<option value="">{uiText("Unit")}</option>}<option value="lb">lb</option><option value="kg">kg</option></select></label><button type="button" aria-label={uiText(r.skipped?"Restore set":"Skip set")} onClick={()=>removeActiveStructuredRow(i)}>{r.skipped?"↶":"–"}</button></div></div>})}</div>})}</section>;}if(!g)return null;
-      const isCollapsed = Boolean(activeCollapsed[g.key]); const groupTimed=g.indices.every(i=>isTimedTarget(rows[i].targetReps)); const groupAnyTimed=g.indices.some(i=>isTimedTarget(rows[i].targetReps)); const canSwitch=!active?.completedAt&&g.indices.every(i=>canEditPrescription(rows[i])&&(!coached||!rows[i].planned));
+    {(()=>{const rows=activeStructured.rows||[];const display=exerciseCards(rows);return display.map(({g,blockIndices,first})=>{if(blockIndices){const block=rows[first].block!;const blockKey="block:"+block.id;const closed=collapsed(blockKey);const rounds=Array.from(new Set(blockIndices.map(i=>rows[i].blockRound||1))).sort((a,b)=>a-b);return <section key={"block-"+block.id} data-gl-sort-item={first} className="structured-exercise-card structured-training-block"><header><div className="personal-block-title">{personal&&!active?.completedAt&&display.length>1&&<DragHandle className="gl-sort-exercise-handle" index={first} label={blockLabel(block)} onMove={moveExerciseCard}/>}<button className="gl-card-title" type="button" aria-expanded={!closed} onClick={()=>toggleCard(blockKey)}>{closed?"▸":"▾"} {blockLabel(block)}</button></div>
+ <small>{rounds.filter(n=>blockIndices.filter(i=>(rows[i].blockRound||1)===n).every(i=>resolved(rows[i]))).length}/{rounds.length} rounds · {Array.from(new Set(blockIndices.map(i=>rows[i].name))).join(" + ")}</small>
+ {!closed&&restButton(blockIndices)}
+ {!closed&&personal&&<button type="button" className="personal-secondary" disabled={!!active?.completedAt} onClick={()=>openPersonalPlan(blockIndices)}>{uiText("Edit group targets")}</button>}</header>{!closed&&rounds.map(round=>{const indices=blockIndices.filter(i=>(rows[i].blockRound||1)===round);return <div key={round} className="structured-block-round"><strong>{uiText("Round")} {round} · {indices.filter(i=>rows[i].completed&&!rows[i].skipped).length}/{indices.length} complete</strong>{indices.map(i=>{const r=(coached||rows[i].planned)?suggestedActual(rows[i]):defaultActualUnit(rows[i]);return <div key={i} className="structured-block-movement"><div><b>{r.name}</b>{!resolved(rows[i])&&i===blockIndices.find(k=>rows[k].name===r.name&&!resolved(rows[k]))&&swapButton(blockIndices.filter(k=>rows[k].name===r.name))}<small>{uiText("No target")==="No target"?"Target:":"Objetivo:"} {[r.targetReps,r.targetLoad,r.note].filter(Boolean).join(" · ")}</small></div><div className={"structured-block-inputs"+(isTimedTarget(r.targetReps)?" structured-timed-block-inputs":"")}><button type="button" className="structured-set-check" aria-pressed={!!r.completed} aria-label={(r.completed?"Mark incomplete: ":"Mark complete: ")+r.name+", round "+round} onClick={()=>toggleRowCompleted(i)}>{r.completed?"✓":r.skipped?"–":""}</button>{isTimedTarget(r.targetReps)?<DurationFields label={r.name+" round "+round} value={r.reps} onChange={v=>updateActiveStructuredRow(i,{reps:v,repsEdited:true})}/>:<label>{uiText("Reps")}<input inputMode="numeric" value={r.reps||""} onChange={ev=>updateActiveStructuredRow(i,{reps:sanitizeIntInput(ev.target.value),repsEdited:true})}/></label>}<label>{uiText(isTimedTarget(r.targetReps)?"Optional weight":"Weight")}<input inputMode="decimal" value={r.weight||""} onChange={ev=>updateActiveStructuredRow(i,{weight:sanitizeDecimalInput(ev.target.value),weightEdited:true,unit:r.unit||"lb"})}/></label><label>{uiText("Unit")}<select value={r.unit||""} onChange={ev=>updateActiveStructuredRow(i,{unit:ev.target.value as StructuredExerciseRow["unit"],unitEdited:true})}>{!r.unit&&<option value="">{uiText("Unit")}</option>}<option value="lb">lb</option><option value="kg">kg</option></select></label><button type="button" aria-label={uiText(r.skipped?"Restore set":"Skip set")} onClick={()=>removeActiveStructuredRow(i)}>{r.skipped?"↶":"–"}</button></div></div>})}</div>})}</section>;}if(!g)return null;
+      const isCollapsed = collapsed(g.key); const groupTimed=g.indices.every(i=>isTimedTarget(rows[i].targetReps)); const groupAnyTimed=g.indices.some(i=>isTimedTarget(rows[i].targetReps)); const canSwitch=!active?.completedAt&&g.indices.every(i=>canEditPrescription(rows[i])&&(!coached||!rows[i].planned));
       const vol = exerciseGroupVolume(g.indices);
       const setCount = g.indices.length;
 
@@ -1813,10 +1923,10 @@ return (
           >
             <button
               type="button"
-              onClick={() => setCollapsed(g.key, !isCollapsed)}
+              aria-expanded={!isCollapsed} onClick={() => toggleCard(g.key)}
               style={{
-                width: 30,
-                height: 30,
+                width: 38,
+                height: 38,
                 borderRadius: 10,
                 border: "1px solid rgba(255,255,255,0.14)",
                 background: "rgba(255,255,255,0.06)",
@@ -1824,7 +1934,7 @@ return (
                 cursor: "pointer",
                 flex: "0 0 auto",
               }}
-              aria-label={uiText(isCollapsed ? "Expand" : "Collapse")}
+              aria-label={uiText(isCollapsed ? "Expand" : "Collapse")+" "+g.name}
               title={uiText(isCollapsed ? "Expand" : "Collapse")}
             >
               {isCollapsed ? "▸" : "▾"}
@@ -1833,7 +1943,7 @@ return (
             <div style={{ flex: "1 1 auto", minWidth: 0, display: "flex", flexDirection: "column" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 {personal&&!active?.completedAt&&display.length>1&&<DragHandle className="gl-sort-exercise-handle" index={first} label={g.name} onMove={moveExerciseCard}/>}
-                {personal?<strong className="personal-exercise-name">{g.name}</strong>:<input
+                {personal||rows[first].planned?<button type="button" className="gl-card-title" aria-expanded={!isCollapsed} onClick={()=>toggleCard(g.key)}>{g.name}</button>:<input
                   value={g.name}
                   onChange={(e) => renameExerciseInGroup(g.key, e.target.value)}
                   style={{
@@ -1850,7 +1960,7 @@ return (
                   }}
                 />}
 
-                {personal?<button type="button" className="personal-icon-button" aria-label={"Options for "+g.name} aria-expanded={exerciseMenu===g.key} onClick={()=>setExerciseMenu(v=>v===g.key?null:g.key)}>···</button>:<button
+                {isCollapsed?<span className="gl-compact-progress">{g.indices.filter(i=>resolved(rows[i])).length}/{setCount}</span>:personal?<button type="button" className="personal-icon-button" aria-label={"Options for "+g.name} aria-expanded={exerciseMenu===g.key} onClick={()=>setExerciseMenu(v=>v===g.key?null:g.key)}>···</button>:<button
                   type="button"
                   onClick={() => addSetToExercise(g.key)}
                   style={{
@@ -1869,9 +1979,11 @@ return (
                   {uiText("+ Set")}
                 </button>}
               </div>
+              {!isCollapsed&&<>
               {personal&&exerciseMenu===g.key&&<div className="personal-exercise-menu"><button type="button" onClick={()=>openPersonalPlan(g.indices)}>{uiText("Edit exercise targets & details")}</button>{!demoMode&&<button type="button" onClick={()=>{window.open("/progress?exercise="+encodeURIComponent(g.name)+"#exercise","_blank","noopener,noreferrer");setExerciseMenu(null)}}>{uiText("View exercise history")}</button>}<button type="button" onClick={()=>openPersonalPlan()}>{uiText("Group exercises / advanced plan")}</button><button type="button" disabled={!!active?.completedAt||first===display[0]?.first} onClick={()=>moveExercise(g.indices,-1)}>{uiText("Move up")}</button><button type="button" disabled={!!active?.completedAt||first===display[display.length-1]?.first} onClick={()=>moveExercise(g.indices,1)}>{uiText("Move down")}</button><button type="button" onClick={()=>removeExercise(g.indices)}>{uiText("Remove exercise")}</button></div>}
+              {!active?.completedAt&&<div className="gl-quick-actions">{swapButton(g.indices)}{restButton(g.indices)}</div>}
 
-              {canSwitch&&<label className={uxPreview?"ux-tracking-control":undefined} style={{fontSize:12,marginTop:4}}>{uiText("Tracking")} <select aria-label={"Tracking type for "+g.name} value={groupTimed?"duration":groupAnyTimed?"mixed":"reps"} onChange={ev=>switchExerciseTracking(g.indices,ev.target.value==="duration")} style={{fontSize:12}}>{groupAnyTimed&&!groupTimed&&<option value="mixed" disabled>{uiText("Mixed targets")}</option>}<option value="reps">{uiText("Reps & weight")}</option><option value="duration">{uiText("Duration")}</option></select></label>}{!!activeStructured.rows[g.indices[0]]?.alternatives?.length&&<label style={{fontSize:12}}>{uiText(coached?"Coach-approved alternative":"Exercise alternative")}<select value="" onChange={ev=>{if(ev.target.value)renameExerciseInGroup(g.key,ev.target.value)}}><option value="">{uiText("Choose substitution")}</option>{[activeStructured.rows[g.indices[0]].prescribedName,...(activeStructured.rows[g.indices[0]].alternatives||[])].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select></label>}{(coached||activeStructured.rows[g.indices[0]]?.planned)&&(()=>{const r=activeStructured.rows[g.indices[0]];return <small style={{color:"var(--muted)",marginTop:5}}>{r?.prescribedName&&r.prescribedName!==r.name?"Substituted for "+r.prescribedName+" · ":""}Target: {[r?.targetReps,r?.targetLoad,r?.targetRest&&"Rest "+r.targetRest].filter(Boolean).join(" · ")||(coached?"Review exercise with coach":"No target")}{r?.note?" · "+r.note:""}</small>})()}
+              {canSwitch&&<label className={uxPreview?"ux-tracking-control":undefined} style={{fontSize:12,marginTop:4}}>{uiText("Tracking")} <select aria-label={"Tracking type for "+g.name} value={groupTimed?"duration":groupAnyTimed?"mixed":"reps"} onChange={ev=>switchExerciseTracking(g.indices,ev.target.value==="duration")} style={{fontSize:12}}>{groupAnyTimed&&!groupTimed&&<option value="mixed" disabled>{uiText("Mixed targets")}</option>}<option value="reps">{uiText("Reps & weight")}</option><option value="duration">{uiText("Duration")}</option></select></label>}{(coached||activeStructured.rows[g.indices[0]]?.planned)&&(()=>{const r=activeStructured.rows[g.indices[0]];return <small style={{color:"var(--muted)",marginTop:5}}>{r?.prescribedName&&r.prescribedName!==r.name?"Substituted for "+r.prescribedName+" · ":""}Target: {[r?.targetReps,r?.targetLoad,r?.targetRest&&"Rest "+r.targetRest].filter(Boolean).join(" · ")||(coached?"Review exercise with coach":"No target")}{r?.note?" · "+r.note:""}</small>})()}
               {(() => {
                 const prev = prevStatsByExerciseKey[g.key];
                 const curMax = computeMaxWeightForIndices(activeStructured.rows || [], g.indices).bestNum;
@@ -1911,6 +2023,7 @@ return (
                 );
               })()}
               {personal&&!!prevStatsByExerciseKey[g.key]?.sets.length&&g.indices.some(i=>canEditPrescription(plannedRows[i])&&!plannedRows[i].planned&&!plannedRows[i].targetLoad)&&<button type="button" className="personal-use-last" onClick={()=>useLastExercise(g)}>{uiText("Use last results")}</button>}
+              </>}
             </div>
           </div>
 
@@ -2298,6 +2411,7 @@ return (
 
         </div>
 
+        {action&&<WorkoutActions action={action} close={()=>setAction(null)} replace={swapRemaining} adjust={applyRest}/>}
         {pickerOpen&&<PersonalExercisePicker sandboxMode={sandboxMode} uxPreview={uxPreview} key={activeId+activeMode} existing={activeMode==="notebook"?[]:plannedRows.map(r=>r.name)} notesMode={activeMode==="notebook"} limit={activeMode==="notebook"?60:Math.max(0,Math.min(60-new Set(plannedRows.map(r=>canonicalExercise(r.name).toLowerCase())).size,Math.floor((250-plannedRows.length)/3)))} onClose={()=>setPickerOpen(false)} onAdd={addPickedExercises}/>}
         {shareDraft&&<SharedWorkoutDialog snapshot={shareDraft.snapshot} sourceEntry={shareDraft.entry} highlight={shareDraft.highlight} onClose={()=>setShareDraft(null)} onImage={()=>{setShareDraft(null);void handleShare();}}/>}
         <div className="editor-actions editor-actions-compact" role="toolbar" aria-label={uiText("Workout actions")}>

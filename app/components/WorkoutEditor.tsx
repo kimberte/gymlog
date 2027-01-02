@@ -1,4 +1,5 @@
 "use client";
+import FirstWeekCard from "./FirstWeekCard";
 import {useAppLanguage} from "../lib/interfaceLanguage";
 
 import {firstCompletion} from "../lib/programJourney";
@@ -1643,6 +1644,7 @@ return (
           ref={editorContentRef}
         >
           
+          {!demoMode&&!sandboxMode&&activeId.startsWith("program_")&&<FirstWeekCard workouts={workouts} entry={activeId} notes={activeMode==="notebook"}/>}
           {futureCompletionBlocked&&coached&&<p className="future-completion-hint">You can log and edit this workout now. Mark it complete on or after {formatDisplayDate(date)}.</p>}
           {restVisible&&<div className="structured-rest-timer" data-live-workout-rest={!demoMode}><div><strong role="status">{uiText(restLeft>0?workoutRest&&!workoutRest.running?"Rest paused":"Rest timer":"Rest complete")}</strong><span role="timer" aria-live="off">{Math.floor(restLeft/60)}:{String(restLeft%60).padStart(2,"0")}</span></div><button type="button" onClick={()=>changeRest(-15)}>−15s</button><button type="button" onClick={()=>changeRest(15)}>+15s</button><button type="button" onClick={dismissRest}>{uiText(restLeft?"Skip":"Dismiss")}</button></div>}
           {/* Editor mode toggle */}

@@ -11,7 +11,7 @@ import { useParams } from "next/navigation";
 import { getSeoTemplateBySlug } from "../../lib/seoWorkoutTemplates";
 import { getProgram } from "../../lib/programs";
 import { loadWorkouts, loadDefaultWorkoutMode, type DefaultWorkoutMode } from "../../lib/storage";
-import {defaultSchedule} from "../../lib/workoutSchedule";
+import {defaultSchedule,validWorkoutTime,loadWorkoutSchedule,formatWorkoutTime} from "../../lib/workoutSchedule";
 import { getProgramWorkouts } from "../../workout-programs/programWorkouts";
 import { structuredProgramImport } from "../../lib/structuredProgramImport";
 import {formatProgramPrescription} from "../../lib/structuredCoaching";
@@ -45,6 +45,9 @@ export default function ImportTemplatePage() {
   const [status, setStatus] = useState<string>("");
   const [format,setFormat]=useState<DefaultWorkoutMode>("structured");
   const [busy,setBusy]=useState(false);
+  const [time,setTime]=useState("");
+  const [lead,setLead]=useState<number|null>(null);
+  useEffect(()=>{if(owner)setLead(loadWorkoutSchedule().reminderMinutes)},[owner]);
   const [collection,setCollection]=useState("");
   useEffect(()=>{
     const target=readTarget(location.pathname+location.search);
@@ -87,7 +90,7 @@ export default function ImportTemplatePage() {
         const current = next[date] && Array.isArray(next[date].entries) ? next[date] : { entries: [] };
         const available = Math.max(0, 3 - current.entries.length);
         if (available === 0) return;
-        const entry = { id: `program_${batch}_${dayIndex}`, title: day.day, notes: converted?.notes??original, mode:format, ...(converted?{structured:converted.structured}:{}), ...defaultSchedule(date),completedAt:null, createdAt: now, updatedAt: now };
+        const entry = { id: `program_${batch}_${dayIndex}`, title: day.day, notes: converted?.notes??original, mode:format, ...(converted?{structured:converted.structured}:{}), ...defaultSchedule(date),...(program&&validWorkoutTime(time)?{scheduledTime:time}:{}),completedAt:null, createdAt: now, updatedAt: now };
         next[date] = { ...current, entries: [...current.entries, entry].slice(0, 3) };
         if(!firstId)firstId=entry.id;
         importedDates.push(date);
@@ -98,6 +101,10 @@ export default function ImportTemplatePage() {
       localStorage.setItem("gym-log-workouts", JSON.stringify(next));
       if(program){
         recordImport(batch,slug,collection,firstId);
+        try{
+          localStorage.setItem("gl-plan-name:"+batch,slug);
+          localStorage.setItem("gl-current-plan:"+owner,batch);
+        }catch{ /* Optional progress tips must never interrupt a saved import. */ }
         try{measure("program_import_success",{...dimensions(slug,collection),workout_format:format,session_count:importedDates.length})}catch{}
       }
       localStorage.removeItem("gym-log-template-import-pending");
@@ -155,6 +162,11 @@ export default function ImportTemplatePage() {
               }}>Create free account →</button>
               <p style={{textAlign:"center"}}>Already registered? {ready?<Link style={{color:"inherit",fontWeight:700}} href={account("signin")}>Sign in</Link>:"Choose a date first."}</p>
             </> : <>
+            {program&&<div style={{marginTop:18}}>
+              <label className={styles.label} htmlFor="planTime">Workout time (optional)</label>
+              <input className={styles.date} id="planTime" type="time" value={time} onChange={e=>setTime(e.target.value)}/>
+              <p className={styles.muted}>{time?"All sessions at "+formatWorkoutTime(time)+" local time.":"Leave blank to keep your usual weekday times."} {lead===null?"Reminders are off in workout settings.":"If push and calendar reminders are enabled, alerts arrive "+(lead===0?"at the scheduled time.":lead+" minutes before each upcoming workout.")}</p>
+            </div>}
             <details style={{marginTop:20}}><summary style={{cursor:"pointer"}}>Tracking with {format==="structured"?"sets and reps":"notes"} · Change</summary>
             <fieldset className={styles.format}><legend>Workout format</legend><p className={styles.muted}>This choice applies only to this program.</p>{([{value:"structured",title:"Structured",desc:"Individual sets, reps, targets and completion checks"},{value:"plain",title:"Notes",desc:"Editable free-form workout text"}] as const).map(option=><label key={option.value} className={styles.formatOption}><input type="radio" name="format" value={option.value} checked={format===option.value} onChange={()=>setFormat(option.value)}/><span><strong>{option.title}</strong><small>{option.desc}</small></span></label>)}{format==="structured"&&<p className={styles.muted}>{needsReview?`${needsReview} session(s) contain instructions or targets that need review. Original instructions are preserved in workout notes.`:"Exercise targets are prefilled where specified. Original program instructions remain in workout notes."} No sets are marked complete.</p>}</fieldset></details>
             <div className={styles.callout}><span className={styles.check}>✓</span><div><strong>Your existing workouts stay safe.</strong><span>New sessions are added only where there is an open slot.</span></div></div>

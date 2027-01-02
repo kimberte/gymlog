@@ -1,4 +1,5 @@
 "use client";
+import {GymIcon} from "./GymIcon";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {supabase} from "../lib/supabaseClient";
@@ -59,8 +60,8 @@ export default function TrainerWorkoutStrip({userId}:{userId:string|null}){
   if(!ids.length)return null;const request=kind==="request";
   return <section key={kind} aria-label={request?"Trainer access requests":"Workout approvals"} style={{margin:"8px 16px",padding:"10px 12px",borderRadius:12,border:"1px solid var(--border)",background:"color-mix(in srgb, var(--accent) 7%, var(--surface))",display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
    <strong style={{fontSize:13,flex:"1 1 140px",minWidth:0}}>{ids.length} {request?"trainer request":"workout"}{ids.length===1?"":"s"} awaiting approval</strong>
-   <Link href={request?"/trainers/client#access":"/trainers/client#workouts"} onClick={()=>dismiss(ids)} style={{fontSize:13,fontWeight:700,color:"var(--text)",textDecoration:"underline",textUnderlineOffset:3}}>{request?"View request"+(ids.length===1?"":"s"):"Review workouts"} →</Link>
-   <button type="button" aria-label={request?"Dismiss trainer request notification":"Dismiss assigned workouts notification"} onClick={()=>dismiss(ids)} style={{display:"grid",placeItems:"center",width:34,height:34,flex:"0 0 34px",border:"1px solid var(--border)",borderRadius:8,background:"var(--surface)",color:"var(--text)",fontSize:20,cursor:"pointer"}}>×</button>
+   <Link href={request?"/trainers/client#access":"/trainers/client#workouts"} onClick={()=>dismiss(ids)} style={{fontSize:13,fontWeight:700,color:"var(--text)",textDecoration:"underline",textUnderlineOffset:3}}>{request?"View request"+(ids.length===1?"":"s"):"Review workouts"} <GymIcon name="forward"/></Link>
+   <button type="button" aria-label={request?"Dismiss trainer request notification":"Dismiss assigned workouts notification"} onClick={()=>dismiss(ids)} style={{display:"grid",placeItems:"center",width:34,height:34,flex:"0 0 34px",border:"1px solid var(--border)",borderRadius:8,background:"var(--surface)",color:"var(--text)",fontSize:20,cursor:"pointer"}}><GymIcon name="close"/></button>
   </section>;
  };
  return <>{banner(unreadRequests,"request")}{banner(unreadWorkouts,"workout")}</>;

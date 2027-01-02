@@ -1,4 +1,5 @@
 "use client";
+import {GymIcon} from "./GymIcon";
 import {useAppLanguage} from "../lib/interfaceLanguage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toDateKey } from "../lib/date";
@@ -266,7 +267,7 @@ export default function WorkoutCalendar({
           onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
           aria-label={uiText("Previous month")}
         >
-          ‹
+          <GymIcon name="left"/>
         </button>
 
         <div className="month-title">
@@ -285,7 +286,7 @@ export default function WorkoutCalendar({
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
             aria-label={uiText("Next month")}
           >
-            ›
+            <GymIcon name="right"/>
           </button>
         </div>
       </header>

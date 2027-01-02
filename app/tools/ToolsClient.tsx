@@ -1,5 +1,6 @@
 "use client";
 
+import {GymIcon} from "../components/GymIcon";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styles from "./tools.module.css";
@@ -13,7 +14,7 @@ const round = (n:number) => Math.round(n*10)/10;
 function Field({label,value,onChange,suffix,min=0,step="any"}:{label:string;value:string;onChange:(v:string)=>void;suffix?:string;min?:number;step?:string}){return <label className={styles.field}><span>{label}</span><div className={styles.inputWrap}><input type="number" inputMode="decimal" min={min} step={step} value={value} onChange={e=>onChange(e.target.value)}/>{suffix&&<em>{suffix}</em>}</div></label>}
 function Result({label,value}:{label:string;value:string}){return <div className={styles.result}><span>{label}</span><strong>{value}</strong></div>}
 function Note({children}:{children:React.ReactNode}){return <p className={styles.note}>{children}</p>}
-function Card({title,subtitle,children}:{title:string;subtitle:string;children:React.ReactNode}){return <main className={styles.page}><Link href="/tools" className={styles.back}>← All tools</Link><section className={styles.card}><h2>{title}</h2><p className={styles.subtitle}>{subtitle}</p>{children}</section></main>}
+function Card({title,subtitle,children}:{title:string;subtitle:string;children:React.ReactNode}){return <main className={styles.page}><Link href="/tools" className={styles.back}><GymIcon name="back"/> All tools</Link><section className={styles.card}><h2>{title}</h2><p className={styles.subtitle}>{subtitle}</p>{children}</section></main>}
 
 function Volume(){const[weight,setWeight]=useState("100"),[reps,setReps]=useState("10"),[sets,setSets]=useState("3");const w=Number(weight),r=Number(reps),s=Number(sets);const total=w>0&&r>0&&s>0?w*r*s:0;const totalReps=r>0&&s>0?r*s:0;return <Card title="Volume Calculator" subtitle="Calculate total training volume for an exercise from weight, reps and sets."><div className={styles.formGrid}><Field label="Weight" value={weight} onChange={setWeight} min={0} suffix="lb"/><Field label="Reps per set" value={reps} onChange={setReps} min={1} step="1"/><Field label="Sets" value={sets} onChange={setSets} min={1} step="1"/></div><Result label="Total volume" value={total?round(total).toLocaleString()+" lb":"—"}/><div className={styles.macroGrid}><Result label="Total reps" value={totalReps?totalReps.toLocaleString():"—"}/><Result label="Sets" value={s>0?s.toString():"—"}/><Result label="Weight / rep" value={w>0?round(w)+" lb":"—"}/></div><Note>Volume is calculated as weight × reps × sets. For unilateral exercises, enter the load for one side and use your actual completed sets.</Note></Card>}
 

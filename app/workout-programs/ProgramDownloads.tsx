@@ -1,5 +1,6 @@
 "use client";
 
+import {GymIcon} from "../components/GymIcon";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
@@ -194,7 +195,7 @@ export default function ProgramDownloads({ programName, slug, workouts }: Props)
           <h2>Download this program</h2>
           <p>Create a free account or sign in to download the full program as an Excel spreadsheet.</p>
         </div>
-        <Link className="program-download-button" href={`/?auth=signin&returnTo=${encodeURIComponent(`/workout-programs/${slug}`)}`}>Sign in to download →</Link>
+        <Link className="program-download-button" href={`/?auth=signin&returnTo=${encodeURIComponent(`/workout-programs/${slug}`)}`}>Sign in to download <GymIcon name="forward"/></Link>
       </section>
     );
   }

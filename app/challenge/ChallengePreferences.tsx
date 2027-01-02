@@ -2,11 +2,13 @@
 import {useState} from 'react';
 import Link from 'next/link';
 import ChallengeIcon from './ChallengeIcon';
+import ChallengeAvatar from './ChallengeAvatar';
+import {AVATAR_COUNT,avatarIndex} from '../lib/challenge/game';
 import {CATALOG,DEFAULT,EQUIPMENT,LEVELS,LIMITS,alternatives,type Preference} from '../lib/challenge/catalog';
 import {CAPABILITY_QUESTIONS,capabilityDefaults,normalizeCapabilities,type CapabilityKey} from '../lib/challenge/capabilities';
 
-export type Profile=Preference&{timezone:string;alias:string|null;public_rank:boolean;daily_email:boolean;daily_push:boolean;evening_reminder:boolean};
-export const initialProfile=():Profile=>({...DEFAULT,capabilities:{},timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',alias:null,public_rank:false,daily_email:true,daily_push:true,evening_reminder:true});
+export type Profile=Preference&{timezone:string;alias:string|null;public_rank:boolean;daily_email:boolean;daily_push:boolean;evening_reminder:boolean;avatar:number|null};
+export const initialProfile=():Profile=>({...DEFAULT,capabilities:{},timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',alias:null,public_rank:false,daily_email:true,daily_push:true,evening_reminder:true,avatar:null});
 const equipLabel={bands:'Resistance bands',dumbbells:'Dumbbells',pullup_bar:'Pull-up bar'};
 const limitLabel={floor:'Floor exercises',jumping:'Jumping / impact',knees:'Knee-heavy movements',wrists:'Weight on wrists / gripping',overhead:'Overhead movements',standing:'Standing exercises'};
 const levelDescription={beginner:'Easy variations',intermediate:'Moderate targets',advanced:'Full movements',expert:'Higher targets'};
@@ -22,6 +24,7 @@ export default function ChallengePreferences({value,existing,onSave,busy}:{value
  function changeCapability(key:CapabilityKey,value:string){const next={...capabilities};if(value==='default')delete next[key];else next[key]=value;setP({...p,capabilities:next});}
  function resetMovements(){setP({...p,capabilities:{},limits:[],excluded:[]});}
  function submit(){if(!existing&&step===0){setStep(1);return;}onSave({...p,capabilities:existing||customize?capabilities:{}});}
+ const avatars=<fieldset className="glc-avatar-field"><legend>Your avatar (optional)</legend><div className="glc-avatar-picker" aria-label="Choose your challenge avatar">{Array.from({length:AVATAR_COUNT},(_,i)=><button type="button" key={i} aria-label={'Avatar '+(i+1)} aria-pressed={avatarIndex(p.avatar,p.alias??'gym-log')===i} onClick={()=>setP({...p,avatar:i})}><ChallengeAvatar index={i}/></button>)}</div><small>Choose a look for your challenge profile. If you join community ranks, this avatar appears with your username.</small></fieldset>;
  const setup=<>
      <fieldset><legend>Experience level</legend><div className="glc-levels">{LEVELS.map(level=><label key={level} className={p.level===level?'selected':''}><input type="radio" name="level" checked={p.level===level} onChange={()=>setP({...p,level})}/><span><strong>{capitalize(level)}</strong><small>{levelDescription[level]}</small></span></label>)}</div><small>Adjust the exercises or difficulty any day. Everyone earns the same XP.</small></fieldset>
      <fieldset><legend>Equipment</legend>
@@ -51,12 +54,12 @@ export default function ChallengePreferences({value,existing,onSave,busy}:{value
    {(existing||step===0)&&<>
     <h2>{existing?'Challenge preferences':'Make it yours'}</h2>
     <p>Pick the level and equipment that work for you.</p>
-    {setup}
+    {existing&&avatars}{setup}
    </>}
    {existing&&<details className="glc-optional glc-movement-preferences"><summary><span>What feels comfortable?</span><small>{customCount?customCount+' custom choices':'Using level defaults'}</small><ChallengeIcon name="chevron"/></summary>{movements}</details>}
    {(existing||step===1)&&<>
     {!existing&&<><h2>Ready for your daily drop?</h2><p>New tasks at 5 AM, available until midnight. Everyone earns the same XP per activity.</p></>}
-    {preferences}
+    {!existing&&avatars}{preferences}
     {!existing&&<fieldset><legend>Movement preferences (optional)</legend>
        <label className={'glc-choice'+(!customize?' selected':'')}><input type="radio" name="customize" checked={!customize} onChange={()=>{setCustomize(false);resetMovements();}}/><span><strong>No, use my {capitalize(p.level)} defaults</strong><small>Adjust activities whenever you need to.</small></span></label>
        <label className={'glc-choice'+(customize?' selected':'')}><input type="radio" name="customize" checked={customize} onChange={()=>setCustomize(true)}/><span><strong>Customize movements</strong><small>Set variations and exclusions.</small></span></label>

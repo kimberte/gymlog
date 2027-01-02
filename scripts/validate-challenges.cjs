@@ -121,3 +121,13 @@ assert(incompleteReminder('reminder',0).body.includes('still open'));assert(inco
 assert.equal(noticeEmailKey('test','2027-01-01','drop'),'challenge-test-2027-01-01');assert.notEqual(noticeEmailKey('test','2027-01-01','drop'),noticeEmailKey('test','2027-01-01','reminder'));
 assert.notEqual(noticePushTag('2027-01-01','drop'),noticePushTag('2027-01-01','reminder'));assert.equal(noticeReceiptChannel('push','reminder'),'reminder_push');assert.equal(noticeReceiptChannel('email','drop'),'email');
 console.log('Evening reminder window, copy and independent daily delivery keys verified.');
+
+const {AVATAR_COUNT,CREW,isAvatarIndex,avatarIndex,dailyRivals,raceBoard,playerLevel,badgeProgress}=load('app/lib/challenge/game.ts');
+assert.equal(AVATAR_COUNT,16);assert.equal(new Set(CREW.map(r=>r.avatar)).size,16);
+for(let i=0;i<16;i++){assert(isAvatarIndex(i));assert.equal(avatarIndex(i,'sample'),i);}assert(!isAvatarIndex(16));assert(!isAvatarIndex(-1));assert(!isAvatarIndex('2'));
+assert.deepEqual(dailyRivals('2027-01-02',16),dailyRivals('2027-01-02',16));
+const lineup=dailyRivals('2027-01-02',5);assert.equal(lineup.length,7);assert.equal(new Set(lineup.map(r=>r.avatar)).size,7);
+assert.notDeepEqual(lineup.map(r=>r.name),dailyRivals('2027-01-03',5).map(r=>r.name));
+for(let hour=5;hour<=23;hour++){const now=dailyRivals('2027-01-02',hour);const prev=dailyRivals('2027-01-02',hour-1);for(let i=0;i<now.length;i++){assert(now[i].virtual===true);assert(now[i].completed>=prev[i].completed);assert(now[i].completed>=0&&now[i].completed<=5);assert.equal(now[i].xp,now[i].completed*20);}}
+const race=raceBoard('2027-01-02',17,3,8);assert.equal(race.length,8);assert.equal(race.filter(r=>r.virtual).length,7);assert.equal(race.find(r=>!r.virtual).xp,60);assert.equal(race.find(r=>!r.virtual).avatar,8);assert.deepEqual(playerLevel(0),{level:1,progress:0,remaining:500});assert.deepEqual(playerLevel(500),{level:2,progress:0,remaining:500});assert.deepEqual(badgeProgress('first',{...EMPTY_STATS,fullDays:2}),[1,1]);
+console.log('Deterministic rotating virtual rival race, progress, player avatar and XP level checks passed.');

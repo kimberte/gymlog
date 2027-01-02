@@ -54,7 +54,7 @@ export default function ChallengeActivities({day,profile,busy,onComplete,onSwap}
   const isTimerHere=activeSlot===i&&!!activeTimer;
   const otherTimerBusy=!isTimerHere&&timerBlocksAnother(activeTimer);
   return <article key={i} className={'glc-task'+(checked?' checked':'')}>
-   <label className="glc-task-main"><input type="checkbox" checked={checked} disabled={busy} onChange={e=>void onComplete(i,e.target.checked)}/><div><strong>{activityDisplayName(activity)}</strong><span>{activity.target}</span></div></label>
+   <label className="glc-task-main"><input type="checkbox" checked={checked} disabled={busy} onChange={e=>void onComplete(i,e.target.checked)}/><div><strong>{activityDisplayName(activity)}</strong><span>{activity.target}</span></div><span className="glc-task-xp">{checked?'20 XP':'+20 XP'}</span></label>
    <div className="glc-task-tools">
     <a className="glc-howto" href={exerciseHowToUrl(activity)} target="_blank" rel="noopener noreferrer" aria-label={'Find how to perform ' +activityDisplayName(activity)+' on YouTube (opens in new tab)'}><ChallengeIcon name="video"/> <span>How to</span><ChallengeIcon name="external"/></a>
     {!checked&&<button type="button" className="glc-swap" disabled={busy||!options.length} aria-expanded={swap===i} onClick={()=>{setSwap(swap===i?null:i);setReplacement('');}}>{swap===i?'Cancel':'Swap'}</button>}

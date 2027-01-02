@@ -10,3 +10,8 @@
 .gl-home-challenge-copy small{font-size:12px;color:var(--muted,#596270);overflow-wrap:anywhere}
 .gl-home-challenge-arrow{justify-self:center;width:8px;height:8px;transform:rotate(-45deg);border-right:2px solid var(--muted,#596270);border-bottom:2px solid var(--muted,#596270)}
 @media(max-width:350px){.gl-home-challenge .gl-home-challenge-link{padding:10px;gap:8px;grid-template-columns:36px minmax(0,1fr) 16px}.gl-home-challenge-icon{width:36px;height:36px}}
+
+/* A small hint of the Daily Challenge play area, without restyling the rest of Gym Log. */
+.gl-home-challenge .gl-home-challenge-link{background:linear-gradient(110deg,color-mix(in srgb,#ffd36b 16%,var(--surface,#fff)),color-mix(in srgb,#cbb6ff 11%,var(--surface,#fff)));border-color:color-mix(in srgb,#f7b84f 55%,var(--border,#ccc))}
+.gl-home-challenge-icon{background:linear-gradient(145deg,#ffd36b,#ff9b51);color:#542927;box-shadow:0 2px 6px #ff9b5130}
+.gl-home-challenge-beta{background:#ffebaf;color:#62420f;border-color:#f2cb67}

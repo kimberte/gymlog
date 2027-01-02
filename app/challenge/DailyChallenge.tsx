@@ -10,10 +10,15 @@ import ChallengeIcon from './ChallengeIcon';
 import ChallengeLanding from './ChallengeLanding';
 import {FIRST_CHALLENGE_DAY,FIRST_CHALLENGE_LABEL} from '../lib/challenge/launch';
 import type {HistoryRow} from '../lib/challenge/history';
-import {BADGES,EMPTY_STATS,type Stats} from '../lib/challenge/stats';
+import {EMPTY_STATS,type Stats} from '../lib/challenge/stats';
+import {avatarIndex,playerLevel} from '../lib/challenge/game';
+import {dateKey} from '../lib/challenge/schedule';
+import ChallengeAvatar from './ChallengeAvatar';
+import {BadgeCollection,CrewTeaser,PlayerProgress,RivalRace} from './ChallengeGame';
+import {GymIcon} from '../components/GymIcon';
 import {challengeFetch} from '../lib/challenge/client';
 type Result={profile:Profile|null;challenge:{day:string;title:string;tasks:Activity[];original_tasks:Activity[];mask:number;revision:number}|null;stats:Stats;availability:string;day?:string;estimate?:number;alternatives?:Activity[]};
-type Board={rank:number;alias:string;xp:number;full_days:number;best_streak:number};
+type Board={rank:number;alias:string;xp:number;full_days:number;best_streak:number;avatar?:number|null};
 const capitalize=(s:string)=>s[0].toUpperCase()+s.slice(1);
 const sampleFamilies=['pushup','squat','plank','march','chest'];
 const demoDay='2027-01-01';
@@ -34,7 +39,10 @@ export default function DailyChallenge({demo=false,preview=false,newYear=false,l
  useEffect(()=>{if(demo||auth!=='member'||tab!=='leaderboard')return;let active=true;setBoardLoading(true);setBoard([]);challengeFetch<{rows:Board[]}>('/api/challenge?leaderboard='+period).then(result=>{if(active)setBoard(result.rows)}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setBoardLoading(false)});return()=>{active=false;};},[auth,authId,tab,period,demo]);
  async function submit(body:unknown){if(busy)return false;if(demo){const b=body as {action:string;profile:Profile;slot:number;done:boolean;activityId:string};if(b.action==='profile'){setData(demoState(b.profile,data));return true;}if(data?.profile&&data.challenge){const day={...data.challenge,tasks:[...data.challenge.tasks],revision:data.challenge.revision+1};if(b.action==='complete')day.mask=b.done?day.mask|(1<<b.slot):day.mask&~(1<<b.slot);else if(b.action==='swap'){const activity=replacementOptions(data.profile,day.tasks,b.slot).find(a=>a.id===b.activityId);if(!activity)return false;day.tasks[b.slot]=activity;}setData(demoState(data.profile,{...data,challenge:day}));return true;}return false;}const expected=activeId.current;setBusy(true);setError('');try{const result=await challengeFetch<Result>('/api/challenge',body);if(expected!==activeId.current)return false;setData(result);return true;}catch(e){if(expected===activeId.current)setError((e as Error).message);return false;}finally{setBusy(false);}}
  const stats=data?.stats??EMPTY_STATS,day=data?.challenge,done=day?.tasks.filter((_,i)=>day.mask&(1<<i)).length??0;
- return <main className="glc-shell">
+ const avatar=avatarIndex(data?.profile?.avatar,data?.profile?.alias??'gym-log'),level=playerLevel(stats.xp).level;
+ const hour=demo?14:data?.profile?dateKey(new Date(),data.profile.timezone).hour:0;
+ const openAvatar=()=>setTab('settings');
+ return <main className="glc-shell glc-game">
   <header className="glc-top">
    <div className="glc-title-row"><h1>{auth==='member'?'Daily Challenge':'Daily Fitness Challenge'}</h1><span className="glc-beta" title="Beta — work in progress">Beta</span></div>
    <Link className="glc-back" href="/"><ChallengeIcon name="back"/> Calendar</Link>
@@ -55,30 +63,31 @@ export default function DailyChallenge({demo=false,preview=false,newYear=false,l
       {day?<section className="glc-panel glc-daily">
        <div className="glc-daily-head">
         <div className="glc-today-label"><span>{new Intl.DateTimeFormat('en',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(day.day+'T12:00:00Z'))}</span><span className="glc-open-status">{done===5?'Completed':'Open until midnight'}</span></div>
-        <h2>{day.title}</h2>
-        <p className="glc-day-meta">{capitalize(data.profile.level)} <span>·</span> {data.estimate??7} min <span>·</span> {day.tasks.some(a=>a.equipment.length)?'Equipment included':'Bodyweight'}</p>
-        <div className="glc-progress-meta"><strong>{done} of 5 complete</strong><span>{done*20} / 100 XP</span></div>
+        <div className="glc-mission-title"><div><span className="glc-mission-kicker">Today's quest</span><h2>{day.title}</h2><p className="glc-day-meta">{capitalize(data.profile.level)} <span>·</span> {data.estimate??7} min <span>·</span> {day.tasks.some(a=>a.equipment.length)?'Equipment included':'Bodyweight'}</p></div><button type="button" className="glc-mission-avatar" aria-label="Change your challenge avatar" onClick={openAvatar}><ChallengeAvatar index={avatar}/><span>LVL {level}</span></button></div>
+        <div className="glc-progress-meta"><strong>{done} of 5 complete</strong><span><span aria-hidden="true">⚡</span> {done*20} / 100 XP</span></div>
         <div className="glc-progress" role="progressbar" aria-label="Daily completion" aria-valuemin={0} aria-valuemax={5} aria-valuenow={done}>{Array.from({length:5},(_,i)=><span key={i} className={i<done?'filled':''}/>)}</div>
        </div>
        <div className="glc-daily-body">
         <ChallengeActivities key={(authId??'demo')+':'+day.day} day={day} profile={data.profile} busy={busy} onComplete={(slot,checked)=>submit({action:'complete',day:day.day,slot,revision:day.revision,done:checked})} onSwap={(slot,activityId)=>submit({action:'swap',day:day.day,slot,revision:day.revision,activityId})}/>
-        {done===5?<div className="glc-success" role="status"><span aria-hidden="true"><ChallengeIcon name="check"/></span><div><strong>Daily challenge complete!</strong><p>100 XP earned. See you tomorrow.</p></div></div>:<p className="glc-honesty">Check off each activity after you finish. Swap or skip anything that feels unsuitable.</p>}
+        {done===5?<div className="glc-success" role="status"><span aria-hidden="true">🏆</span><div><strong>Daily challenge complete!</strong><p>+100 XP · Daily win earned. See you tomorrow!</p></div></div>:<p className="glc-honesty">Check off each activity after you finish. Swap or skip anything that feels unsuitable.</p>}
        </div>
       </section>:<section className="glc-panel glc-empty">
        <h2>{data.day&&data.day<FIRST_CHALLENGE_DAY?`First challenge drops ${FIRST_CHALLENGE_LABEL}`:data.availability==='early'?'Next challenge drops at 5 AM':'No challenge available today'}</h2>
        <p>{data.day&&data.day<FIRST_CHALLENGE_DAY?'Your first daily five unlocks at 5 AM in your selected time zone. You can set up your preferences now.':data.availability==='early'?'Come back after 5 AM in your selected time zone.':'Check back tomorrow for a fresh challenge.'}</p>
       </section>}
       <div className="glc-metrics glc-summary" aria-label="Your challenge stats">
-       <article><small>Current streak</small><strong>{stats.currentStreak}<span> {stats.currentStreak===1?'day':'days'}</span></strong></article>
-       <article><small>Total XP</small><strong>{stats.xp.toLocaleString()}</strong></article>
-       <article><small>Daily wins</small><strong>{stats.fullDays}</strong></article>
+       <article><span className="glc-stat-token streak" aria-hidden="true">🔥</span><small>Current streak</small><strong>{stats.currentStreak}<span> {stats.currentStreak===1?'day':'days'}</span></strong></article>
+       <article><span className="glc-stat-token xp" aria-hidden="true">⚡</span><small>Total XP</small><strong>{stats.xp.toLocaleString()}</strong></article>
+       <article><span className="glc-stat-token wins" aria-hidden="true">🏆</span><small>Daily wins</small><strong>{stats.fullDays}</strong></article>
       </div>
+      <PlayerProgress stats={stats} avatar={avatar} onAvatar={openAvatar}/>
+      {day&&<CrewTeaser day={day.day} hour={hour} onRace={()=>setTab('leaderboard')}/>}
       {day&&data.availability!=='early'&&<p className="glc-next">Next challenge drops tomorrow at <strong>5 AM</strong>.</p>}
      </>}
      {tab==='history'&&<ChallengeHistory key={authId??'demo'} demoRows={demo?demoHistory(data.profile):undefined}/>}
      {tab==='stats'&&<>
       <section className="glc-panel glc-stats">
-       <h2>Your stats</h2>
+       <div className="glc-stats-title"><div><h2>Your stats</h2><p>Every small win adds up.</p></div><ChallengeAvatar index={avatar}/></div><PlayerProgress stats={stats} avatar={avatar} onAvatar={openAvatar}/>
        <div className="glc-metrics glc-stats-metrics">
         <article><small>Total XP</small><strong>{stats.xp.toLocaleString()}</strong></article>
         <article><small>Activities</small><strong>{stats.activities.toLocaleString()}</strong></article>
@@ -88,17 +97,16 @@ export default function DailyChallenge({demo=false,preview=false,newYear=false,l
         <article><small>Current streak</small><strong>{stats.currentStreak}<span> days</span></strong></article>
        </div>
       </section>
-      <section className="glc-panel glc-badge-panel">
-       <header><h2>Badges</h2><small>{BADGES.filter(b=>b.earned(stats)).length} of {BADGES.length} earned</small></header>
-       <div className="glc-badges">{BADGES.map(b=><article key={b.id} className={b.earned(stats)?'earned':''}><span className="glc-badge-icon" aria-hidden="true">{b.icon}</span><strong>{b.name}</strong><small>{b.description}</small><span className="glc-badge-status">{b.earned(stats)?'Earned':'Locked'}</span></article>)}</div>
-      </section>
+      <BadgeCollection stats={stats}/>
      </>}
-     {tab==='leaderboard'&&<section className="glc-panel">
-      <h2>Leaderboard</h2><p>Same XP for every level. Only opted-in usernames are shown.</p>
+     {tab==='leaderboard'&&<>
+     {day?<RivalRace day={day.day} hour={hour} done={done} avatar={avatar}/>:<section className="glc-panel glc-empty"><h2>Daily Crew race</h2><p>The virtual race opens when your daily challenge drops.</p></section>}
+     <section className="glc-panel glc-community-board">
+      <div className="glc-community-title"><div><h2>Community rankings</h2><p>Real members only · same XP for every fitness level.</p></div><span aria-hidden="true"><GymIcon name="star" size={25}/></span></div>
       <div className="glc-period" aria-label="Leaderboard period">{([['week','Week'],['month','Month'],['all','All time'],['streak','Streak']] as const).map(([v,label])=><button type="button" key={v} aria-pressed={period===v} onClick={()=>setPeriod(v)}>{label}</button>)}</div>
       {!data.profile.public_rank&&<div className="glc-private-notice"><span>Your scores are private.</span><button className="glc-link" onClick={()=>setTab('settings')}>Join leaderboard</button></div>}
-      {boardLoading?<div className="glc-empty" role="status">Loading scores…</div>:board.length===0?<div className="glc-empty"><strong>No scores yet</strong><p>Check back as more people complete their challenges.</p></div>:<div className="glc-board">{board.map(r=><div key={r.alias}><strong>#{r.rank}</strong><span>{r.alias}</span><small>{r.full_days} wins</small><b>{period==='streak'?`${r.best_streak} days`:`${r.xp.toLocaleString()} XP`}</b></div>)}</div>}
-     </section>}
+      {boardLoading?<div className="glc-empty" role="status">Loading scores…</div>:board.length===0?<div className="glc-empty"><strong>No community scores yet</strong><p>Join the leaderboard to make your real progress count here.</p></div>:<div className="glc-board">{board.map(r=><div key={r.alias}><strong>#{r.rank}</strong><span className="glc-board-player"><ChallengeAvatar index={r.avatar} seed={r.alias}/><span>{r.alias}</span></span><small>{r.full_days} wins</small><b>{period==='streak'?`${r.best_streak} days`:`${r.xp.toLocaleString()} XP`}</b></div>)}</div>}
+     </section></>}
      {tab==='settings'&&<ChallengePreferences key="settings" value={data.profile} existing busy={busy} onSave={async p=>{if(await submit({action:'profile',profile:p}))setTab('today');}}/>}
     </>}
   </>}

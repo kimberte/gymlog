@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {supabase} from "../lib/supabaseClient";
 import {event,trackConfirmedSignup} from "../lib/gtag";
+import {dimensions,readTarget} from "../lib/programJourney";
 import "./account.css";
 const SITE="https://www.gymlogapp.com",CALLBACK=SITE+"/account?confirmed=1";
 type Mode="signup"|"signin"|"reset";
@@ -23,7 +24,9 @@ export default function AccountPage(){
   if(error||!user?.email_confirmed_at)return false;
   // Metadata is a navigation hint only; trainer privileges still require the existing profile RPC.
   const target=confirmed?safeNext(user.user_metadata?.onboarding_destination,requested):safeNext(requested);
-  if(confirmed)trackConfirmedSignup(user,audience(target));
+  const plan=readTarget(target);
+  if(confirmed && trackConfirmedSignup(user,audience(target)) && plan)
+    event("program_signup_verified",{...dimensions(plan.slug,plan.collection),page_location:SITE+"/account"});
   try{localStorage.removeItem("gym-log-auth-intent");localStorage.removeItem("gym-log-auth-return-to");}catch{}
   window.location.replace(target);
   return true;
@@ -61,7 +64,8 @@ export default function AccountPage(){
    if(mode==="reset"){try{sessionStorage.setItem("gym-log-password-reset-next",destination.current)}catch{}const {error}=await supabase.auth.resetPasswordForEmail(address,{redirectTo:SITE+"/reset"});if(error)throw error;setMessage("If an account exists, check your inbox for a reset link.");return;}
    if(mode==="signup"){
     const {data,error}=await supabase.auth.signUp({email:address,password,options:{emailRedirectTo:CALLBACK,data:{onboarding_destination:destination.current,onboarding_role:audience(destination.current)}}});
-    if(error)throw error;event("signup_submitted",{method:"email",audience:audience(destination.current)});
+    if(error)throw error;const plan=readTarget(destination.current);
+    event("signup_submitted",{method:"email",audience:audience(destination.current),...(plan?dimensions(plan.slug,plan.collection):{})});
     if(data.session&&await enter(true))return;
     setPassword("");setAwaiting(true);setMessage("Check your inbox for the Gym Log confirmation email. Open the link to verify your email and sign in automatically in that browser. If you already have an account, use Sign in.");setMode("signin");return;
    }
@@ -75,7 +79,7 @@ export default function AccountPage(){
  <Link href="/" className="gl-account-brand"><img src="/gym-log-mark.svg" alt="Gym Log" width="104" height="40"/></Link>
  <span className="gl-account-eyebrow">ONE ACCOUNT · ALL OF GYM LOG</span>
  <h1>{mode==="signup"?"Create your free account":mode==="reset"?"Reset your password":"Welcome back"}</h1>
- <p>{audience(next)==="trainer"?"Use your Gym Log account to continue to your trainer workspace. New coaches complete their trainer profile after email confirmation.":"One account for your workouts, coaching and trainer tools."}</p>
+ <p>{readTarget(next)&&mode!=="reset"?"Your program and start date are saved for this step. You’ll review your schedule before adding workouts.":audience(next)==="trainer"?"Use your Gym Log account to continue to your trainer workspace. New coaches complete their trainer profile after email confirmation.":"One account for your workouts, coaching and trainer tools."}</p>
  {checking?<p role="status">Checking your account…</p>:<>
  {existingSession&&<p className="gl-account-message">An account is already signed in on this device. <button type="button" onClick={async()=>{await supabase.auth.signOut();setExistingSession(false);}}>Sign out</button> to use a different account.</p>}
  <div className="gl-account-tabs"><button type="button" aria-pressed={mode==="signin"} onClick={()=>switchMode("signin")}>Sign in</button><button type="button" aria-pressed={mode==="signup"} onClick={()=>switchMode("signup")}>Register</button></div>

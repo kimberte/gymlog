@@ -1,6 +1,8 @@
 "use client";
 import {useAppLanguage} from "../lib/interfaceLanguage";
 
+import {firstCompletion} from "../lib/programJourney";
+import {event as trackProgramEvent} from "../lib/gtag";
 import {trackActivation} from "../lib/activation";
 import {trackEngagement} from "../lib/engagement";
 import {
@@ -462,7 +464,17 @@ export default function WorkoutEditor({
   // (e.g., after pressing Save). That would wipe UI state like the media preview.
   useEffect(() => {
     setEntries(initialEntries);
-    let index=0; if(!demoMode)try{const stored=JSON.parse(localStorage.getItem("gym-log-persistent-timer")||"null");if(stored?.kind==="rest"&&stored.restSource?.date===date&&(stored.running||stored.finishedAt)){const found=initialEntries.findIndex(e=>e.id===stored.restSource.entryId);if(found>=0)index=found;}}catch{} setActiveIdx(index);
+    let index=0; if(!demoMode)try{const stored=JSON.parse(localStorage.getItem("gym-log-persistent-timer")||"null");if(stored?.kind==="rest"&&stored.restSource?.date===date&&(stored.running||stored.finishedAt)){const found=initialEntries.findIndex(e=>e.id===stored.restSource.entryId);if(found>=0)index=found;}}catch{}
+    if(!demoMode)try{
+      const requested=sessionStorage.getItem("gl-open-session");
+      const selected=initialEntries.findIndex(e=>e.id===requested);
+      if(selected>=0){
+        index=selected;
+        // Keep the hint through React's development effect replay.
+        queueMicrotask(()=>{try{if(sessionStorage.getItem("gl-open-session")===requested)sessionStorage.removeItem("gl-open-session")}catch{}});
+      }
+    }catch{}
+    setActiveIdx(index);
     setMediaUrl(null);
     setMediaOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1082,7 +1094,10 @@ function exerciseGroupVolume(indices: number[]) {
     setEntries(nextEntries);
     persistEntriesToWorkouts(nextEntries,confirmedDraft);
     if(nextCompletedAt&&workoutRest&&!demoMode)toolTimer.reset();if(nextCompletedAt&&demoMode&&uxPreview)setDemoRestUntil(null);
-    if(nextCompletedAt&&!demoMode)void trackActivation("workout_completed");
+    if(nextCompletedAt&&!demoMode){
+      void trackActivation("workout_completed");
+      firstCompletion(activeId,params=>trackProgramEvent("program_first_workout_completed",params));
+    }
     toast(nextCompletedAt?"Workout completed":"Workout reopened — logged sets kept");
     }catch(err){toast("Could not update workout. Please try again.");}finally{completionLock.current=false;setCompletionBusy(false);}
   }

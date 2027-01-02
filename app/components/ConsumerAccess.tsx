@@ -1,6 +1,6 @@
 "use client";
 import {AiLandingFeature,AiOfferLink} from "./AiProductDemo";
-import {useEffect,useState,type ReactNode} from "react";
+import {createContext,useEffect,useState,type ReactNode} from "react";
 import {usePathname} from "next/navigation";
 import Link from "next/link";
 import {supabase} from "../lib/supabaseClient";
@@ -9,6 +9,7 @@ import "./consumer-access.css";
 import MetaAdsConsent from "./MetaAdsConsent";
 import {HeroPreview,JournalPreview,PhonePreview,ProductIcon} from "./ProductPreview";
 
+export const ImportOwner = createContext<string|null>(null);
 const count=new Set(PROGRAMS.map(p=>p.slug)).size;
 const OWNER="gym-log-workouts-owner",WORKOUTS="gym-log-workouts";
 const protectedPath=(p:string)=>["/","/settings","/welcome","/launcher","/progress","/community","/tools","/testhomepage"].includes(p)||p.startsWith("/progress/")||p.startsWith("/import-template/")||p==="/import-shared-workout";
@@ -59,6 +60,13 @@ export default function ConsumerAccess({children}:{children:ReactNode}){
  const locked=protectedPath(path);
  if(!locked)return <>{children}{["/trainers","/account","/trainers/start"].includes(path)&&<MetaAdsConsent key={path}/>}</>;
  if(storageError)return <main className="consumer-access-error"><h1>Unable to open your workout history</h1><p>Your browser did not allow us to safely switch local workout data. No workouts were intentionally deleted. Free up storage or allow local storage, then try again.</p><button onClick={()=>window.location.reload()}>Try again</button></main>;
+ // Only the public program schedule is visible to guests. The import action
+ // also checks the verified session and local owner before loading any history.
+ if(path.startsWith("/import-template/") && !session.ready)return <main role="status" style={{padding:32}}>Loading schedule…</main>;
+ if(path.startsWith("/import-template/") && session.ready && !refreshing &&
+    (session.id || getProgram(path.slice("/import-template/".length)))) {
+   return <ImportOwner.Provider key={session.id||"preview"} value={session.id}>{children}</ImportOwner.Provider>;
+ }
  if(session.ready&&session.id)return <div key={session.id} style={{display:"contents"}}>{children}</div>;
  return <><ConsumerLanding key={path} checking={!session.ready||refreshing} path={path} onRefresh={()=>{setRefreshing(true);window.location.reload()}}/>{path==="/"&&session.ready&&!refreshing&&<MetaAdsConsent key="marketing-home"/>}</>;
 }

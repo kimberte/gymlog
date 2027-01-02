@@ -1,0 +1,78 @@
+.gl-action-sheet{background:var(--surface,#171b23);color:var(--text,inherit);margin:auto;border:1px solid var(--border,#8885);border-radius:22px;box-shadow:0 20px 90px #0005;padding:0;width:min(460px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+.gl-action-sheet::backdrop{background:#090e19aa}
+.gl-action-body{display:flex;flex-direction:column;gap:12px;padding:18px;box-sizing:border-box;max-height:88dvh;font-size:14px;line-height:1.45}
+.gl-action-body header,.gl-quick-actions,.gl-focus-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gl-action-body header,.gl-focus-bar{justify-content:space-between}
+.gl-action-body h2{margin:0;font-size:19px}
+.gl-action-body p{margin:0}
+.gl-action-body small,.gl-focus-bar small{display:block;color:var(--muted);font-size:12px}
+.gl-action-body button,.gl-quick-actions button,.gl-focus-bar button,.gl-block-toggle,.gl-block-swap{min-height:38px;cursor:pointer;color:inherit;background:var(--surface,#8881);border:1px solid var(--border,#8886);border-radius:10px;padding:6px 11px;font:inherit;font-size:13px;font-weight:650}
+.gl-action-body header button{font-size:19px;line-height:1}
+.gl-action-body input{background:var(--bg,#8881);border:1px solid var(--border,#8886);border-radius:10px;color:inherit;padding:11px;box-sizing:border-box;min-width:0;width:100%;font-size:16px}
+.gl-action-results{overflow-y:auto;overscroll-behavior:contain;min-height:100px}
+.gl-action-results button{display:block;width:100%;text-align:left;padding:12px 8px;font-size:14px;border:0;border-top:1px solid var(--border,#8884);border-radius:0}
+.gl-action-results button:hover,.gl-action-body button[aria-pressed=true]{background:color-mix(in srgb,var(--accent,#ff6829) 14%,transparent);border-color:var(--accent,#ff6829)}
+.gl-time-grid,.gl-time-fields{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.gl-time-fields{grid-template-columns:1fr 1fr;font-size:13px}
+.gl-action-body .gl-apply-time{background:#ff743b;color:#161616;width:100%;min-height:46px;font-weight:750}
+.gl-apply-time:disabled{opacity:.45}
+.gl-focus-bar{padding:4px 0;font-size:13px}
+.gl-quick-actions{padding-top:8px;gap:6px}
+.gl-quick-actions button:first-child,.gl-block-swap{border-color:var(--accent,#ff6829)}
+.gl-card-title{background:none;color:inherit;cursor:pointer;text-align:left;padding:0;border:0;min-height:36px;flex:1;font:inherit;font-weight:700;overflow-wrap:anywhere}
+.gl-compact-progress{font-size:12px;color:var(--muted);font-weight:600}
+.editor .structured-rest-timer{flex-wrap:wrap}
+.editor .structured-rest-timer .gl-clock{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;border:1px solid var(--accent,#ff6829);color:inherit;background:transparent;border-radius:10px;min-width:60px}
+.editor .structured-training-block>header{flex-wrap:wrap}
+.editor .gl-block-swap{display:block;margin-top:5px;min-height:34px}
+.editor .structured-exercise-card{scroll-margin-top:90px}
+@media(max-width:560px){.gl-action-sheet{margin:auto auto 0;border-radius:20px 20px 0 0;width:100vw;max-width:100vw}.gl-action-body{padding-bottom:calc(20px + env(safe-area-inset-bottom))}.gl-action-results{min-height:115px}}
+
+.gl-workout-icon{display:inline-block;vertical-align:middle;flex:none;pointer-events:none;transition:transform .18s ease}
+.gl-workout-icon[data-open=false]{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:reduce){.gl-workout-icon{transition:none}}
+.editor .gl-quick-actions button,.editor .gl-focus-bar button,.editor .gl-clock,.editor .structured-training-block header button:has(svg),.editor .gl-block-swap{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;font-variant-numeric:tabular-nums}
+.editor .structured-training-block header .gl-card-title{justify-content:flex-start}
+.editor .structured-exercise-header>button[aria-expanded]{display:grid;place-items:center;padding:0!important;background:transparent!important;border-color:transparent!important;width:40px!important;height:40px!important}
+.editor .structured-exercise-header>button[aria-expanded=true] svg,.editor .gl-card-title[aria-expanded=true] svg{color:var(--accent,#ff743b)}
+.editor .gl-quick-actions button:has([aria-hidden]),.editor .gl-focus-bar button{font-size:13px;font-weight:600}
+.editor .gl-quick-actions button[aria-label^="Swap"]{background:color-mix(in srgb,var(--accent,#ff743b) 9%,transparent);border-color:color-mix(in srgb,var(--accent,#ff743b) 48%,transparent)}
+.editor .gl-quick-actions button[aria-label^="Edit rest"]{border-color:var(--border,#8885)}
+.editor .gl-goal{font-size:13px;line-height:1.45;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.gl-goal:empty{display:none}
+.gl-goal span{display:block}
+.editor .gl-compact-progress{font-variant-numeric:tabular-nums;padding:4px 8px;background:#8881;border-radius:12px}
+.editor .gl-focus-bar{margin-top:6px}
+.editor .gl-focus-bar small{font-weight:600}
+.editor button:has(.gl-workout-icon):focus-visible{outline:2px solid var(--accent,#ff743b);outline-offset:1px}
+
+/* The session summary and exercise tools wrap independently on narrow screens. */
+.editor.workout-ux-preview .editor-content .ux-session-progress{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center;gap:6px 14px!important;
+}
+.editor.workout-ux-preview .editor-content .ux-session-progress>div{grid-column:1;grid-row:1}
+.editor.workout-ux-preview .editor-content .ux-session-progress progress{grid-column:1;grid-row:2;appearance:none;background:#8796a42b;border:none;border-radius:8px;overflow:hidden}
+.ux-session-progress progress::-webkit-progress-bar{background:transparent}
+.ux-session-progress progress::-webkit-progress-value{background:#f97316;border-radius:8px}
+.editor.workout-ux-preview .editor-content .ux-session-progress .ux-add-shortcut{grid-row:1/3;grid-column:2;border:1px solid #8796a455!important;background:transparent!important;color:inherit!important;box-shadow:none!important}
+.editor.workout-ux-preview .editor-content .structured-exercise-header>div:has(.gl-quick-actions){display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.editor.workout-ux-preview .editor-content .structured-exercise-header>div:has(.gl-quick-actions)>div:first-child{flex:1 0 100%;min-width:0}
+.editor.workout-ux-preview .editor-content .structured-exercise-header>div>.gl-quick-actions{padding:0}
+.editor.workout-ux-preview .editor-content .structured-exercise-header>div>.gl-goal{flex:1 0 55%;margin-top:0}
+.editor.workout-ux-preview .editor-content .structured-exercise-header>div>.gl-goal+div{margin-top:0!important}
+.editor.workout-ux-preview .editor-content .structured-exercise-header:has(.gl-quick-actions){align-items:flex-start!important}
+.editor.workout-ux-preview .editor-content .structured-exercise-header>button[aria-expanded],
+.editor.workout-ux-preview .editor-content button.gl-sort-handle,
+.editor.workout-ux-preview .editor-content .structured-exercise-header button.personal-icon-button{
+ background:transparent!important;border:0!important;box-shadow:none!important;color:var(--muted)!important
+}
+.editor.workout-ux-preview .editor-content button.gl-sort-handle{opacity:.65}
+.editor.workout-ux-preview .editor-content button.gl-sort-handle:hover{opacity:1}
+.editor.workout-ux-preview .editor-content .structured-exercise-header .gl-quick-actions button{box-shadow:none!important;border:1px solid #8796a455!important}
+.editor.workout-ux-preview .editor-content .gl-quick-actions button[aria-label^="Swap"]{background:#ff741816!important;border-color:#f9731655!important}
+@media(max-width:480px){
+ .editor.workout-ux-preview .editor-content .ux-session-progress>div{flex-wrap:wrap;gap:3px 6px}
+ .editor.workout-ux-preview .editor-content .structured-exercise-header{gap:3px!important;padding:8px 6px!important}
+ .editor.workout-ux-preview .editor-content .structured-exercise-header>div>.gl-quick-actions{flex-wrap:wrap}
+ .editor.workout-ux-preview .editor-content .structured-exercise-header>div>.gl-goal{flex-basis:100%}
+}

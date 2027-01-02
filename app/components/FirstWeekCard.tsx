@@ -34,20 +34,21 @@ export default function FirstWeekCard({workouts,entry,open,notes,sample}:Props){
       const name=saved?getProgram(saved)?.name:null;
       if(!name)return null;
       const key="gl-coach-hide:"+batch+":"+(entry?"intro":"progress");
-      const state=entry?"intro":today+":"+p.done;
+      const state=entry?"intro:"+p.done:today+":"+p.done;
       if(localStorage.getItem(key)===state)return null;
       return {p,name,key,state};
     }catch{return null}
   },[entry,workouts,today,sample]);
   if(!model||hidden===model.key+model.state)return null;
   const {p,name,key,state}=model;
-  if(entry&&(p.done||p.first.id!==entry))return null;
+  const finished=entry&&p.sessions.some(s=>s.id===entry&&s.done);
+  if(entry&&!finished&&(p.done||p.first.id!==entry))return null;
   const target=p.next;
-  const title=entry?"Your first workout":!target?"Program complete":p.missed?"Ready to get started?":target.date===today?"Today’s workout":target.date<today?"Pick up where you left off":"Up next";
+  const title=finished?(target?"Workout complete":"Program complete"):entry?"Your first workout":!target?"Program complete":p.missed?"Ready to get started?":target.date===today?"Today’s workout":target.date<today?"Pick up where you left off":"Up next";
   return <section aria-label="Program progress" style={{margin:entry?"8px 0":"8px 16px",border:"1px solid var(--border,#8885)",borderLeft:"4px solid var(--accent,#fa6427)",borderRadius:14,padding:"12px 14px",color:"inherit",lineHeight:1.45,fontSize:14}}>
     <button type="button" onClick={()=>{setHidden(key+state);if(sample)return;try{localStorage.setItem(key,state)}catch{}}} aria-label="Dismiss program tip" style={{float:"right",padding:"4px 10px",border:0,background:"none",color:"inherit",fontSize:20}}>×</button>
     <strong>{title} · {name}</strong>
-    {entry?<div>{pretty(p.first.date)} {formatWorkoutTime(p.first.time)} · {notes?"Add your notes, then mark the workout complete.":"Log your first set below. Check off each set as you go, then mark the workout complete."}</div>:<>
+    {finished?<div>{p.done} of {p.sessions.length} complete. {target?(target.date<today?"Still on your calendar":"Up next")+" · "+target.title+" · "+pretty(target.date)+" "+formatWorkoutTime(target.time):"That was your last session. Your full plan is complete."}</div>:entry?<div>{pretty(p.first.date)} {formatWorkoutTime(p.first.time)} · {notes?"Add your notes, then mark the workout complete.":"Log your first set below. Check off each set as you go, then mark the workout complete."}</div>:<>
       <div>{p.done} of {p.sessions.length} complete · {p.week} in the last 7 days</div>
       {p.missed&&<div>You can start with one session. There’s no need to double up.</div>}
       {target&&<button type="button" className="btn btnSoft" style={{marginTop:8,whiteSpace:"normal",height:"auto",minHeight:40}} onClick={()=>{

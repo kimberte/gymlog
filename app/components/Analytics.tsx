@@ -1,5 +1,6 @@
 "use client";
 
+import {collectionFor,dimensions,rememberCollection} from "../lib/programJourney";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { event, pageview } from "../lib/gtag";
@@ -28,8 +29,15 @@ export default function Analytics() {
       const button = target?.closest("button") as HTMLButtonElement | null;
 
       if(link&&pathname.startsWith("/trainers")){const href=link.getAttribute("href");if(href==="/trainers/demo")event("trainer_demo_click",{source:pathname});if(href==="/trainers/start")event("trainer_trial_click",{source:pathname});}
-      if (link?.matches(".program-cta-button")) {
-        event("program_import_click", { program_slug: pathname.split("/").filter(Boolean).pop() || "unknown" });
+      const source=pathname.match(/^\/workout-programs\/collections\/([^/]+)$/);
+      const destination=link?.getAttribute("href")?.match(/^\/workout-programs\/([^/?#]+)$/);
+      if(source&&destination){
+        rememberCollection(destination[1],source[1]);
+        event("collection_program_click", dimensions(destination[1],source[1]));
+      }
+      if (link?.matches("[data-program-start],.program-cta-button")) {
+        const slug=pathname.split("/").filter(Boolean).pop()||"unknown";
+        event("program_import_click",{...dimensions(slug,collectionFor(slug)),cta_position:link.dataset.programStart||"footer"});
         return;
       }
       if (button?.matches(".program-download-button")) {
@@ -62,7 +70,7 @@ export default function Analytics() {
     const parts = pathname.split("/").filter(Boolean);
     if (parts.length !== 2 || parts[0] !== "workout-programs") return;
     const slug = parts[1];
-    event("program_view", { program_slug: slug });
+    event("program_view", dimensions(slug,collectionFor(slug)));
     void incrementProgramStat(slug, "views");
   }, [pathname]);
 

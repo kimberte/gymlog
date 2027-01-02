@@ -52,5 +52,6 @@ export default function FirstWeekCard({workouts,entry,open,notes}:Props){
       }}>{target.title} · {pretty(target.date)} {formatWorkoutTime(target.time)} →</button>}
       {!target&&<div><a href="/workout-programs" style={{color:"inherit"}}>Choose another plan →</a></div>}
     </>}
+    {target&&!entry&&<div style={{marginTop:8,fontSize:13}}>Reminders require <a style={{color:"inherit"}} href="/settings#settings-notifications">push access</a> and <a style={{color:"inherit"}} href="/settings#settings-workouts">workout reminders</a> with a scheduled time.</div>}
   </section>;
 }

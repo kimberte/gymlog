@@ -1,4 +1,5 @@
 "use client";
+import {GymIcon} from "./GymIcon";
 import {useAppLanguage} from "../lib/interfaceLanguage";
 import Link from "next/link";
 import ProfilePhotoSettings from "./ProfilePhoto";
@@ -717,9 +718,9 @@ async function updatePassword() {
   }
   return (
     <div className={pageMode?"settings-page-shell":`overlay ${closing ? "closing" : ""}`}>
-      {pageMode&&<><header className="settings-page-heading"><div><h1>{uiText("Settings")}</h1><p>{uiText("Manage your Gym Log experience.")}</p></div><Link href="/" className="settings-back">{uiText("← Back to calendar")}</Link></header><nav className="settings-page-nav" aria-label={uiText("Settings sections")}>{settingsSections.map(([id,label,icon])=><button type="button" key={id} aria-current={activeSection===id?"location":undefined} aria-controls={"settings-panel-"+id} onClick={()=>selectSettingsSection(id)}><AppNavIcon view={icon}/><span>{uiText(label)}</span></button>)}</nav><div className="settings-mobile-picker"><label htmlFor="settings-section-select">{uiText("Settings section")}</label><select id="settings-section-select" value={activeSection} onChange={e=>selectSettingsSection(e.target.value)}>{settingsSections.map(([id,label])=><option key={id} value={id}>{uiText(label)}</option>)}</select></div></>}
+      {pageMode&&<><header className="settings-page-heading"><div><h1>{uiText("Settings")}</h1></div><Link href="/" className="settings-back"><GymIcon name="back"/> {uiText("← Back to calendar").replace(/^←\s*/,"")}</Link></header><nav className="settings-page-nav" aria-label={uiText("Settings sections")}>{settingsSections.map(([id,label,icon])=><button type="button" key={id} aria-current={activeSection===id?"location":undefined} aria-controls={"settings-panel-"+id} onClick={()=>selectSettingsSection(id)}><AppNavIcon view={icon}/><span>{uiText(label)}</span></button>)}</nav><div className="settings-mobile-picker"><label htmlFor="settings-section-select">{uiText("Settings section")}</label><select id="settings-section-select" value={activeSection} onChange={e=>selectSettingsSection(e.target.value)}>{settingsSections.map(([id,label])=><option key={id} value={id}>{uiText(label)}</option>)}</select></div></>}
       <div className={pageMode?"settings settings-page-content":`settings settings-scroll ${closing ? "closing" : ""}`}>
-        {!pageMode&&<><button className="close" onClick={requestClose} aria-label={uiText("Close settings")}>✕</button><h3>{uiText("Settings")}</h3></>}
+        {!pageMode&&<><button className="close" onClick={requestClose} aria-label={uiText("Close settings")}><GymIcon name="close"/></button><h3>{uiText("Settings")}</h3></>}
         <section className="settings-page-section" id={pageMode?"settings-panel-account":undefined} hidden={pageMode&&activeSection!=="account"} aria-label={uiText("Account & profile")}>{pageMode&&<h2>{uiText("Account & profile")}</h2>}<div style={{margin:"12px 0",padding:12,border:"1px solid var(--border)",borderRadius:12}}><label htmlFor="gym-log-language" style={{display:"block",fontWeight:600,marginBottom:8}}>{uiText("App language")}</label><select id="gym-log-language" value={language} onChange={e=>setLanguage(e.target.value==="es"?"es":"en")} style={{width:"100%",padding:10,borderRadius:10,background:"var(--surface)",color:"var(--text)",border:"1px solid var(--border)"}}><option value="en" lang="en">English</option><option value="es" lang="es">Español</option></select><p style={{fontSize:12,color:"var(--muted)",margin:"8px 0 0"}}>{uiText("Language preference is saved on this device. Workout names, exercise names and program content remain unchanged.")}</p></div>
         {/* AUTH SECTION */}
         <div
@@ -748,7 +749,7 @@ async function updatePassword() {
           {sessionEmail ? (
             <div style={{ marginTop: 8, fontSize: 13 }}>
               {uiText("Signed in as")} <strong>{sessionEmail}</strong>
-              {sessionUserId&&<ProfilePhotoSettings key={sessionUserId} userId={sessionUserId}/>} {ownerAccess&&<p><Link className="app-link" href="/owner">{uiText("Owner dashboard →")}</Link></p>}
+              {sessionUserId&&<ProfilePhotoSettings key={sessionUserId} userId={sessionUserId}/>} {ownerAccess&&<p><Link className="app-link" href="/owner">{uiText("Owner dashboard →").replace(/\s*→$/,"")} <GymIcon name="forward"/></Link></p>}
               <button
                 onClick={signOut}
                 style={{
@@ -999,7 +1000,7 @@ async function updatePassword() {
 
 
 
-{pageMode?<Link className="app-link settings-progress-link" href="/progress">{uiText("View My Progress →")}</Link>:null}{!pageMode&&<>        {/* PROGRESS (all-time) */}
+{pageMode?<Link className="app-link settings-progress-link" href="/progress">{uiText("View My Progress →").replace(/\s*→$/,"")} <GymIcon name="forward"/></Link>:null}{!pageMode&&<>        {/* PROGRESS (all-time) */}
         {(workoutCount > 0 || totalWorkoutDays > 0) && (
           <div
             style={{
@@ -1015,7 +1016,7 @@ async function updatePassword() {
             <strong>{uiText("Progress")}</strong>
             <div style={{ marginTop: 6 }}>🏆 {uiText("Best streak")}: {bestStreak} {uiText("days")}</div>
             <div>📌 {uiText("Completed workouts")}: {completedWorkoutCount}</div>
-            <div>📆 {uiText("Training days")}: {totalWorkoutDays}</div><a href="/progress" style={{display:"inline-block",marginTop:8,color:"var(--text)",fontWeight:650}}>{uiText("Open My Progress →")}</a>
+            <div>📆 {uiText("Training days")}: {totalWorkoutDays}</div><a href="/progress" style={{display:"inline-block",marginTop:8,color:"var(--text)",fontWeight:650}}>{uiText("Open My Progress →").replace(/\s*→$/,"")} <GymIcon name="forward"/></a>
           </div>
         )}
 
@@ -1041,7 +1042,7 @@ async function updatePassword() {
             <a href="/subscribe" className="btn btnPrimary">
               {uiText(planUi.cta)}
               <span aria-hidden style={{ opacity: 0.9 }}>
-                →
+                <GymIcon name="forward"/>
               </span>
             </a>
           </div>
@@ -1055,7 +1056,7 @@ async function updatePassword() {
           ) : null}
         </div>
 
-</section><section className="settings-page-section" id={pageMode?"settings-panel-workouts":undefined} hidden={pageMode&&activeSection!=="workouts"} aria-label={uiText("Workout preferences")}>{pageMode&&<h2>{uiText("Workout preferences")}</h2>}<p><Link href="/?myPrograms=1" className="app-link">{uiText("My Programs — saved workout plans →")}</Link></p>
+</section><section className="settings-page-section" id={pageMode?"settings-panel-workouts":undefined} hidden={pageMode&&activeSection!=="workouts"} aria-label={uiText("Workout preferences")}>{pageMode&&<h2>{uiText("Workout preferences")}</h2>}<p><Link href="/?myPrograms=1" className="app-link">{uiText("My Programs — saved workout plans →").replace(/\s*→$/,"")} <GymIcon name="forward"/></Link></p>
         {/* GENERAL (NON-PRO) */}
         <div
           style={{
@@ -1070,7 +1071,7 @@ async function updatePassword() {
             <strong>{uiText("General")}</strong>
           </div>
 
-          <a href="/tools" style={{ display: "inline-block", marginTop: 12, padding: "9px 12px", borderRadius: 10, color: "var(--text)", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", textDecoration: "none", fontSize: 13, fontWeight: 600 }}>{uiText("Open workout tools →")}</a>
+          <a href="/tools" style={{ display: "inline-block", marginTop: 12, padding: "9px 12px", borderRadius: 10, color: "var(--text)", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", textDecoration: "none", fontSize: 13, fontWeight: 600 }}>{uiText("Open workout tools →").replace(/\s*→$/,"")} <GymIcon name="forward"/></a>
 
           <div style={{marginTop:16,display:"grid",gap:8}}><strong style={{fontSize:13}}>{uiText("Default workout format")}</strong><p style={{margin:0,fontSize:12,color:"var(--muted)"}}>{uiText("New personal workouts open in Structured by default. Choose Notes if you prefer free-form logging. You can change the format per workout. Trainer-assigned workouts always use structured logging.")}</p><div role="group" aria-label={uiText("Default workout format")} style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{([{value:"plain",title:"Notes",description:"Write workouts freely."},{value:"structured",title:"Structured",description:"Exercises, sets, targets and timers."}] as const).map(x=><button type="button" key={x.value} aria-pressed={defaultWorkoutMode===x.value} onClick={()=>{setDefaultWorkoutMode(x.value);saveDefaultWorkoutMode(x.value)}} style={{textAlign:"left",display:"grid",gap:5,padding:12,borderRadius:10,border:defaultWorkoutMode===x.value?"1px solid var(--accent)":"1px solid var(--border)",background:defaultWorkoutMode===x.value?"rgba(249,115,22,.10)":"var(--surface)",color:"var(--text)",cursor:"pointer"}}><strong>{defaultWorkoutMode===x.value?"✓ ":""}{uiText(x.title)}</strong><small style={{color:"var(--muted)",fontSize:11,lineHeight:1.4}}>{uiText(x.description)}</small></button>)}</div></div>
           <div style={{ marginTop: 10, fontSize: 13, opacity: 0.9 }}>

@@ -1,4 +1,5 @@
 "use client";
+import {GymIcon} from "./GymIcon";
 import {useAppLanguage} from "../lib/interfaceLanguage";
 
 import { useEffect, useState } from "react";
@@ -170,7 +171,7 @@ function PersistentToolTimer({ timer, pause, resume, reset }: { timer: ToolTimer
       </div>
     </div>}
     <button className="persistent-tool-timer-tab" onClick={() => setOpen(v => !v)} aria-label={uiText(open ? "Close timer" : "Open timer")}>
-      {open ? "›" : "⏱"} <span>{display}</span>
+      <GymIcon name={open?"right":"clock"}/> <span>{display}</span>
     </button>
   </div>;
 }
@@ -298,7 +299,7 @@ export function PersistentRestTimer() {const {uiText}=useAppLanguage();
   const remaining = active ? active.remaining : preset;
   const choose = (v: number) => { setPreset(v); setRest(v); };
   return <main className={toolStyles.page}>
-    <Link href="/tools" className={toolStyles.back}>{uiText("← All tools")}</Link>
+    <Link href="/tools" className={toolStyles.back}><GymIcon name="back"/> {uiText("← All tools").replace(/^←\s*/,"")}</Link>
     <section className={toolStyles.card}>
     <h2>{uiText("Rest Timer")}</h2><p className={toolStyles.subtitle}>{uiText("Keep your rest periods consistent between sets.")}</p>
     <div className={toolStyles.timer}>{String(Math.floor(remaining / 60)).padStart(2, "0")}:{String(Math.floor(remaining % 60)).padStart(2, "0")}</div>
@@ -313,7 +314,7 @@ export function PersistentStopwatch() {const {uiText}=useAppLanguage();
   const active = timer?.kind === "stopwatch" ? timer : null;
   const sec = active?.elapsed || 0;
   return <main className={toolStyles.page}>
-    <Link href="/tools" className={toolStyles.back}>{uiText("← All tools")}</Link>
+    <Link href="/tools" className={toolStyles.back}><GymIcon name="back"/> {uiText("← All tools").replace(/^←\s*/,"")}</Link>
     <section className={toolStyles.card}>
     <h2>{uiText("Workout Stopwatch")}</h2><p className={toolStyles.subtitle}>{uiText("Track total workout time and record laps. It keeps running while you move around the site.")}</p>
     <div className={toolStyles.timer}>{Math.floor(sec/60).toString().padStart(2,"0")}:{Math.floor(sec%60).toString().padStart(2,"0")}</div>
@@ -328,7 +329,7 @@ export function PersistentIntervalTimer() {const {uiText}=useAppLanguage();
   const [w,setW]=useState(40),[r,setR]=useState(20),[rounds,setRounds]=useState(8);
   const left = active ? active.remaining : w;
   return <main className={toolStyles.page}>
-    <Link href="/tools" className={toolStyles.back}>{uiText("← All tools")}</Link>
+    <Link href="/tools" className={toolStyles.back}><GymIcon name="back"/> {uiText("← All tools").replace(/^←\s*/,"")}</Link>
     <section className={toolStyles.card}>
     <h2>{uiText("Interval Timer")}</h2><p className={toolStyles.subtitle}>{uiText("Set work, rest and rounds for circuits or conditioning. It keeps running while you move around the site.")}</p>
     <div className={toolStyles.formGrid}>

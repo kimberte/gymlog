@@ -1,5 +1,6 @@
 "use client";
 
+import {GymIcon} from "../components/GymIcon";
 import { useState } from "react";
 import styles from "./tools.module.css";
 import { useToolTimer } from "../components/ThemeControl";
@@ -9,7 +10,7 @@ function Field({label,value,onChange,suffix,min=0,step="any"}:{label:string;valu
 }
 function Result({label,value}:{label:string;value:string}) { return <div className={styles.result}><span>{label}</span><strong>{value}</strong></div>; }
 function Card({title,subtitle,children}:{title:string;subtitle:string;children:React.ReactNode}) {
-  return <main className={styles.page}><a href="/tools" className={styles.back}>← All tools</a><section className={styles.card}><h2>{title}</h2><p className={styles.subtitle}>{subtitle}</p>{children}</section></main>;
+  return <main className={styles.page}><a href="/tools" className={styles.back}><GymIcon name="back"/> All tools</a><section className={styles.card}><h2>{title}</h2><p className={styles.subtitle}>{subtitle}</p>{children}</section></main>;
 }
 function Toggle({value,onChange,options}:{value:string;onChange:(v:string)=>void;options:[string,string][]}) {
   return <div className={styles.toggle}>{options.map(([v,label])=><button key={v} className={value===v?styles.active:""} onClick={()=>onChange(v)}>{label}</button>)}</div>;

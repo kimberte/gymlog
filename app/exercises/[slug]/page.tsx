@@ -1,3 +1,4 @@
+import {GymIcon} from "../../components/GymIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,7 +41,7 @@ export default async function ExerciseDetailPage({ params }: Props) {
     `}</style>
     <nav className="exercise-detail-nav"><Link href="/" className="exercise-detail-brand">Gym Log</Link><Link href="/exercises">Exercise Database</Link></nav>
     <article className="exercise-detail">
-      <Link href="/exercises" className="exercise-back">← Back to exercise database</Link>
+      <Link href="/exercises" className="exercise-back"><GymIcon name="back"/> Back to exercise database</Link>
       <div className="exercise-kicker">{exercise.category.toUpperCase()} · {exercise.exerciseType.toUpperCase()}</div>
       <h1>{exercise.name}</h1>
       <p className="exercise-lede">{exercise.description}</p>
@@ -63,9 +64,9 @@ export default async function ExerciseDetailPage({ params }: Props) {
         </div>
       </section>
       <ExercisePickerActions name={exercise.name} slug={exercise.slug} />
-      <section className="exercise-cta"><div><h2>Want to log it manually?</h2><p>Open a structured workout to log individual sets, reps and weight, or switch to Notes to write freely.</p></div><Link href="/">Open Workout Log →</Link></section>
-      <section className="exercise-card-section"><h2>Programming exercises for clients?</h2><p>Use the shared exercise library to prescribe sets, rest, effort and individual targets in the trainer workout builder.</p><Link href="/trainers/workout-builder" className="app-link">Explore the trainer workout builder →</Link></section>
-      {matchingPrograms.length>0&&<section className="exercise-related"><h2>Workout programs featuring {exercise.name}</h2><p>See how this movement fits into a structured training plan.</p><div className="exercise-related-grid">{matchingPrograms.map(p=><Link href={`/workout-programs/${p.slug}`} key={p.slug}><strong>{p.name}</strong><span>{p.days} days/week · {p.level}</span></Link>)}</div><p><Link href="/workout-programs">Browse all free workout programs →</Link></p></section>}
+      <section className="exercise-cta"><div><h2>Want to log it manually?</h2><p>Open a structured workout to log individual sets, reps and weight, or switch to Notes to write freely.</p></div><Link href="/">Open Workout Log <GymIcon name="forward"/></Link></section>
+      <section className="exercise-card-section"><h2>Programming exercises for clients?</h2><p>Use the shared exercise library to prescribe sets, rest, effort and individual targets in the trainer workout builder.</p><Link href="/trainers/workout-builder" className="app-link">Explore the trainer workout builder <GymIcon name="forward"/></Link></section>
+      {matchingPrograms.length>0&&<section className="exercise-related"><h2>Workout programs featuring {exercise.name}</h2><p>See how this movement fits into a structured training plan.</p><div className="exercise-related-grid">{matchingPrograms.map(p=><Link href={`/workout-programs/${p.slug}`} key={p.slug}><strong>{p.name}</strong><span>{p.days} days/week · {p.level}</span></Link>)}</div><p><Link href="/workout-programs">Browse all free workout programs <GymIcon name="forward"/></Link></p></section>}
       {related.length ? <section className="exercise-related"><h2>Related exercises</h2><div className="exercise-related-grid">{related.map(x => x ? <Link href={`/exercises/${x.slug}`} key={x.slug}><strong>{x.name}</strong><span>{x.category} · {x.movementPattern}</span></Link> : null)}</div></section> : null}
     </article>
   </main>;

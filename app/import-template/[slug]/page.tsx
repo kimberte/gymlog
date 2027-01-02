@@ -1,5 +1,6 @@
 "use client";
 
+import {GymIcon} from "../../components/GymIcon";
 import Link from "next/link";
 import {trackActivation} from "../../lib/activation";
 import { ImportOwner } from "../../components/ConsumerAccess";
@@ -112,7 +113,7 @@ export default function ImportTemplatePage() {
       <main className={styles.page}>
         <nav className="programs-nav"><Link href="/workout-programs" className="programs-brand">Gym Log</Link><Link href="/" className="programs-back">Open Workout Log</Link></nav>
         <section className={`${styles.shell} ${styles.empty}`}>
-          <Link href="/workout-programs" className={styles.breadcrumb}>← Back to program library</Link>
+          <Link href="/workout-programs" className={styles.breadcrumb}><GymIcon name="back"/> Back to program library</Link>
           <div className={styles.kicker}>WORKOUT PROGRAM</div>
           <h1>Program not found</h1>
           <p>We couldn't find that workout program. Return to the library to choose another routine.</p>
@@ -126,7 +127,7 @@ export default function ImportTemplatePage() {
     <main className={styles.page}>
       <nav className="programs-nav"><Link href="/workout-programs" className="programs-brand">Gym Log</Link><Link href="/" className="programs-back">Open Workout Log</Link></nav>
       <section className={styles.shell}>
-        <Link href={`/workout-programs/${slug}`} className={styles.breadcrumb}>← Back to {name}</Link>
+        <Link href={`/workout-programs/${slug}`} className={styles.breadcrumb}><GymIcon name="back"/> Back to {name}</Link>
         <div className={styles.hero}>
           <div className={styles.kicker}>START YOUR PROGRAM</div>
           <h1><span>{name}</span></h1>
@@ -145,20 +146,20 @@ export default function ImportTemplatePage() {
                 <strong style={{fontSize:14}}>{labelFor(day.offsetDays)}</strong>
                 <div className={styles.muted}>{day.focus}</div>
               </div>)}
-              {days.length>3&&<a href="#schedule" style={{display:"inline-block",marginTop:12,color:"inherit"}}>See all {days.length} sessions ↓</a>}
+              {days.length>3&&<a href="#schedule" style={{display:"inline-block",marginTop:12,color:"inherit"}}>See all {days.length} sessions <GymIcon name="chevron"/></a>}
             </div>
             {!owner ? <>
               <p className={styles.muted}>Create a free account to save this schedule and track sets and reps. No download required.</p>
               <button disabled={!ready} className={styles.primary} onClick={()=>{
                 try{measure("program_signup_click",dimensions(slug,collection))}catch{}
                 location.assign(account("signup"));
-              }}>Create free account →</button>
+              }}>Create free account <GymIcon name="forward"/></button>
               <p style={{textAlign:"center"}}>Already registered? {ready?<Link style={{color:"inherit",fontWeight:700}} href={account("signin")}>Sign in</Link>:"Choose a date first."}</p>
             </> : <>
             <details style={{marginTop:20}}><summary style={{cursor:"pointer"}}>Tracking with {format==="structured"?"sets and reps":"notes"} · Change</summary>
             <fieldset className={styles.format}><legend>Workout format</legend><p className={styles.muted}>This choice applies only to this program.</p>{([{value:"structured",title:"Structured",desc:"Individual sets, reps, targets and completion checks"},{value:"plain",title:"Notes",desc:"Editable free-form workout text"}] as const).map(option=><label key={option.value} className={styles.formatOption}><input type="radio" name="format" value={option.value} checked={format===option.value} onChange={()=>setFormat(option.value)}/><span><strong>{option.title}</strong><small>{option.desc}</small></span></label>)}{format==="structured"&&<p className={styles.muted}>{needsReview?`${needsReview} session(s) contain instructions or targets that need review. Original instructions are preserved in workout notes.`:"Exercise targets are prefilled where specified. Original program instructions remain in workout notes."} No sets are marked complete.</p>}</fieldset></details>
             <div className={styles.callout}><span className={styles.check}>✓</span><div><strong>Your existing workouts stay safe.</strong><span>New sessions are added only where there is an open slot.</span></div></div>
-            <button onClick={handleImport} disabled={busy||!ready} className={styles.primary}>{busy?"Importing…":"Add to calendar"} <span>→</span></button>
+            <button onClick={handleImport} disabled={busy||!ready} className={styles.primary}>{busy?"Importing…":"Add to calendar"} <span><GymIcon name="forward"/></span></button>
             </>}
             {status ? <p role="status" className={styles.status}>{status}</p> : null}
           </section>

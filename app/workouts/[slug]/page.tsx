@@ -1,3 +1,4 @@
+import {GymIcon} from "../../components/GymIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -128,7 +129,7 @@ export default async function WorkoutTemplatePage({ params }: { params: Promise<
 
       <div style={{ marginBottom: 18, display: "flex", gap: 14, flexWrap: "wrap" }}>
         <Link href="/workouts" style={{ color: "var(--accent)", textDecoration: "none", fontWeight: 700 }}>
-          ← All workout templates
+          <GymIcon name="back"/> All workout templates
         </Link>
         <Link href="/" style={{ color: "inherit", textDecoration: "none", opacity: 0.8 }}>
           Gym Log home
@@ -287,7 +288,7 @@ export default async function WorkoutTemplatePage({ params }: { params: Promise<
                   textDecoration: "none",
                 }}
               >
-                Start tracking this workout →
+                Start tracking this workout <GymIcon name="forward"/>
               </Link>
             </div>
           </section>
